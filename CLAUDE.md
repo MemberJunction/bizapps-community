@@ -79,3 +79,10 @@ Work runs on MemberJunction's `next` (`6.3+`), in a workspace made by `mj dev wo
 ## Release lines
 
 `next` is built on MJ Edge and never publishes. Production releases come from release lines (`lts/<MJ major.minor>`), listed in `release-lines.json`. Land every change on `next` first, then add a `backport lts/X.Y` label; a PR that adds a migration needs a label for every open line, or its files listed as edge-only in `release-lines.json`. Never open a PR straight into a line or into `main`. Full rules, publishing and the line cut: [guides/RELEASE_LINES.md](guides/RELEASE_LINES.md).
+
+## Showcase & Screenshot Refresh Skill
+
+- **Skill**: `.claude/skills/refresh-readme-screenshots/SKILL.md` (mirrored at `.agents/skills/refresh-readme-screenshots/SKILL.md`)
+- **Playbook**: `docs/README_SCREENSHOTS_PLAYBOOK.md`
+- **Public Showcase Guide**: `docs/SHOWCASE_GUIDE.md`
+- **Commands**: `pnpm run seed:showcase`, `pnpm run test:integration:live`, `pnpm run screenshots:refresh`
