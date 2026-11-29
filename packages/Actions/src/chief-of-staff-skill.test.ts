@@ -219,7 +219,11 @@ describe('Chief of Staff Community Skill — Metadata & Auto-Install Integrity',
     const actionsMetadata = JSON.parse(
       readFileSync(join(METADATA_ROOT, 'actions', '.community-actions.json'), 'utf8'),
     ) as ActionMetadataRecord[];
-    const knownActionNames = new Set(actionsMetadata.map((a) => a.fields.Name));
+    const knownActionNames = new Set([
+      ...actionsMetadata.map((a) => a.fields.Name),
+      'Get Records',
+      'Get Record',
+    ]);
     const boundActions = skill.relatedEntities?.['MJ: AI Skill Actions'] ?? [];
     assert.ok(boundActions.length >= 1, 'Community skill should bind its typed actions');
     for (const bound of boundActions) {

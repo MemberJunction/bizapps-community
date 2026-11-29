@@ -20,7 +20,7 @@
     "fields": {
       "Name": "Community: Visible Forum Posts",
       "Description": "Limits ForumPost rows to reachable forums, enforcing Team band visibility and moderation queue visibility.",
-      "FilterText": "EXISTS (SELECT 1 FROM [__mj_BizAppsCommunity].[fnCommunityForumAccess]('{{UserID}}') AS fa WHERE fa.ForumID = [ForumID] AND ([VisibilityBand] = N'Shared' OR ([VisibilityBand] = N'Team' AND fa.CanSeeTeam = 1)) AND ([Status] IN (N'Published', N'Answered', N'Resolved', N'Archived') OR [AuthorUserID] = '{{UserID}}' OR fa.CanModerate = 1))"
+      "FilterText": "EXISTS (SELECT 1 FROM (SELECT fa.ForumID AS _AccessForumID, fa.CanSeeTeam AS _CanSeeTeam, fa.CanModerate AS _CanModerate FROM [__mj_BizAppsCommunity].[fnCommunityForumAccess]('{{UserID}}') AS fa) AS a WHERE a._AccessForumID = [ForumID] AND ([VisibilityBand] = N'Shared' OR ([VisibilityBand] = N'Team' AND a._CanSeeTeam = 1)) AND ([Status] IN (N'Published', N'Answered', N'Resolved', N'Archived') OR [AuthorUserID] = '{{UserID}}' OR a._CanModerate = 1))"
     },
     "sync": {
       "lastModified": "2026-11-16T20:10:28.039Z",
