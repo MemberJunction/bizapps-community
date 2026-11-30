@@ -2,6 +2,14 @@
   display: block;
 }
 
+.mjc-living-workbench-surface {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .mjc-living-workbench {
   display: flex;
   flex-direction: column;
@@ -52,6 +60,14 @@
   font-size: var(--mj-text-sm);
   color: var(--mj-text-secondary);
   line-height: 1.5;
+}
+
+.mjc-living-hero__controls {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .mjc-living-pills {
@@ -105,24 +121,21 @@
 
 @media (max-width: 920px) {
   .mjc-calc-card {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .mjc-calc-card__intro {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
   gap: var(--mj-space-2);
+  min-width: 0;
 }
 
 .mjc-calc-card__badge {
   align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--mj-border-default);
-  background: var(--mj-bg-surface);
-  color: var(--mj-text-primary);
-  font-size: var(--mj-text-xs);
   font-weight: var(--mj-font-semibold);
 }
 
@@ -143,6 +156,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--mj-space-3);
+  min-width: 0;
 }
 
 .mjc-calc-inputs {
@@ -153,7 +167,7 @@
 
 @media (max-width: 640px) {
   .mjc-calc-inputs {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -161,6 +175,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--mj-space-1);
+  min-width: 0;
   padding: var(--mj-space-3);
   border: 1px solid var(--mj-border-default);
   border-radius: var(--mj-radius-md);
@@ -186,6 +201,7 @@
 
 .mjc-calc-output {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -219,6 +235,12 @@
   color: var(--mj-text-primary);
 }
 
+.mjc-calc-output__spec ::ng-deep .mj-metric-value {
+  font-size: var(--mj-text-base);
+  font-weight: var(--mj-font-bold, 700);
+  color: var(--mj-text-primary);
+}
+
 .mjc-calc-presets {
   display: flex;
   flex-wrap: wrap;
@@ -229,12 +251,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--mj-space-1);
-  padding: 3px 10px;
-  border: 1px solid var(--mj-border-default);
-  border-radius: 999px;
-  background: var(--mj-bg-surface);
-  color: var(--mj-text-secondary);
-  font-size: var(--mj-text-xs);
 }
 
 /* ─── 2-COLUMN SPLIT & CARDS ──────────────────────────────────────────────── */
@@ -248,7 +264,7 @@
 
 @media (max-width: 860px) {
   .mjc-living-split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -262,7 +278,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--mj-space-2);
+  min-height: auto;
   padding: var(--mj-space-3);
   border: 1px solid var(--mj-border-default);
   border-radius: var(--mj-radius-md);
@@ -279,6 +295,15 @@
 .mjc-living-list-item--selected {
   border-color: var(--mj-brand-primary);
   background: color-mix(in srgb, var(--mj-brand-primary) 7%, var(--mj-bg-surface));
+}
+
+.mjc-living-list-item__content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--mj-space-2);
+  width: 100%;
+  min-width: 0;
 }
 
 .mjc-living-list-item__top {
@@ -318,6 +343,18 @@
   gap: var(--mj-space-2);
 }
 
+.mjc-living-card__head-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mj-space-2);
+}
+
+.mjc-living-card__workspace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mj-space-3);
+}
+
 .mjc-living-card__title {
   margin: var(--mj-space-2) 0 0;
   font-size: var(--mj-text-base);
@@ -337,34 +374,11 @@
   display: inline-flex;
   align-items: center;
   gap: var(--mj-space-1);
-  padding: 2px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--mj-border-default);
-  background: var(--mj-bg-surface-sunken);
-  color: var(--mj-text-primary);
-  font-size: var(--mj-text-xs);
-  font-weight: var(--mj-font-semibold);
-}
-
-.mjc-living-badge--brand {
-  background: color-mix(in srgb, var(--mj-brand-primary) 12%, var(--mj-bg-surface));
-}
-
-.mjc-living-badge--success {
-  background: color-mix(in srgb, var(--mj-status-success, var(--mj-brand-primary)) 12%, var(--mj-bg-surface));
-  color: var(--mj-status-success-text, var(--mj-text-primary));
-}
-
-.mjc-living-badge--warning {
-  background: color-mix(in srgb, var(--mj-status-warning, var(--mj-brand-primary)) 14%, var(--mj-bg-surface));
 }
 
 .mjc-living-code-chip {
-  padding: 2px 8px;
-  border-radius: var(--mj-radius-sm);
-  background: var(--mj-bg-surface-sunken);
-  color: var(--mj-text-secondary);
-  font-size: var(--mj-text-xs);
+  display: inline-flex;
+  align-items: center;
 }
 
 .mjc-living-form,
@@ -422,6 +436,7 @@
 
 .mjc-living-sandbox-note {
   margin: 0;
+  min-height: auto;
   display: flex;
   align-items: center;
   gap: var(--mj-space-2);

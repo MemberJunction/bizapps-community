@@ -9,10 +9,24 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import type { PrimitiveTone } from '@memberjunction/ui-primitives-core';
+import {
+  MJBadgeComponent,
+  MJCardBodyDirective,
+  MJCardComponent,
+  MJCardFooterDirective,
+  MJCardHeaderDirective,
+  MJIconComponent,
+  MJRowComponent,
+  MJRowContentDirective,
+  MJRowTrailingDirective,
+  MJSurfaceComponent,
+} from '@memberjunction/ui-primitives-core/angular';
 import {
   DEFAULT_COMMUNITY_SPACE_ICON_CLASS,
   FilterCommonsStream,
   STREAM_TYPE_FILTER_OPTIONS,
+  type CommunityBadgeTone,
   type CommunityCommonsItem,
   type CommunitySessionItem,
   type CommunitySpaceDirectoryItem,
@@ -54,6 +68,16 @@ export interface InlineReplySubmittedPayload {
   imports: [
     CommonModule,
     FormsModule,
+    MJSurfaceComponent,
+    MJCardComponent,
+    MJCardHeaderDirective,
+    MJCardBodyDirective,
+    MJCardFooterDirective,
+    MJBadgeComponent,
+    MJRowComponent,
+    MJRowContentDirective,
+    MJRowTrailingDirective,
+    MJIconComponent,
     AskFirstDeflectionWidgetComponent,
     CommunityAttachmentGalleryComponent,
     CommunityAttachmentPickerComponent,
@@ -165,6 +189,13 @@ export class KnowledgeStreamComponent {
 
   public renderMarkdown(markdown: string | null | undefined): string {
     return RenderSafeMarkdownHtml(markdown);
+  }
+
+  public primitiveTone(tone: CommunityBadgeTone | null | undefined): PrimitiveTone {
+    if (tone === 'brand') return 'info';
+    if (tone === 'danger') return 'error';
+    if (tone === 'success' || tone === 'warning') return tone;
+    return 'neutral';
   }
 
   public showTimestamp(item: CommunityCommonsItem): boolean {
