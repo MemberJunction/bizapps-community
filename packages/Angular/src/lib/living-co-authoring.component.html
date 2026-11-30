@@ -1,333 +1,359 @@
-<div class="mjc-living-workbench">
-  <!-- HERO BANNER -->
-  <div class="mjc-living-hero">
-    <div class="mjc-living-hero__lead">
-      <span class="mjc-living-hero__kicker">Playbooks &amp; Tools</span>
-      <h2 class="mjc-living-hero__title">Shared Guides, Forms &amp; Interactive Tools</h2>
-      <p class="mjc-living-hero__desc">
-        Collaborate on shared playbooks with AI summaries, collect structured check-ins via forms, and run interactive community tools.
-      </p>
-    </div>
-
-    <div class="mjc-living-hero__controls">
-      <div class="mjc-living-pills" role="group" aria-label="Filter living artifacts by type">
-        @for (opt of filterOptions; track opt.key) {
-          <button
-            type="button"
-            class="mjc-living-pill"
-            [class.mjc-living-pill--active]="opt.key === activeFilter"
-            [attr.aria-pressed]="opt.key === activeFilter"
-            (click)="setFilter(opt.key)"
-          >
-            <span>{{ opt.label }}</span>
-            <span class="mjc-living-pill__count">{{ countForFilter(opt.key) }}</span>
-          </button>
-        }
-      </div>
-    </div>
-  </div>
-
-  <!-- INTERACTIVE COMMUNITY CAPACITY & SLA CALCULATOR UTILITY -->
-  <div class="mjc-calc-card">
-    <div class="mjc-calc-card__intro">
-      <span class="mjc-calc-card__badge">Interactive Engineering Utility</span>
-      <h3 class="mjc-calc-card__title">Multi-Region Read Replica &amp; Webhook Retry Capacity Calculator</h3>
-      <p class="mjc-calc-card__desc">
-        Compute recommended read replicas, burst queue capacity, and retry backoff windows from target throughput and latency SLOs.
-      </p>
-    </div>
-
-    <div class="mjc-calc-card__body">
-      <div class="mjc-calc-inputs">
-        <div class="mjc-calc-tile">
-          <label for="mjc-calc-rps" class="mjc-calc-tile__label">Target Throughput (RPS)</label>
-          <input
-            id="mjc-calc-rps"
-            type="number"
-            min="10"
-            max="50000"
-            class="mjc-calc-tile__input"
-            [(ngModel)]="targetRps"
-          />
-        </div>
-        <div class="mjc-calc-tile">
-          <label for="mjc-calc-latency" class="mjc-calc-tile__label">Max p95 Latency (ms)</label>
-          <input
-            id="mjc-calc-latency"
-            type="number"
-            min="20"
-            max="5000"
-            class="mjc-calc-tile__input"
-            [(ngModel)]="maxP95LatencyMs"
-          />
-        </div>
-        <div class="mjc-calc-tile">
-          <label for="mjc-calc-topology" class="mjc-calc-tile__label">Deployment Profile</label>
-          <select id="mjc-calc-topology" class="mjc-calc-tile__input" [(ngModel)]="topologyProfile">
-            <option value="single-region">Single Region</option>
-            <option value="multi-region-active">Multi-Region Active</option>
-            <option value="regulated-isolated">Regulated Isolated</option>
-          </select>
-        </div>
+<mj-surface class="mjc-living-workbench-surface" Level="bare" [Frameless]="true" Padding="none">
+  <div class="mjc-living-workbench">
+    <!-- HERO BANNER -->
+    <div class="mjc-living-hero">
+      <div class="mjc-living-hero__lead">
+        <span class="mjc-living-hero__kicker">Playbooks &amp; Tools</span>
+        <h2 class="mjc-living-hero__title">Shared Guides, Forms &amp; Interactive Tools</h2>
+        <p class="mjc-living-hero__desc">
+          Collaborate on shared playbooks with AI summaries, collect structured check-ins via forms, and run interactive community tools.
+        </p>
       </div>
 
-      <div class="mjc-calc-output">
-        <div>
-          <div class="mjc-calc-output__kicker">Recommended Architecture Spec</div>
-          <div class="mjc-calc-output__sub">{{ capacitySpec.summaryLine }}</div>
-        </div>
-        <div class="mjc-calc-output__actions">
-          <strong class="mjc-calc-output__spec">{{ capacitySpec.headlineSpec }}</strong>
-          <button type="button" id="mjc-calc-save-preset-btn" class="mjc-living-btn mjc-living-btn--primary" (click)="saveCapacityPreset()">
-            Save Spec Preset
-          </button>
-        </div>
-      </div>
-
-      @if (savedPresets.length > 0) {
-        <div class="mjc-calc-presets" aria-label="Saved capacity presets">
-          @for (preset of savedPresets; track preset.id) {
-            <span class="mjc-calc-preset-pill">
-              <span>{{ preset.label }}:</span>
-              <strong>{{ preset.detail }}</strong>
-            </span>
+      <mj-surface class="mjc-living-hero__controls" Level="bare" [Frameless]="true" Padding="none">
+        <div class="mjc-living-pills" role="group" aria-label="Filter living artifacts by type">
+          @for (opt of filterOptions; track opt.key) {
+            <button
+              type="button"
+              class="mjc-living-pill"
+              [class.mjc-living-pill--active]="opt.key === activeFilter"
+              [attr.aria-pressed]="opt.key === activeFilter"
+              (click)="setFilter(opt.key)"
+            >
+              <span>{{ opt.label }}</span>
+              <span class="mjc-living-pill__count">{{ countForFilter(opt.key) }}</span>
+            </button>
           }
         </div>
-      }
+      </mj-surface>
     </div>
-  </div>
 
-  <!-- 2-COLUMN ARTIFACT DIRECTORY & WORKSPACE -->
-  @if (items.length === 0) {
-    <p class="mjc-living-hint">No living documents or interactive mini-apps yet.</p>
-  } @else if (filteredItems.length === 0) {
-    <div class="mjc-living-card">
-      <h3 class="mjc-living-card__title">No matching artifacts in this filter</h3>
-      <p class="mjc-living-hint">Switch back to All Artifacts to view playbooks, inline forms, and mini-apps.</p>
-      <div class="mjc-living-btn-row">
-        <button type="button" class="mjc-living-btn" (click)="clearFilters()">Show All Artifacts</button>
-      </div>
-    </div>
-  } @else {
-    <div class="mjc-living-split">
-      <!-- LEFT: ARTIFACT LISTBOX -->
-      <div class="mjc-living-list" role="listbox" aria-label="Living Documents and Mini-Apps">
-        @for (doc of filteredItems; track doc.id) {
-          <button
-            type="button"
-            role="option"
-            class="mjc-living-list-item"
-            [class.mjc-living-list-item--selected]="doc.id === activeDoc?.id"
-            [attr.aria-selected]="doc.id === activeDoc?.id"
-            (click)="onSelectDoc(doc.id)"
-          >
-            <div class="mjc-living-list-item__top">
-              <span
-                class="mjc-living-badge"
-                [class.mjc-living-badge--brand]="metaFor(doc).tone === 'brand'"
-                [class.mjc-living-badge--success]="metaFor(doc).tone === 'success'"
-                [class.mjc-living-badge--warning]="metaFor(doc).tone === 'warning'"
-              >
-                <i [class]="metaFor(doc).icon" aria-hidden="true"></i>
-                <span>{{ metaFor(doc).badgeText }}</span>
-              </span>
-              <span class="mjc-living-code-chip">{{ doc.postTypeCode }}</span>
-            </div>
-            <span class="mjc-living-list-item__title">{{ doc.title }}</span>
-            <span class="mjc-living-list-item__excerpt">
-              {{ plainExcerpt(doc.bodyMarkdown) }}
-            </span>
-          </button>
-        }
+    <!-- INTERACTIVE COMMUNITY CAPACITY & SLA CALCULATOR UTILITY -->
+    <mj-card class="mjc-calc-card" Level="sunken" Elevation="none" Padding="lg" Gap="md">
+      <div mjCardHeader class="mjc-calc-card__intro">
+        <mj-badge class="mjc-calc-card__badge" Tone="neutral" Variant="outline" Size="sm" Pill>
+          Interactive Engineering Utility
+        </mj-badge>
+        <h3 class="mjc-calc-card__title">Multi-Region Read Replica &amp; Webhook Retry Capacity Calculator</h3>
+        <p class="mjc-calc-card__desc">
+          Compute recommended read replicas, burst queue capacity, and retry backoff windows from target throughput and latency SLOs.
+        </p>
       </div>
 
-      <!-- RIGHT: ACTIVE DOCUMENT / INLINE FORM / SANDBOXED MINI-APP -->
-      @if (activeDoc; as doc) {
-        <div class="mjc-living-card">
-          <div class="mjc-living-card__head">
-            <div>
-              <span
-                class="mjc-living-badge"
-                [class.mjc-living-badge--brand]="metaFor(doc).tone === 'brand'"
-                [class.mjc-living-badge--success]="metaFor(doc).tone === 'success'"
-                [class.mjc-living-badge--warning]="metaFor(doc).tone === 'warning'"
-              >
-                <i [class]="metaFor(doc).icon" aria-hidden="true"></i>
-                <span>{{ metaFor(doc).badgeText }}</span>
-              </span>
-              <h3 class="mjc-living-card__title">{{ doc.title }}</h3>
-            </div>
-            @if (hasArtifactBinding(doc)) {
-              <button
-                type="button"
-                id="mjc-living-open-artifact-drawer-btn"
-                class="mjc-living-btn"
-                (click)="onOpenArtifactDrawer(doc)"
-              >
-                <i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i>
-                <span>Open Viewer Drawer</span>
-              </button>
+      <div mjCardBody class="mjc-calc-card__body">
+        <div class="mjc-calc-inputs">
+          <div class="mjc-calc-tile">
+            <label for="mjc-calc-rps" class="mjc-calc-tile__label">Target Throughput (RPS)</label>
+            <input
+              id="mjc-calc-rps"
+              type="number"
+              min="10"
+              max="50000"
+              class="mjc-calc-tile__input"
+              [(ngModel)]="targetRps"
+            />
+          </div>
+          <div class="mjc-calc-tile">
+            <label for="mjc-calc-latency" class="mjc-calc-tile__label">Max p95 Latency (ms)</label>
+            <input
+              id="mjc-calc-latency"
+              type="number"
+              min="20"
+              max="5000"
+              class="mjc-calc-tile__input"
+              [(ngModel)]="maxP95LatencyMs"
+            />
+          </div>
+          <div class="mjc-calc-tile">
+            <label for="mjc-calc-topology" class="mjc-calc-tile__label">Deployment Profile</label>
+            <select id="mjc-calc-topology" class="mjc-calc-tile__input" [(ngModel)]="topologyProfile">
+              <option value="single-region">Single Region</option>
+              <option value="multi-region-active">Multi-Region Active</option>
+              <option value="regulated-isolated">Regulated Isolated</option>
+            </select>
+          </div>
+        </div>
+
+        <mj-surface class="mjc-calc-output" Level="base" Padding="md" Radius="md">
+          <div>
+            <div class="mjc-calc-output__kicker">Recommended Architecture Spec</div>
+            <div class="mjc-calc-output__sub">{{ capacitySpec.summaryLine }}</div>
+          </div>
+          <div class="mjc-calc-output__actions">
+            <mj-metric
+              class="mjc-calc-output__spec"
+              [Value]="capacitySpec.headlineSpec"
+              Size="sm"
+              Density="compact"
+              Tone="info"
+            />
+            <button type="button" id="mjc-calc-save-preset-btn" class="mjc-living-btn mjc-living-btn--primary" (click)="saveCapacityPreset()">
+              Save Spec Preset
+            </button>
+          </div>
+        </mj-surface>
+
+        @if (savedPresets.length > 0) {
+          <div class="mjc-calc-presets" aria-label="Saved capacity presets">
+            @for (preset of savedPresets; track preset.id) {
+              <mj-badge class="mjc-calc-preset-pill" Tone="neutral" Variant="outline" Size="xs" Pill>
+                <span>{{ preset.label }}:</span>
+                <strong>{{ preset.detail }}</strong>
+              </mj-badge>
             }
           </div>
+        }
+      </div>
+    </mj-card>
 
-          @switch (doc.postTypeCode) {
-            @case ('collaborative-doc') {
-              @if (hasArtifactBinding(doc)) {
-                <mjc-community-artifact-viewer
-                  mode="inline"
-                  [request]="buildArtifactRequest(doc)"
-                  [preloadedMetadata]="doc.artifactMetadata ?? null"
-                  [currentUser]="currentUser"
-                ></mjc-community-artifact-viewer>
-              }
-              <div class="mjc-living-field">
-                <label for="mjc-living-doc-editor" class="mjc-living-label">Co-Authoring Notes &amp; Revision Summary</label>
-                <textarea
-                  id="mjc-living-doc-editor"
-                  name="editingDocMarkdown"
-                  rows="7"
-                  class="mjc-living-textarea"
-                  [ngModel]="editingDocMarkdown"
-                  (ngModelChange)="editingDocMarkdownChange.emit($event)"
-                ></textarea>
-              </div>
-              <div class="mjc-living-btn-row">
-                <button
-                  type="button"
-                  id="mjc-living-doc-save-btn"
-                  class="mjc-living-btn mjc-living-btn--primary"
-                  (click)="onSaveDoc()"
-                >
-                  Save Co-Authoring Revision
-                </button>
-                <button
-                  type="button"
-                  id="mjc-living-doc-synth-btn"
-                  class="mjc-living-btn"
-                  (click)="onSynthesizeDoc(doc.id)"
-                >
-                  <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-                  <span>Synthesize Document Summary</span>
-                </button>
-              </div>
-              @if (docActionMessage) {
-                <p class="mjc-community-hub__status" role="status">{{ docActionMessage }}</p>
-              }
-              @if (threadSynthesisResult) {
-                <p class="mjc-community-hub__status" role="status">{{ threadSynthesisResult }}</p>
-              }
-            }
-            @case ('collaborative-sheet') {
-              @if (hasArtifactBinding(doc)) {
-                <mjc-community-artifact-viewer
-                  mode="inline"
-                  [request]="buildArtifactRequest(doc)"
-                  [preloadedMetadata]="doc.artifactMetadata ?? null"
-                  [currentUser]="currentUser"
-                ></mjc-community-artifact-viewer>
-              }
-              <form class="mjc-living-form" (ngSubmit)="onSubmitInlineForm()">
-                <div class="mjc-living-field">
-                  <label for="mjc-form-respondent" class="mjc-living-label">Member / Cohort Name</label>
-                  <input
-                    id="mjc-form-respondent"
-                    name="formRespondentName"
-                    class="mjc-living-input"
-                    [ngModel]="formRespondentName"
-                    (ngModelChange)="formRespondentNameChange.emit($event)"
-                    required
-                  />
-                </div>
-                <div class="mjc-living-field">
-                  <label for="mjc-form-rating" class="mjc-living-label">Readiness Confidence</label>
-                  <select
-                    id="mjc-form-rating"
-                    name="formConfidenceRating"
-                    class="mjc-living-input"
-                    [ngModel]="formConfidenceRating"
-                    (ngModelChange)="formConfidenceRatingChange.emit($event)"
+    <!-- 2-COLUMN ARTIFACT DIRECTORY & WORKSPACE -->
+    @if (items.length === 0) {
+      <mj-card class="mjc-living-card" Level="base" Elevation="none" Padding="md" Gap="sm">
+        <p mjCardBody class="mjc-living-hint">No living documents or interactive mini-apps yet.</p>
+      </mj-card>
+    } @else if (filteredItems.length === 0) {
+      <mj-card class="mjc-living-card" Level="base" Elevation="none" Padding="md" Gap="sm">
+        <div mjCardHeader class="mjc-living-card__head-inline">
+          <mj-icon Name="info" Size="md" Tone="info" [Decorative]="true" />
+          <h3 class="mjc-living-card__title">No matching artifacts in this filter</h3>
+        </div>
+        <p mjCardBody class="mjc-living-hint">Switch back to All Artifacts to view playbooks, inline forms, and mini-apps.</p>
+        <div mjCardFooter class="mjc-living-btn-row">
+          <button type="button" class="mjc-living-btn" (click)="clearFilters()">Show All Artifacts</button>
+        </div>
+      </mj-card>
+    } @else {
+      <div class="mjc-living-split">
+        <!-- LEFT: ARTIFACT LISTBOX -->
+        <div class="mjc-living-list" role="listbox" aria-label="Living Documents and Mini-Apps">
+          @for (doc of filteredItems; track doc.id) {
+            <mj-row
+              ItemRole="option"
+              class="mjc-living-list-item"
+              [class.mjc-living-list-item--selected]="doc.id === activeDoc?.id"
+              [Interactive]="true"
+              [Selected]="doc.id === activeDoc?.id"
+              Density="md"
+              (AfterSelect)="onSelectDoc(doc.id)"
+            >
+              <div mjRowContent class="mjc-living-list-item__content">
+                <div class="mjc-living-list-item__top">
+                  <mj-badge
+                    class="mjc-living-badge"
+                    [Tone]="primitiveTone(metaFor(doc).tone)"
+                    Variant="subtle"
+                    Size="xs"
+                    Pill
                   >
-                    <option value="High">High — Ready for launch</option>
-                    <option value="Medium">Medium — Minor follow-ups</option>
-                    <option value="Needs Support">Needs Support — Blocked</option>
-                  </select>
+                    <i [class]="metaFor(doc).icon" aria-hidden="true"></i>
+                    <span>{{ metaFor(doc).badgeText }}</span>
+                  </mj-badge>
+                  <mj-badge class="mjc-living-code-chip" Tone="neutral" Variant="outline" Size="xs" Pill>
+                    {{ doc.postTypeCode }}
+                  </mj-badge>
                 </div>
-                <div class="mjc-living-field">
-                  <label for="mjc-form-comments" class="mjc-living-label">Notes / Blockers</label>
-                  <textarea
-                    id="mjc-form-comments"
-                    name="formComments"
-                    rows="3"
-                    class="mjc-living-textarea"
-                    [ngModel]="formComments"
-                    (ngModelChange)="formCommentsChange.emit($event)"
-                  ></textarea>
-                </div>
-                <div class="mjc-living-btn-row">
-                  <button type="submit" id="mjc-form-submit-btn" class="mjc-living-btn mjc-living-btn--primary">
-                    Submit Inline Form Response
-                  </button>
-                  <span class="mjc-living-code-chip">{{ formSubmissionCount }} recorded</span>
-                </div>
-              </form>
-              @if (formSubmittedMessage) {
-                <p class="mjc-community-hub__status" role="status">{{ formSubmittedMessage }}</p>
-              }
-            }
-            @case ('collaborative-deck') {
-              @if (hasArtifactBinding(doc)) {
-                <mjc-community-artifact-viewer
-                  mode="inline"
-                  [request]="buildArtifactRequest(doc)"
-                  [preloadedMetadata]="doc.artifactMetadata ?? null"
-                  [currentUser]="currentUser"
-                ></mjc-community-artifact-viewer>
-              } @else {
-                <p class="mjc-living-card__body">{{ plainExcerpt(doc.bodyMarkdown, 600) }}</p>
-              }
-            }
-            @case ('interactive-experience') {
-              @if (hasArtifactBinding(doc)) {
-                <mjc-community-artifact-viewer
-                  mode="inline"
-                  [request]="buildArtifactRequest(doc)"
-                  [preloadedMetadata]="doc.artifactMetadata ?? null"
-                  [currentUser]="currentUser"
-                ></mjc-community-artifact-viewer>
-              }
-              <p class="mjc-living-sandbox-note">
-                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                <span>Executed inside an isolated <code>sandbox="allow-scripts"</code> frame with zero parent DOM access.</span>
-              </p>
-              @if (sandboxedMiniAppSrcdoc) {
-                <iframe
-                  id="mjc-interactive-miniapp-frame"
-                  class="mjc-living-iframe"
-                  sandbox="allow-scripts"
-                  [srcdoc]="sandboxedMiniAppSrcdoc"
-                  [title]="doc.title"
-                ></iframe>
-              }
-              <div class="mjc-living-btn-row">
-                <button type="button" id="mjc-miniapp-reset-btn" class="mjc-living-btn" (click)="onResetMiniApp()">
-                  Reset Sandboxed Mini-App
-                </button>
+                <span class="mjc-living-list-item__title">{{ doc.title }}</span>
+                <span class="mjc-living-list-item__excerpt">
+                  {{ plainExcerpt(doc.bodyMarkdown) }}
+                </span>
               </div>
-            }
-            @default {
-              <p class="mjc-living-card__body">{{ plainExcerpt(doc.bodyMarkdown, 600) }}</p>
-            }
-          }
-
-          @if (doc.attachments && doc.attachments.length > 0) {
-            <mjc-attachment-gallery
-              [attachments]="doc.attachments"
-              mode="full"
-              [ariaLabel]="'Attachments for ' + doc.title"
-            ></mjc-attachment-gallery>
+            </mj-row>
           }
         </div>
-      }
-    </div>
-  }
-</div>
+
+        <!-- RIGHT: ACTIVE DOCUMENT / INLINE FORM / SANDBOXED MINI-APP -->
+        @if (activeDoc; as doc) {
+          <mj-card class="mjc-living-card" Level="base" Elevation="none" Padding="md" Gap="sm">
+            <div mjCardHeader class="mjc-living-card__head">
+              <div>
+                <mj-badge
+                  class="mjc-living-badge"
+                  [Tone]="primitiveTone(metaFor(doc).tone)"
+                  Variant="subtle"
+                  Size="xs"
+                  Pill
+                >
+                  <i [class]="metaFor(doc).icon" aria-hidden="true"></i>
+                  <span>{{ metaFor(doc).badgeText }}</span>
+                </mj-badge>
+                <h3 class="mjc-living-card__title">{{ doc.title }}</h3>
+              </div>
+              @if (hasArtifactBinding(doc)) {
+                <button
+                  type="button"
+                  id="mjc-living-open-artifact-drawer-btn"
+                  class="mjc-living-btn"
+                  (click)="onOpenArtifactDrawer(doc)"
+                >
+                  <i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i>
+                  <span>Open Viewer Drawer</span>
+                </button>
+              }
+            </div>
+
+            <div mjCardBody class="mjc-living-card__workspace">
+              @switch (doc.postTypeCode) {
+                @case ('collaborative-doc') {
+                  @if (hasArtifactBinding(doc)) {
+                    <mjc-community-artifact-viewer
+                      mode="inline"
+                      [request]="buildArtifactRequest(doc)"
+                      [preloadedMetadata]="doc.artifactMetadata ?? null"
+                      [currentUser]="currentUser"
+                    ></mjc-community-artifact-viewer>
+                  }
+                  <div class="mjc-living-field">
+                    <label for="mjc-living-doc-editor" class="mjc-living-label">Co-Authoring Notes &amp; Revision Summary</label>
+                    <textarea
+                      id="mjc-living-doc-editor"
+                      name="editingDocMarkdown"
+                      rows="7"
+                      class="mjc-living-textarea"
+                      [ngModel]="editingDocMarkdown"
+                      (ngModelChange)="editingDocMarkdownChange.emit($event)"
+                    ></textarea>
+                  </div>
+                  <div class="mjc-living-btn-row">
+                    <button
+                      type="button"
+                      id="mjc-living-doc-save-btn"
+                      class="mjc-living-btn mjc-living-btn--primary"
+                      (click)="onSaveDoc()"
+                    >
+                      Save Co-Authoring Revision
+                    </button>
+                    <button
+                      type="button"
+                      id="mjc-living-doc-synth-btn"
+                      class="mjc-living-btn"
+                      (click)="onSynthesizeDoc(doc.id)"
+                    >
+                      <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                      <span>Synthesize Document Summary</span>
+                    </button>
+                  </div>
+                  @if (docActionMessage) {
+                    <p class="mjc-community-hub__status" role="status">{{ docActionMessage }}</p>
+                  }
+                  @if (threadSynthesisResult) {
+                    <p class="mjc-community-hub__status" role="status">{{ threadSynthesisResult }}</p>
+                  }
+                }
+                @case ('collaborative-sheet') {
+                  @if (hasArtifactBinding(doc)) {
+                    <mjc-community-artifact-viewer
+                      mode="inline"
+                      [request]="buildArtifactRequest(doc)"
+                      [preloadedMetadata]="doc.artifactMetadata ?? null"
+                      [currentUser]="currentUser"
+                    ></mjc-community-artifact-viewer>
+                  }
+                  <form class="mjc-living-form" (ngSubmit)="onSubmitInlineForm()">
+                    <div class="mjc-living-field">
+                      <label for="mjc-form-respondent" class="mjc-living-label">Member / Cohort Name</label>
+                      <input
+                        id="mjc-form-respondent"
+                        name="formRespondentName"
+                        class="mjc-living-input"
+                        [ngModel]="formRespondentName"
+                        (ngModelChange)="formRespondentNameChange.emit($event)"
+                        required
+                      />
+                    </div>
+                    <div class="mjc-living-field">
+                      <label for="mjc-form-rating" class="mjc-living-label">Readiness Confidence</label>
+                      <select
+                        id="mjc-form-rating"
+                        name="formConfidenceRating"
+                        class="mjc-living-input"
+                        [ngModel]="formConfidenceRating"
+                        (ngModelChange)="formConfidenceRatingChange.emit($event)"
+                      >
+                        <option value="High">High — Ready for launch</option>
+                        <option value="Medium">Medium — Minor follow-ups</option>
+                        <option value="Needs Support">Needs Support — Blocked</option>
+                      </select>
+                    </div>
+                    <div class="mjc-living-field">
+                      <label for="mjc-form-comments" class="mjc-living-label">Notes / Blockers</label>
+                      <textarea
+                        id="mjc-form-comments"
+                        name="formComments"
+                        rows="3"
+                        class="mjc-living-textarea"
+                        [ngModel]="formComments"
+                        (ngModelChange)="formCommentsChange.emit($event)"
+                      ></textarea>
+                    </div>
+                    <div class="mjc-living-btn-row">
+                      <button type="submit" id="mjc-form-submit-btn" class="mjc-living-btn mjc-living-btn--primary">
+                        Submit Inline Form Response
+                      </button>
+                      <mj-badge class="mjc-living-code-chip" Tone="neutral" Variant="outline" Size="xs" Pill>
+                        {{ formSubmissionCount }} recorded
+                      </mj-badge>
+                    </div>
+                  </form>
+                  @if (formSubmittedMessage) {
+                    <p class="mjc-community-hub__status" role="status">{{ formSubmittedMessage }}</p>
+                  }
+                }
+                @case ('collaborative-deck') {
+                  @if (hasArtifactBinding(doc)) {
+                    <mjc-community-artifact-viewer
+                      mode="inline"
+                      [request]="buildArtifactRequest(doc)"
+                      [preloadedMetadata]="doc.artifactMetadata ?? null"
+                      [currentUser]="currentUser"
+                    ></mjc-community-artifact-viewer>
+                  } @else {
+                    <p class="mjc-living-card__body">{{ plainExcerpt(doc.bodyMarkdown, 600) }}</p>
+                  }
+                }
+                @case ('interactive-experience') {
+                  @if (hasArtifactBinding(doc)) {
+                    <mjc-community-artifact-viewer
+                      mode="inline"
+                      [request]="buildArtifactRequest(doc)"
+                      [preloadedMetadata]="doc.artifactMetadata ?? null"
+                      [currentUser]="currentUser"
+                    ></mjc-community-artifact-viewer>
+                  }
+                  <mj-row class="mjc-living-sandbox-note" Density="xs">
+                    <i mjRowLeading class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                    <span mjRowContent>Executed inside an isolated <code>sandbox="allow-scripts"</code> frame with zero parent DOM access.</span>
+                  </mj-row>
+                  @if (sandboxedMiniAppSrcdoc) {
+                    <iframe
+                      id="mjc-interactive-miniapp-frame"
+                      class="mjc-living-iframe"
+                      sandbox="allow-scripts"
+                      [srcdoc]="sandboxedMiniAppSrcdoc"
+                      [title]="doc.title"
+                    ></iframe>
+                  }
+                  <div class="mjc-living-btn-row">
+                    <button type="button" id="mjc-miniapp-reset-btn" class="mjc-living-btn" (click)="onResetMiniApp()">
+                      Reset Sandboxed Mini-App
+                    </button>
+                  </div>
+                }
+                @default {
+                  <p class="mjc-living-card__body">{{ plainExcerpt(doc.bodyMarkdown, 600) }}</p>
+                }
+              }
+
+              @if (doc.attachments && doc.attachments.length > 0) {
+                <mjc-attachment-gallery
+                  [attachments]="doc.attachments"
+                  mode="full"
+                  [ariaLabel]="'Attachments for ' + doc.title"
+                ></mjc-attachment-gallery>
+              }
+            </div>
+          </mj-card>
+        }
+      </div>
+    }
+  </div>
+</mj-surface>

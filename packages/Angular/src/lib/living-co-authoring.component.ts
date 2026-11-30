@@ -3,6 +3,20 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import type { SafeHtml } from '@angular/platform-browser';
 import type { UserInfo } from '@memberjunction/core';
+import type { PrimitiveTone } from '@memberjunction/ui-primitives-core';
+import {
+  MJBadgeComponent,
+  MJCardBodyDirective,
+  MJCardComponent,
+  MJCardFooterDirective,
+  MJCardHeaderDirective,
+  MJIconComponent,
+  MJMetricComponent,
+  MJRowComponent,
+  MJRowContentDirective,
+  MJRowLeadingDirective,
+  MJSurfaceComponent,
+} from '@memberjunction/ui-primitives-core/angular';
 import {
   CalculateSlaCapacitySpec,
   FilterLivingDocItems,
@@ -43,7 +57,23 @@ const LIVING_DOC_FILTERS: ReadonlyArray<LivingDocFilterOption> = [
 @Component({
   standalone: true,
   selector: 'mjc-living-co-authoring',
-  imports: [CommonModule, FormsModule, CommunityArtifactViewerComponent, CommunityAttachmentGalleryComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    MJSurfaceComponent,
+    MJCardComponent,
+    MJCardHeaderDirective,
+    MJCardBodyDirective,
+    MJCardFooterDirective,
+    MJBadgeComponent,
+    MJRowComponent,
+    MJRowLeadingDirective,
+    MJRowContentDirective,
+    MJMetricComponent,
+    MJIconComponent,
+    CommunityArtifactViewerComponent,
+    CommunityAttachmentGalleryComponent,
+  ],
   templateUrl: './living-co-authoring.component.html',
   styleUrl: './living-co-authoring.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,6 +155,19 @@ export class LivingCoAuthoringComponent {
 
   public metaFor(item: LivingDocItemInput): LivingDocTypeMeta {
     return GetLivingDocTypeMeta(item);
+  }
+
+  public primitiveTone(tone: LivingDocTypeMeta['tone'] | null | undefined): PrimitiveTone {
+    switch (tone) {
+      case 'success':
+        return 'success';
+      case 'warning':
+        return 'warning';
+      case 'brand':
+        return 'info';
+      default:
+        return 'neutral';
+    }
   }
 
   public plainExcerpt(markdown: string | null | undefined, maxLength = 92): string {

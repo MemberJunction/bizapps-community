@@ -1,7 +1,7 @@
 {
   "schemaVersion": "sf-readiness/v3",
   "overallPassed": true,
-  "gitTreeClean": true,
+  "gitTreeClean": false,
   "migrationParityVerified": true,
   "pillars": {
     "formParity": {
@@ -20,8 +20,8 @@
     },
     "designTokens": {
       "passed": true,
-      "summary": "Zero raw color literals across 45 .ts/.html/.css file(s)",
-      "checkedCount": 45,
+      "summary": "Zero raw color literals across 52 .ts/.html/.css file(s)",
+      "checkedCount": 52,
       "violationCount": 0,
       "violations": []
     },
@@ -34,7 +34,7 @@
     },
     "browserSmoke": {
       "passed": true,
-      "summary": "Chromium smoke passed across all 5 required tab(s) (evaluated 2026-11-21T00:24:16.212Z) with 0 pageErrors, 0 consoleErrors, 0 WCAG violations",
+      "summary": "Chromium smoke passed across all 5 required tab(s) (evaluated 2026-11-30T01:37:59.596Z) with 0 pageErrors, 0 consoleErrors, 0 WCAG violations",
       "checkedCount": 5,
       "violationCount": 0,
       "violations": []
@@ -46,5 +46,31 @@
       "violationCount": 0,
       "violations": []
     }
-  }
+  },
+  "gitTreeDirtyPaths": [
+    "docs/screenshots/01-knowledge-stream-overview.png",
+    "docs/screenshots/02-qa-canon-workbench.png",
+    "docs/screenshots/03-living-thread-synthesis-and-graduation.png",
+    "docs/screenshots/04-personalized-digest-and-reply-by-email.png",
+    "docs/screenshots/05-quadratic-ideation-wallet.png",
+    "e2e/community-hub.spec.mjs",
+    "e2e/harness/build-harness.mjs",
+    "e2e/harness/serve-harness.mjs",
+    "packages/Angular/README.md",
+    "packages/Angular/package.json",
+    "packages/Angular/src/lib/knowledge-stream.component.css",
+    "packages/Angular/src/lib/knowledge-stream.component.html",
+    "packages/Angular/src/lib/knowledge-stream.component.ts",
+    "packages/Angular/src/lib/living-co-authoring.component.css",
+    "packages/Angular/src/lib/living-co-authoring.component.html",
+    "packages/Angular/src/lib/living-co-authoring.component.ts",
+    "packages/Angular/src/lib/qa-canon-workbench.component.css",
+    "packages/Angular/src/lib/qa-canon-workbench.component.html",
+    "packages/Angular/src/lib/qa-canon-workbench.component.ts",
+    ".changeset/s6-community-primitives-adoption.md",
+    "packages/Angular/src/lib/knowledge-stream.component.spec.ts",
+    "packages/Angular/src/lib/living-co-authoring.component.spec.ts",
+    "packages/Angular/src/lib/qa-canon-workbench.component.spec.ts",
+    "packages/Angular/vitest.config.ts"
+  ]
 }

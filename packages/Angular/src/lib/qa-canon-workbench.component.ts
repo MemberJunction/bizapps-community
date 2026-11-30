@@ -1,6 +1,19 @@
 import { Component, ChangeDetectionStrategy, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import type { PrimitiveTone } from '@memberjunction/ui-primitives-core';
+import {
+  MJBadgeComponent,
+  MJCardBodyDirective,
+  MJCardComponent,
+  MJCardFooterDirective,
+  MJCardHeaderDirective,
+  MJIconComponent,
+  MJRowComponent,
+  MJRowContentDirective,
+  MJStatTileComponent,
+  MJSurfaceComponent,
+} from '@memberjunction/ui-primitives-core/angular';
 import {
   ComputeQaCanonStats,
   FilterQaCanonItems,
@@ -36,7 +49,21 @@ const QA_FILTER_PILLS: ReadonlyArray<QaFilterPillOption> = [
 @Component({
   standalone: true,
   selector: 'mjc-qa-canon-workbench',
-  imports: [CommonModule, FormsModule, CommunityAttachmentGalleryComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    MJSurfaceComponent,
+    MJCardComponent,
+    MJCardHeaderDirective,
+    MJCardBodyDirective,
+    MJCardFooterDirective,
+    MJStatTileComponent,
+    MJBadgeComponent,
+    MJRowComponent,
+    MJRowContentDirective,
+    MJIconComponent,
+    CommunityAttachmentGalleryComponent,
+  ],
   templateUrl: './qa-canon-workbench.component.html',
   styleUrl: './qa-canon-workbench.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,6 +122,21 @@ export class QaCanonWorkbenchComponent {
 
   public badgeToneFor(item: QaCanonItemInput): CommunityBadgeTone {
     return GetEpistemicBadgeTone(item.epistemicStatus, item.isAccepted);
+  }
+
+  public primitiveTone(tone: CommunityBadgeTone | null | undefined): PrimitiveTone {
+    switch (tone) {
+      case 'success':
+        return 'success';
+      case 'warning':
+        return 'warning';
+      case 'danger':
+        return 'error';
+      case 'brand':
+        return 'info';
+      default:
+        return 'neutral';
+    }
   }
 
   public confidencePct(item: QaCanonItemInput): number | null {

@@ -341,7 +341,11 @@ test('Real Angular 21 Community Hub: 26 ClassFactory registrations, 4 tabs, PDF 
 
   // Exercise Slice 2 Q&A filter pill and verify Canon Verified KPI matches filter count
   const canonKpiText = (
-    await page.locator('#mjc-hub-panel-qa-canon-workbench .mjc-qa-stat').nth(1).locator('.mjc-qa-stat__value').textContent()
+    await page
+      .locator('#mjc-hub-panel-qa-canon-workbench .mjc-qa-stat')
+      .nth(1)
+      .locator('.mj-metric-value, .mjc-qa-stat__value')
+      .textContent()
   )?.trim();
   await page.getByRole('button', { name: /Canon Verified/ }).click();
   await expect(page.locator('#mjc-hub-panel-qa-canon-workbench .mjc-qa-list-item')).toHaveCount(Number(canonKpiText ?? '0'));
@@ -1473,6 +1477,147 @@ test('ARCH-WORLD Showcase: Capture 5 crisp 1440x900 marketing screenshots with 0
       path: join(MARKETING_SCREENSHOTS_DIR, '05-quadratic-ideation-wallet.png'),
       fullPage: false,
     });
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('S6 Workspace Primitives: multi-viewport parity, frameless wrappers, icon fonts, zero raw Markdown or overflow', async ({
+  browser,
+}) => {
+  await fetch(new URL('/api/harness/reset', harnessUrl), { method: 'POST' });
+
+  const viewports = [
+    { name: 'desktop', width: 1440, height: 900 },
+    { name: 'tablet', width: 768, height: 1024 },
+    { name: 'mobile', width: 390, height: 844 },
+  ];
+
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const pageErrors = [];
+  const consoleErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  try {
+    await page.goto(harnessUrl, { waitUntil: 'networkidle' });
+    await expect(page.locator('mjc-knowledge-stream mj-surface.mjc-commons-wrapper')).toBeVisible();
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+
+      // 1. Knowledge Stream primitives, frameless wrapper, zero overflow, zero raw markdown
+      await page.click('#mjc-hub-tab-knowledge-stream');
+      await expect(page.locator('#mjc-hub-panel-knowledge-stream .mjc-stream-card').first()).toBeVisible();
+      const commonsAudit = await page.evaluate(() => {
+        const wrapper = document.querySelector('mjc-knowledge-stream mj-surface.mjc-commons-wrapper');
+        const wrapperStyle = wrapper ? getComputedStyle(wrapper) : null;
+        const textNodes = Array.from(
+          document.querySelectorAll('.mjc-stream-card__excerpt, .mjc-stream-card__title-btn'),
+        ).map((el) => el.textContent ?? '');
+        const brokenImgs = Array.from(document.querySelectorAll('#mjc-hub-panel-knowledge-stream img')).filter(
+          (img) => img.offsetParent !== null && (!img.complete || img.naturalWidth === 0),
+        );
+        const fontStylesLoaded = Array.from(document.styleSheets).some((s) =>
+          (s.href ?? '').includes('/fontawesome/css/all.min.css'),
+        );
+        return {
+          hasSurface: Boolean(wrapper),
+          hasCards: document.querySelectorAll('mjc-knowledge-stream mj-card.mjc-stream-card').length > 0,
+          hasBadges: document.querySelectorAll('mjc-knowledge-stream mj-badge').length > 0,
+          hasRows: document.querySelectorAll('mjc-knowledge-stream mj-row').length > 0,
+          wrapperBorderTop: wrapperStyle?.borderTopWidth ?? '',
+          wrapperPaddingTop: wrapperStyle?.paddingTop ?? '',
+          overflowX: document.documentElement.scrollWidth - window.innerWidth,
+          rawMarkdownLeaks: textNodes.filter((t) => /(^|\n)\s{0,3}#{1,6}\s|\*\*[^*]+\*\*/.test(t)),
+          brokenImgCount: brokenImgs.length,
+          fontStylesLoaded,
+        };
+      });
+      expect(commonsAudit.hasSurface).toBe(true);
+      expect(commonsAudit.hasCards).toBe(true);
+      expect(commonsAudit.hasBadges).toBe(true);
+      expect(commonsAudit.hasRows).toBe(true);
+      expect(commonsAudit.wrapperBorderTop).toBe('0px');
+      expect(commonsAudit.wrapperPaddingTop).toBe('0px');
+      expect(commonsAudit.overflowX, `Knowledge Stream overflow at ${vp.name}`).toBeLessThanOrEqual(1);
+      expect(commonsAudit.rawMarkdownLeaks).toEqual([]);
+      expect(commonsAudit.brokenImgCount).toBe(0);
+      expect(commonsAudit.fontStylesLoaded).toBe(true);
+      await page.screenshot({ path: join(SCREENSHOTS_DIR, `viewport-${vp.name}-commons.png`), fullPage: false });
+
+      // 2. Q&A Canon Workbench primitives, frameless hero KPI wrapper, stat tiles without left accent bar
+      await page.click('#mjc-hub-tab-qa-canon-workbench');
+      await expect(page.locator('#mjc-hub-panel-qa-canon-workbench mj-stat-tile.mjc-qa-stat').first()).toBeVisible();
+      const qaAudit = await page.evaluate(() => {
+        const outer = document.querySelector('mjc-qa-canon-workbench mj-surface.mjc-qa-workbench-surface');
+        const statsWrap = document.querySelector('mjc-qa-canon-workbench mj-surface.mjc-qa-hero__stats');
+        const firstStat = document.querySelector('mjc-qa-canon-workbench mj-stat-tile.mjc-qa-stat');
+        const outerStyle = outer ? getComputedStyle(outer) : null;
+        const statsStyle = statsWrap ? getComputedStyle(statsWrap) : null;
+        const statStyle = firstStat ? getComputedStyle(firstStat) : null;
+        return {
+          hasOuterSurface: Boolean(outer),
+          hasStatsSurface: Boolean(statsWrap),
+          statCount: document.querySelectorAll('mjc-qa-canon-workbench mj-stat-tile.mjc-qa-stat').length,
+          metricCount: document.querySelectorAll('mjc-qa-canon-workbench mj-metric').length,
+          rowCount: document.querySelectorAll('mjc-qa-canon-workbench mj-row.mjc-qa-list-item').length,
+          badgeCount: document.querySelectorAll('mjc-qa-canon-workbench mj-badge').length,
+          outerBorderTop: outerStyle?.borderTopWidth ?? '',
+          statsBorderTop: statsStyle?.borderTopWidth ?? '',
+          statBorderLeftWidth: statStyle?.borderLeftWidth ?? '',
+          overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      expect(qaAudit.hasOuterSurface).toBe(true);
+      expect(qaAudit.hasStatsSurface).toBe(true);
+      expect(qaAudit.statCount).toBe(3);
+      expect(qaAudit.metricCount).toBe(3);
+      expect(qaAudit.rowCount).toBeGreaterThan(0);
+      expect(qaAudit.badgeCount).toBeGreaterThan(0);
+      expect(qaAudit.outerBorderTop).toBe('0px');
+      expect(qaAudit.statsBorderTop).toBe('0px');
+      expect(qaAudit.statBorderLeftWidth).toBe('1px');
+      expect(qaAudit.overflowX, `QA Workbench overflow at ${vp.name}`).toBeLessThanOrEqual(1);
+      await page.screenshot({ path: join(SCREENSHOTS_DIR, `viewport-${vp.name}-qa.png`), fullPage: false });
+
+      // 3. Living Co-Authoring primitives, frameless wrapper, calculator metric, zero overflow
+      await page.click('#mjc-hub-tab-living-co-authoring');
+      await expect(page.locator('#mjc-hub-panel-living-co-authoring mj-card.mjc-calc-card')).toBeVisible();
+      const livingAudit = await page.evaluate(() => {
+        const outer = document.querySelector('mjc-living-co-authoring mj-surface.mjc-living-workbench-surface');
+        const controls = document.querySelector('mjc-living-co-authoring mj-surface.mjc-living-hero__controls');
+        const outerStyle = outer ? getComputedStyle(outer) : null;
+        const controlsStyle = controls ? getComputedStyle(controls) : null;
+        return {
+          hasOuterSurface: Boolean(outer),
+          hasControlsSurface: Boolean(controls),
+          hasCalcCard: Boolean(document.querySelector('mjc-living-co-authoring mj-card.mjc-calc-card')),
+          hasSpecMetric: Boolean(document.querySelector('mjc-living-co-authoring mj-metric.mjc-calc-output__spec')),
+          rowCount: document.querySelectorAll('mjc-living-co-authoring mj-row.mjc-living-list-item').length,
+          badgeCount: document.querySelectorAll('mjc-living-co-authoring mj-badge').length,
+          outerBorderTop: outerStyle?.borderTopWidth ?? '',
+          controlsBorderTop: controlsStyle?.borderTopWidth ?? '',
+          overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      expect(livingAudit.hasOuterSurface).toBe(true);
+      expect(livingAudit.hasControlsSurface).toBe(true);
+      expect(livingAudit.hasCalcCard).toBe(true);
+      expect(livingAudit.hasSpecMetric).toBe(true);
+      expect(livingAudit.rowCount).toBeGreaterThan(0);
+      expect(livingAudit.badgeCount).toBeGreaterThan(0);
+      expect(livingAudit.outerBorderTop).toBe('0px');
+      expect(livingAudit.controlsBorderTop).toBe('0px');
+      expect(livingAudit.overflowX, `Living Co-Authoring overflow at ${vp.name}`).toBeLessThanOrEqual(1);
+      await page.screenshot({ path: join(SCREENSHOTS_DIR, `viewport-${vp.name}-living.png`), fullPage: false });
+    }
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);

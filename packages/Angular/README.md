@@ -82,15 +82,30 @@ All styles in `community-artifact-viewer.component.css` use MemberJunction seman
 
 ---
 
+## Workspace Primitives Architecture (`@memberjunction/ui-primitives-core/angular`)
+
+`@mj-biz-apps/community-ng` aligns the Community Hub workspace components with MemberJunction's shared primitive layer (`@memberjunction/ui-primitives-core` `^6.3.0-edge.1`) and declares `@memberjunction/ng-dashboard-viewer` (`^6.3.0-edge.1`) alongside relaxed `@angular/*` `^21.1.3` ranges so multi-repo workspaces unify cleanly with `MJ` `next`.
+
+- **`KnowledgeStreamComponent` (`<mjc-knowledge-stream>`)**: Uses a frameless `<mj-surface Level="bare" [Frameless]="true" Padding="none">` workspace wrapper, `<mj-card>` (`mjCardHeader`, `mjCardBody`, `mjCardFooter`) for the quick composer, active filter banner, stream feed cards, empty state, and right-rail cards, `<mj-badge>` for epistemic status, cadence, voting points, and verified reply pills, `<mj-row>` for digest matches, voting previews, and session schedules, and `<mj-icon>` for empty-state feedback.
+- **`QaCanonWorkbenchComponent` (`<mjc-qa-canon-workbench>`)**: Uses frameless `<mj-surface Level="bare" [Frameless]="true" Padding="none">` outer and hero KPI wrappers, `<mj-stat-tile>` (composing `<mj-metric>`) without decorative left accent borders for hero counters, `<mj-surface>` for the search/filter toolbar, `<mj-card>` for the question composer, empty filter card, and epistemic inspector, `<mj-row ItemRole="option">` for accessible listbox rows, and `<mj-badge>` for epistemic status, acceptance, and confidence chips.
+- **`LivingCoAuthoringComponent` (`<mjc-living-co-authoring>`)**: Uses frameless `<mj-surface Level="bare" [Frameless]="true" Padding="none">` outer and hero filter wrappers, `<mj-card>` for the capacity calculator, empty filter state, and active document/form/mini-app workspace, `<mj-metric>` for the recommended architecture spec readout, `<mj-row>` for interactive directory options and sandbox security notes, and `<mj-badge>` for type/preset chips.
+
+All three components use FA6 Free Solid icons (`fa-solid fa-*`), semantic `--mj-*` CSS tokens exclusively, and strict Angular `OnPush` change detection with zero raw Markdown leaks in excerpts or titles.
+
+---
+
 ## Development & Verification
 
 ```bash
 # Build Angular package (ngc + asset copy)
 pnpm --filter @mj-biz-apps/community-ng run build
 
-# Run Angular unit tests (artifact viewer, design tokens, OpenApp parity, docs/rubric contract, UX alignment)
+# Run Angular unit tests (node:test suites + Vitest jsdom primitive DOM specs in src/lib/**/*.spec.ts)
 pnpm --filter @mj-biz-apps/community-ng run test
 
-# Run cross-stack integration + 8-cell multi-viewport Playwright harness (see ../IntegrationTests/README.md)
+# Run Vitest component specs directly
+pnpm --filter @mj-biz-apps/community-ng run test:vitest
+
+# Run cross-stack integration + multi-viewport Playwright harness (see ../IntegrationTests/README.md)
 node test-harnesses/integration.mjs
 ```
