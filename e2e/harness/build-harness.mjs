@@ -13,6 +13,7 @@ export function ResolveFontAwesomeRoot() {
   const directCandidates = [
     join(REPO_ROOT, 'node_modules', '@fortawesome', 'fontawesome-free'),
     join(REPO_ROOT, '..', 'node_modules', '@fortawesome', 'fontawesome-free'),
+    join(REPO_ROOT, '..', '..', 'node_modules', '@fortawesome', 'fontawesome-free'),
   ];
   for (const candidate of directCandidates) {
     if (existsSync(join(candidate, 'css', 'all.min.css'))) {
@@ -23,6 +24,7 @@ export function ResolveFontAwesomeRoot() {
   for (const pnpmRoot of [
     join(REPO_ROOT, 'node_modules', '.pnpm'),
     join(REPO_ROOT, '..', 'node_modules', '.pnpm'),
+    join(REPO_ROOT, '..', '..', 'node_modules', '.pnpm'),
   ]) {
     if (!existsSync(pnpmRoot)) continue;
     for (const entry of readdirSync(pnpmRoot)) {
@@ -34,6 +36,26 @@ export function ResolveFontAwesomeRoot() {
     }
   }
 
+  return null;
+}
+
+/**
+ * Resolves the local `@memberjunction/ui-primitives-core/styles` directory (`tokens.css` &
+ * `primitives.css`) so the E2E harness renders the canonical layered primitive stylesheet.
+ */
+export function ResolveUiPrimitivesStylesRoot() {
+  const candidates = [
+    join(REPO_ROOT, 'packages', 'Angular', 'node_modules', '@memberjunction', 'ui-primitives-core', 'styles'),
+    join(REPO_ROOT, 'node_modules', '@memberjunction', 'ui-primitives-core', 'styles'),
+    join(REPO_ROOT, '..', 'node_modules', '@memberjunction', 'ui-primitives-core', 'styles'),
+    join(REPO_ROOT, '..', '..', 'node_modules', '@memberjunction', 'ui-primitives-core', 'styles'),
+    join(REPO_ROOT, '..', '..', 'MJ', 'packages', 'UI', 'primitives-core', 'styles'),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(join(candidate, 'tokens.css')) && existsSync(join(candidate, 'primitives.css'))) {
+      return candidate;
+    }
+  }
   return null;
 }
 
@@ -58,6 +80,8 @@ export function BuildCommunityHubHarnessHtml(world = 'default') {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>BizApps Community — Real Angular 21 Community Hub (E2E)</title>
 <link rel="stylesheet" href="/fontawesome/css/all.min.css" />
+<link rel="stylesheet" href="/ui-primitives/tokens.css" />
+<link rel="stylesheet" href="/ui-primitives/primitives.css" />
 <style>
   :root {
     --mj-bg-page: #f5f6f8;

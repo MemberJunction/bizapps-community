@@ -3,7 +3,11 @@ import { createServer } from 'node:http';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
-import { BuildCommunityHubHarnessHtml, ResolveFontAwesomeRoot } from './build-harness.mjs';
+import {
+  BuildCommunityHubHarnessHtml,
+  ResolveFontAwesomeRoot,
+  ResolveUiPrimitivesStylesRoot,
+} from './build-harness.mjs';
 import { createHarnessStore } from './harness-store.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -122,6 +126,13 @@ export async function StartHarnessServer() {
   const fontAwesomeCssBytes = fontAwesomeRoot
     ? readFileSync(join(fontAwesomeRoot, 'css', 'all.min.css'))
     : readFileSync(FONTAWESOME_FALLBACK_CSS);
+  const uiPrimitivesStylesRoot = ResolveUiPrimitivesStylesRoot();
+  const uiPrimitivesTokensCss = uiPrimitivesStylesRoot
+    ? readFileSync(join(uiPrimitivesStylesRoot, 'tokens.css'))
+    : Buffer.from('');
+  const uiPrimitivesCss = uiPrimitivesStylesRoot
+    ? readFileSync(join(uiPrimitivesStylesRoot, 'primitives.css'))
+    : Buffer.from('');
   const store = createHarnessStore();
 
   const server = createServer(async (req, res) => {
@@ -208,6 +219,16 @@ export async function StartHarnessServer() {
       if (urlPath === '/fontawesome/css/all.min.css') {
         res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' });
         res.end(fontAwesomeCssBytes);
+        return;
+      }
+      if (urlPath === '/ui-primitives/tokens.css') {
+        res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' });
+        res.end(uiPrimitivesTokensCss);
+        return;
+      }
+      if (urlPath === '/ui-primitives/primitives.css') {
+        res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' });
+        res.end(uiPrimitivesCss);
         return;
       }
       if (fontAwesomeRoot && urlPath.startsWith('/fontawesome/webfonts/')) {
