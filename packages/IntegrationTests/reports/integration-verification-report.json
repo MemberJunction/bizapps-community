@@ -1,6 +1,6 @@
 {
   "schemaVersion": "sf-integration-report/v1",
-  "evaluatedAtIso": "2026-11-26T19:44:27.093Z",
+  "evaluatedAtIso": "2026-11-30T02:06:39.510Z",
   "overallPassed": true,
   "seedSummary": {
     "counts": {
@@ -109,8 +109,8 @@
   },
   "playwrightVerification": {
     "tool": "playwright-chromium",
-    "evaluatedAtIso": "2026-11-26T19:44:26.961Z",
-    "fontAwesomeMode": "svg-mask-fallback",
+    "evaluatedAtIso": "2026-11-30T02:06:39.498Z",
+    "fontAwesomeMode": "local-package",
     "fontAwesomeLoaded": true,
     "customElementsVerified": true,
     "runtimeClassFactoryRegistrationsVerified": 26,
@@ -299,8 +299,8 @@
       },
       "designTokens": {
         "passed": true,
-        "summary": "Zero raw hex/rgb/rgba/hsl color literals across 49 Angular files",
-        "checkedCount": 49,
+        "summary": "Zero raw hex/rgb/rgba/hsl color literals across 52 Angular files",
+        "checkedCount": 52,
         "violationCount": 0,
         "violations": []
       },
