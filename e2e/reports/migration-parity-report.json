@@ -1,6 +1,6 @@
 {
   "schemaVersion": "sf-migration-parity/v1",
-  "evaluatedAtIso": "2026-11-21T00:23:06.431Z",
+  "evaluatedAtIso": "2026-11-30T02:06:03.258Z",
   "overallPassed": true,
   "expectedTableCount": 25,
   "sqlServerMigration": {

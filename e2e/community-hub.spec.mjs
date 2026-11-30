@@ -1527,6 +1527,16 @@ test('S6 Workspace Primitives: multi-viewport parity, frameless wrappers, icon f
         const fontStylesLoaded = Array.from(document.styleSheets).some((s) =>
           (s.href ?? '').includes('/fontawesome/css/all.min.css'),
         );
+        const zeroRectControls = Array.from(
+          document.querySelectorAll('button, a[href], input:not([type="hidden"]), select, [role="button"], [role="tab"]'),
+        )
+          .filter((ctrl) => {
+            const st = getComputedStyle(ctrl);
+            if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') return false;
+            const r = ctrl.getBoundingClientRect();
+            return r.width <= 0 || r.height <= 0;
+          })
+          .map((ctrl) => (ctrl.textContent || ctrl.getAttribute('aria-label') || ctrl.tagName).trim().slice(0, 40));
         return {
           hasSurface: Boolean(wrapper),
           hasCards: document.querySelectorAll('mjc-knowledge-stream mj-card.mjc-stream-card').length > 0,
@@ -1538,6 +1548,7 @@ test('S6 Workspace Primitives: multi-viewport parity, frameless wrappers, icon f
           rawMarkdownLeaks: textNodes.filter((t) => /(^|\n)\s{0,3}#{1,6}\s|\*\*[^*]+\*\*/.test(t)),
           brokenImgCount: brokenImgs.length,
           fontStylesLoaded,
+          zeroRectControls,
         };
       });
       expect(commonsAudit.hasSurface).toBe(true);
@@ -1550,6 +1561,7 @@ test('S6 Workspace Primitives: multi-viewport parity, frameless wrappers, icon f
       expect(commonsAudit.rawMarkdownLeaks).toEqual([]);
       expect(commonsAudit.brokenImgCount).toBe(0);
       expect(commonsAudit.fontStylesLoaded).toBe(true);
+      expect(commonsAudit.zeroRectControls, `Zero-dimension controls at ${vp.name}`).toEqual([]);
       await page.screenshot({ path: join(SCREENSHOTS_DIR, `viewport-${vp.name}-commons.png`), fullPage: false });
 
       // 2. Q&A Canon Workbench primitives, frameless hero KPI wrapper, stat tiles without left accent bar

@@ -397,6 +397,13 @@ describe('Slice 2 — Angular Component Architecture, Sandbox Security, Design T
     assert.doesNotMatch(galleryHtml, /allow-same-origin/);
     assert.match(galleryHtml, /<video[\s\S]*controls[\s\S]*preload="metadata"/);
     assert.match(galleryHtml, /<audio[\s\S]*controls[\s\S]*preload="metadata"/);
+    // Regression: interactive <a>/<button> fallback children inside <video>/<audio> report 0x0 getBoundingClientRect in Chromium
+    for (const tag of ['video', 'audio']) {
+      for (const chunk of galleryHtml.split(`<${tag}`).slice(1)) {
+        const inner = chunk.split(`</${tag}>`)[0] ?? '';
+        assert.doesNotMatch(inner, /<(?:a|button)\b/i);
+      }
+    }
     assert.match(galleryHtml, /Featured in Library/);
     assert.match(galleryHtml, /role="dialog"[\s\S]*aria-modal="true"/);
     assert.match(galleryHtml, /aria-roledescription="carousel"/);
