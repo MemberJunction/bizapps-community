@@ -49,7 +49,6 @@
               [attr.aria-label]="singleMedia.altText"
             >
               Your browser cannot play this video inline.
-              <a [href]="safeVideoUrl" target="_blank" rel="noopener noreferrer">Download {{ singleMedia.fileName }}</a>
             </video>
           } @else {
             <div class="mjc-att-blocked-notice" role="status">
