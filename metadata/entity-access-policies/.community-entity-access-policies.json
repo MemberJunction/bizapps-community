@@ -1,0 +1,340 @@
+[
+  {
+    "primaryKey": {
+      "ID": "F8EB9A81-13E9-4956-A500-591CEC47D483"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums",
+      "Name": "Community: Forum Direct Membership",
+      "Description": "Grants explicit active ForumMember principals (projected into PrincipalGroupMember with PrincipalType = 'Forum') access on the Forum.",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "Forum",
+      "PrincipalIDField": "ID",
+      "VisibilityField": "VisibilityBand",
+      "VisibilityTierMapJSON": "{\"PrivateForum\":1,\"Shared\":2,\"Team\":1}",
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "IsActive": true,
+      "Sequence": 10
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "E131444D-FBB7-4B5D-9E67-4F166B0E9BDB"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums",
+      "Name": "Community: Forum Inherited Space Membership",
+      "Description": "Grants Space principal members access to Shared/Team Forums where InheritsSpaceMembers = true, using VisibilityBand tiers (Team=1, Shared=2).",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "Space",
+      "PrincipalIDField": "SpaceID",
+      "VisibilityField": "VisibilityBand",
+      "VisibilityTierMapJSON": "{\"Shared\":2,\"Team\":1}",
+      "DefaultMaxVisibilityTier": 2,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ConditionRulesJSON": "[{\"Field\":\"InheritsSpaceMembers\",\"Op\":\"=\",\"Values\":[true]},{\"Field\":\"VisibilityBand\",\"Op\":\"<>\",\"Values\":[\"PrivateForum\"]}]",
+      "IsActive": true,
+      "Sequence": 20
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "406BB7E4-74D0-4CE0-A458-C4E78B5507D7"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums",
+      "Name": "Community: Forum Full Read Public Broadcast",
+      "Description": "Grants Public broadcast read access to Forums configured with AnonymousReadMode = 'Full Read'.",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "Public",
+      "DefaultMaxVisibilityTier": 3,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ConditionRulesJSON": "[{\"Field\":\"AnonymousReadMode\",\"Op\":\"=\",\"Values\":[\"Full Read\"]}]",
+      "IsActive": true,
+      "Sequence": 30
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "57DD8D34-0934-49ED-9C36-8681BE82CF63"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums",
+      "Name": "Community: Forum Containment Hierarchy",
+      "Description": "Resolves nested sub-forum access via same-entity Containment closure on Forum.ParentForumID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums",
+      "TargetRecordField": "ID",
+      "ParentEntityField": "ParentForumID",
+      "DefaultMaxVisibilityTier": 2,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "IsActive": true,
+      "Sequence": 40
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "5F73EC3D-96A7-4FC9-A2EE-0092DEA4139C"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "Name": "Community: ForumPost Author Ownership",
+      "Description": "Grants full access on a ForumPost to its AuthorUserID (including Draft and PendingModeration states).",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "User",
+      "PrincipalIDField": "AuthorUserID",
+      "DefaultMaxVisibilityTier": 0,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": true,
+      "CanShare": true,
+      "IsActive": true,
+      "Sequence": 10
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "5EA8BD40-2601-48E9-89D1-078AABCBD437"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "Name": "Community: ForumPost Forum Moderation Queue",
+      "Description": "Grants Forum moderators (TierLevel = 0 in PrincipalGroupMember) read/update access to non-published ForumPosts in the moderation queue.",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "Forum",
+      "PrincipalIDField": "ForumID",
+      "DefaultMaxVisibilityTier": 0,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ConditionRulesJSON": "[{\"Field\":\"Status\",\"Op\":\"NOT IN\",\"Values\":[\"Published\",\"Answered\",\"Resolved\",\"Archived\"]}]",
+      "IsActive": true,
+      "Sequence": 20
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "08FFC10D-59A3-4EF7-8C85-37308325C96F"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "Name": "Community: ForumPost Published Forum Access",
+      "Description": "Grants Forum members read access on Published/Answered/Resolved/Archived ForumPosts respecting VisibilityBand (Team=1, Shared=2).",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "Forum",
+      "PrincipalIDField": "ForumID",
+      "VisibilityField": "VisibilityBand",
+      "VisibilityTierMapJSON": "{\"Shared\":2,\"Team\":1}",
+      "DefaultMaxVisibilityTier": 2,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ConditionRulesJSON": "[{\"Field\":\"Status\",\"Op\":\"IN\",\"Values\":[\"Published\",\"Answered\",\"Resolved\",\"Archived\"]}]",
+      "IsActive": true,
+      "Sequence": 30
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "E073BDA1-4915-40A1-B6B1-D2009E86B3A1"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "Name": "Community: ForumPost Inherit Forum",
+      "Description": "Inherits published ForumPost visibility from the parent Forum via ForumID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums",
+      "TargetRecordField": "ID",
+      "ParentEntityField": "ForumID",
+      "DefaultMaxVisibilityTier": 2,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ConditionRulesJSON": "[{\"Field\":\"Status\",\"Op\":\"IN\",\"Values\":[\"Published\",\"Answered\",\"Resolved\",\"Archived\"]}]",
+      "IsActive": true,
+      "Sequence": 40
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "51BA6FEB-99F0-4C5D-BEA2-E9757D62D55D"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Post Tags",
+      "Name": "Community: ForumPostTag Inherit ForumPost",
+      "Description": "Inherits record access on ForumPostTag rows from the parent ForumPost via PostID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "TargetRecordField": "ID",
+      "ParentEntityField": "PostID",
+      "DefaultMaxVisibilityTier": 2,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "IsActive": true,
+      "Sequence": 10
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "B959E04F-7A2F-41B6-876A-0CCCFE4940C4"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Post Reactions",
+      "Name": "Community: ForumPostReaction Inherit ForumPost",
+      "Description": "Inherits record access on ForumPostReaction rows from the parent ForumPost via PostID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "TargetRecordField": "ID",
+      "ParentEntityField": "PostID",
+      "DefaultMaxVisibilityTier": 2,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "IsActive": true,
+      "Sequence": 10
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "10B6B017-A76C-4B9E-9B59-52458972A3A0"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Post Attachments",
+      "Name": "Community: ForumPostAttachment Inherit ForumPost",
+      "Description": "Inherits record access on ForumPostAttachment rows from the parent ForumPost via PostID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "TargetRecordField": "ID",
+      "ParentEntityField": "PostID",
+      "DefaultMaxVisibilityTier": 2,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "IsActive": true,
+      "Sequence": 10
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "C3C83BEA-377D-4CE2-973A-2B6EDBDD57EA"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Post Flags",
+      "Name": "Community: ForumPostFlag Inherit ForumPost",
+      "Description": "Inherits record access on ForumPostFlag rows from the parent ForumPost via PostID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "TargetRecordField": "ID",
+      "ParentEntityField": "PostID",
+      "DefaultMaxVisibilityTier": 2,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "IsActive": true,
+      "Sequence": 10
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "BF5130D9-A6F2-41ED-87E3-D208B9A0385B"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Interactive Sessions",
+      "Name": "Community: ForumInteractiveSession Inherit ForumPost",
+      "Description": "Inherits record access on ForumInteractiveSession rows from the parent ForumInteractivePost via InteractivePostID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "TargetRecordField": "ID",
+      "ParentEntityField": "InteractivePostID",
+      "DefaultMaxVisibilityTier": 2,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "IsActive": true,
+      "Sequence": 10
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "B37FF249-C824-4373-B61C-799835025227"
+    },
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Idea Allocations",
+      "Name": "Community: ForumIdeaAllocation Inherit ForumPost",
+      "Description": "Inherits record access on ForumIdeaAllocation rows from the parent ForumIdeaPost via IdeaPostID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "TargetRecordField": "ID",
+      "ParentEntityField": "IdeaPostID",
+      "DefaultMaxVisibilityTier": 2,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "IsActive": true,
+      "Sequence": 10
+    }
+  }
+]

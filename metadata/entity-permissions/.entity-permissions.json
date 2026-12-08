@@ -231,7 +231,7 @@
       "CanRead": true,
       "CanUpdate": true,
       "CanDelete": false,
-      "ReadRLSFilterID": "@lookup:MJ: Row Level Security Filters.Name=Community: Visible Forum Post Children"
+      "ReadRLSFilterID": "@lookup:MJ: Row Level Security Filters.Name=Community: Visible Forum Interactive Sessions"
     },
     "sync": {
       "lastModified": "2026-11-16T20:10:33.191Z",
@@ -303,7 +303,7 @@
       "CanRead": true,
       "CanUpdate": true,
       "CanDelete": false,
-      "ReadRLSFilterID": "@lookup:MJ: Row Level Security Filters.Name=Community: Visible Forum Post Children"
+      "ReadRLSFilterID": "@lookup:MJ: Row Level Security Filters.Name=Community: Visible Forum Idea Allocations"
     },
     "sync": {
       "lastModified": "2026-11-16T20:10:33.608Z",
