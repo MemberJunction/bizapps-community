@@ -59,7 +59,7 @@
     "fields": {
       "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums",
       "Name": "Community: Forum Full Read Public Broadcast",
-      "Description": "Grants Public broadcast read access to Forums configured with AnonymousReadMode = 'Full Read'.",
+      "Description": "Grants Public broadcast read access to Shared Forums configured with AnonymousReadMode = 'Full Read' (excludes PrivateForum and Team forums).",
       "PolicyKind": "Owner",
       "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums",
       "TargetRecordField": "ID",
@@ -71,7 +71,7 @@
       "CanUpdate": false,
       "CanDelete": false,
       "CanShare": false,
-      "ConditionRulesJSON": "[{\"Field\":\"AnonymousReadMode\",\"Op\":\"=\",\"Values\":[\"Full Read\"]}]",
+      "ConditionRulesJSON": "[{\"Field\":\"AnonymousReadMode\",\"Op\":\"=\",\"Values\":[\"Full Read\"]},{\"Field\":\"VisibilityBand\",\"Op\":\"=\",\"Values\":[\"Shared\"]}]",
       "IsActive": true,
       "Sequence": 30
     }
@@ -297,10 +297,10 @@
     },
     "fields": {
       "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Interactive Sessions",
-      "Name": "Community: ForumInteractiveSession Inherit ForumPost",
+      "Name": "Community: ForumInteractiveSession Inherit ForumInteractivePost",
       "Description": "Inherits record access on ForumInteractiveSession rows from the parent ForumInteractivePost via InteractivePostID.",
       "PolicyKind": "ParentInherit",
-      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Interactive Posts",
       "TargetRecordField": "ID",
       "ParentEntityField": "InteractivePostID",
       "DefaultMaxVisibilityTier": 2,
@@ -320,10 +320,10 @@
     },
     "fields": {
       "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Idea Allocations",
-      "Name": "Community: ForumIdeaAllocation Inherit ForumPost",
+      "Name": "Community: ForumIdeaAllocation Inherit ForumIdeaPost",
       "Description": "Inherits record access on ForumIdeaAllocation rows from the parent ForumIdeaPost via IdeaPostID.",
       "PolicyKind": "ParentInherit",
-      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Idea Posts",
       "TargetRecordField": "ID",
       "ParentEntityField": "IdeaPostID",
       "DefaultMaxVisibilityTier": 2,

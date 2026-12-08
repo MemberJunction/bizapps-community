@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
@@ -41,6 +42,7 @@ interface PolicyEntry {
     EntityID: string;
     Name: string;
     PolicyKind: string;
+    SourceEntityID?: string;
     TargetRecordField: string;
     PrincipalSourceType?: string;
     PrincipalIDField?: string;
@@ -126,6 +128,17 @@ describe('BizApps Community — Record Access Slice 6A', () => {
         }
       }
     }
+
+    const interactivePolicy = policies.find((p) => p.primaryKey.ID === 'BF5130D9-A6F2-41ED-87E3-D208B9A0385B');
+    const ideaAllocPolicy = policies.find((p) => p.primaryKey.ID === 'B37FF249-C824-4373-B61C-799835025227');
+    assert.equal(
+      interactivePolicy?.fields.SourceEntityID,
+      '@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Interactive Posts',
+    );
+    assert.equal(
+      ideaAllocPolicy?.fields.SourceEntityID,
+      '@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Idea Posts',
+    );
   });
 
   it('retires fnCommunityForumAccess from all Community RLS filters and emits Native/Native SQL + PG', () => {
@@ -195,8 +208,24 @@ describe('BizApps Community — Record Access Slice 6A', () => {
     const pgBackfill = pg.indexOf('-- 4c. Backfill RecordAccessGrant');
     const pgFlip = pg.indexOf(`SET "RecordAccessModel" = 'RecordGrant'`);
     const pgRlsUpdate = pg.indexOf('-- 4e. Update RowLevelSecurityFilter rows');
-    const pgDropFn = pg.indexOf('DROP FUNCTION IF EXISTS "__mj_BizAppsCommunity"."fnCommunityForumAccess"(UUID)');
+    const pgDropFn = pg.indexOf('DROP FUNCTION IF EXISTS __mj_bizappscommunity."fnCommunityForumAccess"(UUID)');
     assert.ok(pgBackfill > 0 && pgFlip > pgBackfill, 'PG must backfill before flipping RecordAccessModel');
     assert.ok(pgRlsUpdate > pgFlip && pgDropFn > pgRlsUpdate, 'PG must update RLS filters BEFORE dropping fnCommunityForumAccess');
+
+    // Security hardening: Forum -> ForumPost cascade refresh, Shared-only Public guard, ANONYMOUS_USER_ID exclusion, lowercase PG schema
+    assert.ok(sql.includes('Cascade-refresh child ForumPost Space/Public grants'));
+    assert.ok(pg.includes('Cascade-refresh child ForumPost Space/Public grants'));
+    assert.ok(sql.includes("i.[UserID] <> '273910DF-28F1-45C1-A8F8-6E9AD8E5F008'"));
+    assert.ok(sql.includes("fm.[UserID] <> '273910DF-28F1-45C1-A8F8-6E9AD8E5F008'"));
+    assert.ok(pg.includes(`i."UserID" <> '273910DF-28F1-45C1-A8F8-6E9AD8E5F008'::uuid`));
+    assert.ok(pg.includes(`fm."UserID" <> '273910DF-28F1-45C1-A8F8-6E9AD8E5F008'::uuid`));
+    assert.equal(pg.includes('"__mj_BizAppsCommunity"'), false, 'PG migration must use lowercase __mj_bizappscommunity schema');
+
+    const sqlSha = createHash('sha256').update(readFileSync(SQL_PATH)).digest('hex');
+    const firstLine = pg.split('\n', 1)[0];
+    assert.equal(
+      firstLine,
+      `-- @mj-pg-provenance: split-bake v1 source=V202612081000__v0.2.x__RecordAccess_Community_Policies_And_Retire_TVF.sql source-sha256=${sqlSha} mode=baked`,
+    );
   });
 });

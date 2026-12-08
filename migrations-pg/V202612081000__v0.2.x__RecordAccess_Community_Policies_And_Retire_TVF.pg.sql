@@ -1,3 +1,4 @@
+-- @mj-pg-provenance: split-bake v1 source=V202612081000__v0.2.x__RecordAccess_Community_Policies_And_Retire_TVF.sql source-sha256=2885e823c1eeb22b9c1bfc842788e2a15be04f483422db803d9515661dbffa13 mode=baked
 -- ============================================================================
 -- MemberJunction PostgreSQL Migration — V202612081000__v0.2.x__RecordAccess_Community_Policies_And_Retire_TVF.sql
 -- ============================================================================
@@ -8,8 +9,8 @@
 -- Plan: plans/mj-core-record-access-framework.md (Sections 6.1, 6.4, 7 Slice 6)
 -- ============================================================================
 
-CREATE SCHEMA IF NOT EXISTS "__mj_BizAppsCommunity";
-SET search_path TO "__mj_BizAppsCommunity", __mj, public;
+CREATE SCHEMA IF NOT EXISTS __mj_bizappscommunity;
+SET search_path TO __mj_bizappscommunity, __mj, public;
 SET standard_conforming_strings = on;
 
 -- -----------------------------------------------------------------------------
@@ -18,18 +19,18 @@ SET standard_conforming_strings = on;
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'mj_rls_bypass') THEN
-        GRANT USAGE ON SCHEMA "__mj_BizAppsCommunity" TO mj_rls_bypass;
-        GRANT SELECT ON "__mj_BizAppsCommunity"."Forum" TO mj_rls_bypass;
-        GRANT SELECT ON "__mj_BizAppsCommunity"."ForumMember" TO mj_rls_bypass;
-        GRANT SELECT ON "__mj_BizAppsCommunity"."ForumRoleType" TO mj_rls_bypass;
-        GRANT SELECT ON "__mj_BizAppsCommunity"."ForumPost" TO mj_rls_bypass;
+        GRANT USAGE ON SCHEMA __mj_bizappscommunity TO mj_rls_bypass;
+        GRANT SELECT ON __mj_bizappscommunity."Forum" TO mj_rls_bypass;
+        GRANT SELECT ON __mj_bizappscommunity."ForumMember" TO mj_rls_bypass;
+        GRANT SELECT ON __mj_bizappscommunity."ForumRoleType" TO mj_rls_bypass;
+        GRANT SELECT ON __mj_bizappscommunity."ForumPost" TO mj_rls_bypass;
     END IF;
 END $$;
 
 -- -----------------------------------------------------------------------------
 -- 2a. Trigger: Forum (ParentForumID) -> RecordHierarchyClosure (Containment)
 -- -----------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION "__mj_BizAppsCommunity"."trgForum_ParentForumID_HierarchyClosure_func"()
+CREATE OR REPLACE FUNCTION __mj_bizappscommunity."trgForum_ParentForumID_HierarchyClosure_func"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -84,30 +85,30 @@ BEGIN
 END;
 $fn$;
 
-REVOKE ALL ON FUNCTION "__mj_BizAppsCommunity"."trgForum_ParentForumID_HierarchyClosure_func"() FROM PUBLIC;
-DROP TRIGGER IF EXISTS "trgForum_ParentForumID_HierarchyClosure_ins" ON "__mj_BizAppsCommunity"."Forum";
-DROP TRIGGER IF EXISTS "trgForum_ParentForumID_HierarchyClosure_upd" ON "__mj_BizAppsCommunity"."Forum";
-DROP TRIGGER IF EXISTS "trgForum_ParentForumID_HierarchyClosure_del" ON "__mj_BizAppsCommunity"."Forum";
+REVOKE ALL ON FUNCTION __mj_bizappscommunity."trgForum_ParentForumID_HierarchyClosure_func"() FROM PUBLIC;
+DROP TRIGGER IF EXISTS "trgForum_ParentForumID_HierarchyClosure_ins" ON __mj_bizappscommunity."Forum";
+DROP TRIGGER IF EXISTS "trgForum_ParentForumID_HierarchyClosure_upd" ON __mj_bizappscommunity."Forum";
+DROP TRIGGER IF EXISTS "trgForum_ParentForumID_HierarchyClosure_del" ON __mj_bizappscommunity."Forum";
 
 CREATE TRIGGER "trgForum_ParentForumID_HierarchyClosure_ins"
-AFTER INSERT ON "__mj_BizAppsCommunity"."Forum"
+AFTER INSERT ON __mj_bizappscommunity."Forum"
 REFERENCING NEW TABLE AS new_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForum_ParentForumID_HierarchyClosure_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForum_ParentForumID_HierarchyClosure_func"();
 
 CREATE TRIGGER "trgForum_ParentForumID_HierarchyClosure_upd"
-AFTER UPDATE ON "__mj_BizAppsCommunity"."Forum"
+AFTER UPDATE ON __mj_bizappscommunity."Forum"
 REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForum_ParentForumID_HierarchyClosure_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForum_ParentForumID_HierarchyClosure_func"();
 
 CREATE TRIGGER "trgForum_ParentForumID_HierarchyClosure_del"
-AFTER DELETE ON "__mj_BizAppsCommunity"."Forum"
+AFTER DELETE ON __mj_bizappscommunity."Forum"
 REFERENCING OLD TABLE AS old_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForum_ParentForumID_HierarchyClosure_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForum_ParentForumID_HierarchyClosure_func"();
 
 -- -----------------------------------------------------------------------------
 -- 2b. Trigger: ForumMember & ForumRoleType -> PrincipalGroupMember (Forum)
 -- -----------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION "__mj_BizAppsCommunity"."trgForumMember_ProjectPrincipalGroupMember_func"()
+CREATE OR REPLACE FUNCTION __mj_bizappscommunity."trgForumMember_ProjectPrincipalGroupMember_func"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -169,34 +170,35 @@ BEGIN
         TRUE,
         NULL::timestamptz
     FROM new_tbl AS i
-    INNER JOIN "__mj_BizAppsCommunity"."ForumRoleType" AS fr ON fr."ID" = i."ForumRoleTypeID"
-    WHERE i."Status" = 'Active';
+    INNER JOIN __mj_bizappscommunity."ForumRoleType" AS fr ON fr."ID" = i."ForumRoleTypeID"
+    WHERE i."Status" = 'Active'
+      AND i."UserID" <> '273910DF-28F1-45C1-A8F8-6E9AD8E5F008'::uuid;
 
     RETURN NULL;
 END;
 $fn$;
 
-REVOKE ALL ON FUNCTION "__mj_BizAppsCommunity"."trgForumMember_ProjectPrincipalGroupMember_func"() FROM PUBLIC;
-DROP TRIGGER IF EXISTS "trgForumMember_ProjectPrincipalGroupMember_ins" ON "__mj_BizAppsCommunity"."ForumMember";
-DROP TRIGGER IF EXISTS "trgForumMember_ProjectPrincipalGroupMember_upd" ON "__mj_BizAppsCommunity"."ForumMember";
-DROP TRIGGER IF EXISTS "trgForumMember_ProjectPrincipalGroupMember_del" ON "__mj_BizAppsCommunity"."ForumMember";
+REVOKE ALL ON FUNCTION __mj_bizappscommunity."trgForumMember_ProjectPrincipalGroupMember_func"() FROM PUBLIC;
+DROP TRIGGER IF EXISTS "trgForumMember_ProjectPrincipalGroupMember_ins" ON __mj_bizappscommunity."ForumMember";
+DROP TRIGGER IF EXISTS "trgForumMember_ProjectPrincipalGroupMember_upd" ON __mj_bizappscommunity."ForumMember";
+DROP TRIGGER IF EXISTS "trgForumMember_ProjectPrincipalGroupMember_del" ON __mj_bizappscommunity."ForumMember";
 
 CREATE TRIGGER "trgForumMember_ProjectPrincipalGroupMember_ins"
-AFTER INSERT ON "__mj_BizAppsCommunity"."ForumMember"
+AFTER INSERT ON __mj_bizappscommunity."ForumMember"
 REFERENCING NEW TABLE AS new_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForumMember_ProjectPrincipalGroupMember_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForumMember_ProjectPrincipalGroupMember_func"();
 
 CREATE TRIGGER "trgForumMember_ProjectPrincipalGroupMember_upd"
-AFTER UPDATE ON "__mj_BizAppsCommunity"."ForumMember"
+AFTER UPDATE ON __mj_bizappscommunity."ForumMember"
 REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForumMember_ProjectPrincipalGroupMember_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForumMember_ProjectPrincipalGroupMember_func"();
 
 CREATE TRIGGER "trgForumMember_ProjectPrincipalGroupMember_del"
-AFTER DELETE ON "__mj_BizAppsCommunity"."ForumMember"
+AFTER DELETE ON __mj_bizappscommunity."ForumMember"
 REFERENCING OLD TABLE AS old_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForumMember_ProjectPrincipalGroupMember_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForumMember_ProjectPrincipalGroupMember_func"();
 
-CREATE OR REPLACE FUNCTION "__mj_BizAppsCommunity"."trgForumRoleType_RefreshPrincipalGroupMember_func"()
+CREATE OR REPLACE FUNCTION __mj_bizappscommunity."trgForumRoleType_RefreshPrincipalGroupMember_func"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -214,7 +216,7 @@ BEGIN
 
     UPDATE "__mj"."PrincipalGroupMember" AS pgm
        SET "TierLevel" = (CASE WHEN n."CanModerateQueue" IS TRUE THEN 0 ELSE 1 END)::smallint
-      FROM "__mj_BizAppsCommunity"."ForumMember" AS fm
+      FROM __mj_bizappscommunity."ForumMember" AS fm
       INNER JOIN new_tbl AS n ON n."ID" = fm."ForumRoleTypeID"
      WHERE pgm."SourceEntityID" = 'E16910A4-D686-467C-9F0F-2592EA4C0BDF'::uuid
        AND pgm."PrincipalType" = 'Forum'
@@ -224,18 +226,18 @@ BEGIN
 END;
 $fn$;
 
-REVOKE ALL ON FUNCTION "__mj_BizAppsCommunity"."trgForumRoleType_RefreshPrincipalGroupMember_func"() FROM PUBLIC;
-DROP TRIGGER IF EXISTS "trgForumRoleType_RefreshPrincipalGroupMember_upd" ON "__mj_BizAppsCommunity"."ForumRoleType";
+REVOKE ALL ON FUNCTION __mj_bizappscommunity."trgForumRoleType_RefreshPrincipalGroupMember_func"() FROM PUBLIC;
+DROP TRIGGER IF EXISTS "trgForumRoleType_RefreshPrincipalGroupMember_upd" ON __mj_bizappscommunity."ForumRoleType";
 
 CREATE TRIGGER "trgForumRoleType_RefreshPrincipalGroupMember_upd"
-AFTER UPDATE ON "__mj_BizAppsCommunity"."ForumRoleType"
+AFTER UPDATE ON __mj_bizappscommunity."ForumRoleType"
 REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForumRoleType_RefreshPrincipalGroupMember_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForumRoleType_RefreshPrincipalGroupMember_func"();
 
 -- -----------------------------------------------------------------------------
 -- 2c. Trigger: Forum -> RecordAccessGrant (Forum + Space + Public broadcast)
 -- -----------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION "__mj_BizAppsCommunity"."trgForum_ProjectEntityAccessPolicy_func"()
+CREATE OR REPLACE FUNCTION __mj_bizappscommunity."trgForum_ProjectEntityAccessPolicy_func"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -262,6 +264,17 @@ BEGIN
         WHERE rag."SourceEntityID" = '27BCE338-2AB8-452F-A645-693AA04814AD'::uuid
           AND rag."SourceKind" = 'Owner'
           AND rag."SourceRecordKey" IN (SELECT DISTINCT lower(o."ID"::text) FROM old_tbl AS o);
+
+        DELETE FROM "__mj"."RecordAccessGrant" AS rag
+        WHERE rag."EntityID" = 'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid
+          AND rag."SourceEntityID" = 'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid
+          AND rag."SourceKind" = 'Owner'
+          AND rag."PrincipalType" IN ('Space', 'Public')
+          AND rag."SourceRecordKey" IN (
+              SELECT DISTINCT lower(fp."ID"::text)
+              FROM __mj_bizappscommunity."ForumPost" AS fp
+              INNER JOIN old_tbl AS o ON o."ID" = fp."ForumID"
+          );
         RETURN NULL;
     END IF;
 
@@ -335,37 +348,105 @@ BEGIN
             lower(i."ID"::text), NULL::timestamptz
         FROM new_tbl AS i
         WHERE i."AnonymousReadMode" = 'Full Read'
+          AND i."VisibilityBand" = 'Shared'
     ) AS u
     GROUP BY u."EntityID", u."RecordUUID", u."RecordKey", u."PrincipalType", u."PrincipalID", u."SourceKind", u."SourceEntityID", u."SourceRecordKey";
+
+    -- Cascade-refresh child ForumPost Space/Public grants on UPDATE so flipping VisibilityBand/AnonymousReadMode/InheritsSpaceMembers immediately revokes stale grants
+    IF TG_OP = 'UPDATE' THEN
+        DELETE FROM "__mj"."RecordAccessGrant" AS rag
+        WHERE rag."EntityID" = 'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid
+          AND rag."SourceEntityID" = 'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid
+          AND rag."SourceKind" = 'Owner'
+          AND rag."PrincipalType" IN ('Space', 'Public')
+          AND rag."SourceRecordKey" IN (
+              SELECT DISTINCT lower(fp."ID"::text)
+              FROM __mj_bizappscommunity."ForumPost" AS fp
+              WHERE fp."ForumID" IN (
+                  SELECT o."ID" FROM old_tbl AS o
+                  UNION
+                  SELECT n."ID" FROM new_tbl AS n
+              )
+          );
+
+        INSERT INTO "__mj"."RecordAccessGrant"
+            ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
+             "CanRead", "CanUpdate", "CanDelete", "CanShare",
+             "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
+             "SourceKind", "SourceEntityID", "SourceRecordKey", "ExpiresAt")
+        SELECT
+            u."EntityID", u."RecordUUID", u."RecordKey", u."PrincipalType", u."PrincipalID",
+            BOOL_OR(u."CanRead"), BOOL_OR(u."CanUpdate"), BOOL_OR(u."CanDelete"), BOOL_OR(u."CanShare"),
+            MAX(u."MaxVisibilityTier")::smallint,
+            BOOL_OR(u."InheritUpHierarchy"), BOOL_OR(u."PropagatesToLinked"),
+            u."SourceKind", u."SourceEntityID", u."SourceRecordKey", MAX(u."ExpiresAt")
+        FROM (
+            SELECT
+                'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid AS "EntityID",
+                fp."ID" AS "RecordUUID", lower(fp."ID"::text) AS "RecordKey",
+                'Space'::varchar(50) AS "PrincipalType", f."SpaceID" AS "PrincipalID",
+                TRUE AS "CanRead", FALSE AS "CanUpdate", FALSE AS "CanDelete", FALSE AS "CanShare",
+                (CASE WHEN fp."VisibilityBand" = 'Team' OR f."VisibilityBand" = 'Team' THEN 1 ELSE 2 END)::smallint AS "MaxVisibilityTier",
+                FALSE AS "InheritUpHierarchy", TRUE AS "PropagatesToLinked",
+                'Owner'::varchar(30) AS "SourceKind",
+                'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid AS "SourceEntityID",
+                lower(fp."ID"::text) AS "SourceRecordKey", NULL::timestamptz AS "ExpiresAt"
+            FROM __mj_bizappscommunity."ForumPost" AS fp
+            INNER JOIN new_tbl AS f ON f."ID" = fp."ForumID"
+            WHERE fp."Status" IN ('Published', 'Answered', 'Resolved', 'Archived')
+              AND f."InheritsSpaceMembers" IS TRUE
+              AND f."VisibilityBand" <> 'PrivateForum'
+              AND f."SpaceID" IS NOT NULL
+
+            UNION ALL
+
+            SELECT
+                'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid,
+                fp."ID", lower(fp."ID"::text),
+                'Public'::varchar(50), NULL::uuid,
+                TRUE, FALSE, FALSE, FALSE,
+                3::smallint, FALSE, TRUE,
+                'Owner'::varchar(30),
+                'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid,
+                lower(fp."ID"::text), NULL::timestamptz
+            FROM __mj_bizappscommunity."ForumPost" AS fp
+            INNER JOIN new_tbl AS f ON f."ID" = fp."ForumID"
+            WHERE fp."Status" IN ('Published', 'Answered', 'Resolved', 'Archived')
+              AND fp."VisibilityBand" = 'Shared'
+              AND f."VisibilityBand" = 'Shared'
+              AND f."AnonymousReadMode" = 'Full Read'
+        ) AS u
+        GROUP BY u."EntityID", u."RecordUUID", u."RecordKey", u."PrincipalType", u."PrincipalID", u."SourceKind", u."SourceEntityID", u."SourceRecordKey";
+    END IF;
 
     RETURN NULL;
 END;
 $fn$;
 
-REVOKE ALL ON FUNCTION "__mj_BizAppsCommunity"."trgForum_ProjectEntityAccessPolicy_func"() FROM PUBLIC;
-DROP TRIGGER IF EXISTS "trgForum_ProjectEntityAccessPolicy_ins" ON "__mj_BizAppsCommunity"."Forum";
-DROP TRIGGER IF EXISTS "trgForum_ProjectEntityAccessPolicy_upd" ON "__mj_BizAppsCommunity"."Forum";
-DROP TRIGGER IF EXISTS "trgForum_ProjectEntityAccessPolicy_del" ON "__mj_BizAppsCommunity"."Forum";
+REVOKE ALL ON FUNCTION __mj_bizappscommunity."trgForum_ProjectEntityAccessPolicy_func"() FROM PUBLIC;
+DROP TRIGGER IF EXISTS "trgForum_ProjectEntityAccessPolicy_ins" ON __mj_bizappscommunity."Forum";
+DROP TRIGGER IF EXISTS "trgForum_ProjectEntityAccessPolicy_upd" ON __mj_bizappscommunity."Forum";
+DROP TRIGGER IF EXISTS "trgForum_ProjectEntityAccessPolicy_del" ON __mj_bizappscommunity."Forum";
 
 CREATE TRIGGER "trgForum_ProjectEntityAccessPolicy_ins"
-AFTER INSERT ON "__mj_BizAppsCommunity"."Forum"
+AFTER INSERT ON __mj_bizappscommunity."Forum"
 REFERENCING NEW TABLE AS new_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForum_ProjectEntityAccessPolicy_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForum_ProjectEntityAccessPolicy_func"();
 
 CREATE TRIGGER "trgForum_ProjectEntityAccessPolicy_upd"
-AFTER UPDATE ON "__mj_BizAppsCommunity"."Forum"
+AFTER UPDATE ON __mj_bizappscommunity."Forum"
 REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForum_ProjectEntityAccessPolicy_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForum_ProjectEntityAccessPolicy_func"();
 
 CREATE TRIGGER "trgForum_ProjectEntityAccessPolicy_del"
-AFTER DELETE ON "__mj_BizAppsCommunity"."Forum"
+AFTER DELETE ON __mj_bizappscommunity."Forum"
 REFERENCING OLD TABLE AS old_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForum_ProjectEntityAccessPolicy_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForum_ProjectEntityAccessPolicy_func"();
 
 -- -----------------------------------------------------------------------------
 -- 2d. Trigger: ForumPost -> RecordAccessGrant (Author + Forum + Moderation Queue)
 -- -----------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION "__mj_BizAppsCommunity"."trgForumPost_ProjectEntityAccessPolicy_func"()
+CREATE OR REPLACE FUNCTION __mj_bizappscommunity."trgForumPost_ProjectEntityAccessPolicy_func"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -477,10 +558,11 @@ BEGIN
             'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid,
             lower(i."ID"::text), NULL::timestamptz
         FROM new_tbl AS i
-        INNER JOIN "__mj_BizAppsCommunity"."Forum" AS f ON f."ID" = i."ForumID"
+        INNER JOIN __mj_bizappscommunity."Forum" AS f ON f."ID" = i."ForumID"
         WHERE i."Status" IN ('Published', 'Answered', 'Resolved', 'Archived')
           AND f."InheritsSpaceMembers" IS TRUE
           AND f."VisibilityBand" <> 'PrivateForum'
+          AND f."SpaceID" IS NOT NULL
 
         UNION ALL
 
@@ -494,7 +576,7 @@ BEGIN
             'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid,
             lower(i."ID"::text), NULL::timestamptz
         FROM new_tbl AS i
-        INNER JOIN "__mj_BizAppsCommunity"."Forum" AS f ON f."ID" = i."ForumID"
+        INNER JOIN __mj_bizappscommunity."Forum" AS f ON f."ID" = i."ForumID"
         WHERE i."Status" IN ('Published', 'Answered', 'Resolved', 'Archived')
           AND i."VisibilityBand" = 'Shared'
           AND f."VisibilityBand" = 'Shared'
@@ -506,35 +588,35 @@ BEGIN
 END;
 $fn$;
 
-REVOKE ALL ON FUNCTION "__mj_BizAppsCommunity"."trgForumPost_ProjectEntityAccessPolicy_func"() FROM PUBLIC;
-DROP TRIGGER IF EXISTS "trgForumPost_ProjectEntityAccessPolicy_ins" ON "__mj_BizAppsCommunity"."ForumPost";
-DROP TRIGGER IF EXISTS "trgForumPost_ProjectEntityAccessPolicy_upd" ON "__mj_BizAppsCommunity"."ForumPost";
-DROP TRIGGER IF EXISTS "trgForumPost_ProjectEntityAccessPolicy_del" ON "__mj_BizAppsCommunity"."ForumPost";
+REVOKE ALL ON FUNCTION __mj_bizappscommunity."trgForumPost_ProjectEntityAccessPolicy_func"() FROM PUBLIC;
+DROP TRIGGER IF EXISTS "trgForumPost_ProjectEntityAccessPolicy_ins" ON __mj_bizappscommunity."ForumPost";
+DROP TRIGGER IF EXISTS "trgForumPost_ProjectEntityAccessPolicy_upd" ON __mj_bizappscommunity."ForumPost";
+DROP TRIGGER IF EXISTS "trgForumPost_ProjectEntityAccessPolicy_del" ON __mj_bizappscommunity."ForumPost";
 
 CREATE TRIGGER "trgForumPost_ProjectEntityAccessPolicy_ins"
-AFTER INSERT ON "__mj_BizAppsCommunity"."ForumPost"
+AFTER INSERT ON __mj_bizappscommunity."ForumPost"
 REFERENCING NEW TABLE AS new_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForumPost_ProjectEntityAccessPolicy_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForumPost_ProjectEntityAccessPolicy_func"();
 
 CREATE TRIGGER "trgForumPost_ProjectEntityAccessPolicy_upd"
-AFTER UPDATE ON "__mj_BizAppsCommunity"."ForumPost"
+AFTER UPDATE ON __mj_bizappscommunity."ForumPost"
 REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForumPost_ProjectEntityAccessPolicy_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForumPost_ProjectEntityAccessPolicy_func"();
 
 CREATE TRIGGER "trgForumPost_ProjectEntityAccessPolicy_del"
-AFTER DELETE ON "__mj_BizAppsCommunity"."ForumPost"
+AFTER DELETE ON __mj_bizappscommunity."ForumPost"
 REFERENCING OLD TABLE AS old_tbl
-FOR EACH STATEMENT EXECUTE FUNCTION "__mj_BizAppsCommunity"."trgForumPost_ProjectEntityAccessPolicy_func"();
+FOR EACH STATEMENT EXECUTE FUNCTION __mj_bizappscommunity."trgForumPost_ProjectEntityAccessPolicy_func"();
 
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'mj_rls_bypass')
        AND pg_has_role(current_user, 'mj_rls_bypass', 'MEMBER') THEN
-        ALTER FUNCTION "__mj_BizAppsCommunity"."trgForum_ParentForumID_HierarchyClosure_func"() OWNER TO mj_rls_bypass;
-        ALTER FUNCTION "__mj_BizAppsCommunity"."trgForumMember_ProjectPrincipalGroupMember_func"() OWNER TO mj_rls_bypass;
-        ALTER FUNCTION "__mj_BizAppsCommunity"."trgForumRoleType_RefreshPrincipalGroupMember_func"() OWNER TO mj_rls_bypass;
-        ALTER FUNCTION "__mj_BizAppsCommunity"."trgForum_ProjectEntityAccessPolicy_func"() OWNER TO mj_rls_bypass;
-        ALTER FUNCTION "__mj_BizAppsCommunity"."trgForumPost_ProjectEntityAccessPolicy_func"() OWNER TO mj_rls_bypass;
+        ALTER FUNCTION __mj_bizappscommunity."trgForum_ParentForumID_HierarchyClosure_func"() OWNER TO mj_rls_bypass;
+        ALTER FUNCTION __mj_bizappscommunity."trgForumMember_ProjectPrincipalGroupMember_func"() OWNER TO mj_rls_bypass;
+        ALTER FUNCTION __mj_bizappscommunity."trgForumRoleType_RefreshPrincipalGroupMember_func"() OWNER TO mj_rls_bypass;
+        ALTER FUNCTION __mj_bizappscommunity."trgForum_ProjectEntityAccessPolicy_func"() OWNER TO mj_rls_bypass;
+        ALTER FUNCTION __mj_bizappscommunity."trgForumPost_ProjectEntityAccessPolicy_func"() OWNER TO mj_rls_bypass;
     END IF;
 END $$;
 
@@ -623,12 +705,12 @@ INSERT INTO "__mj"."EntityAccessPolicy"
      "CanRead", "CanUpdate", "CanDelete", "CanShare",
      "ParentEntityField", "ConditionRulesJSON", "IsActive", "Sequence")
 VALUES
-    ('406BB7E4-74D0-4CE0-A458-C4E78B5507D7'::uuid, '27BCE338-2AB8-452F-A645-693AA04814AD'::uuid, 'Community: Forum Full Read Public Broadcast', 'Grants Public broadcast read access to Forums configured with AnonymousReadMode = ''Full Read''.', 'Owner',
+    ('406BB7E4-74D0-4CE0-A458-C4E78B5507D7'::uuid, '27BCE338-2AB8-452F-A645-693AA04814AD'::uuid, 'Community: Forum Full Read Public Broadcast', 'Grants Public broadcast read access to Shared Forums configured with AnonymousReadMode = ''Full Read'' (excludes PrivateForum and Team forums).', 'Owner',
      '27BCE338-2AB8-452F-A645-693AA04814AD'::uuid, 'ID', 'Public',
      NULL, NULL, NULL,
      3::smallint, FALSE, TRUE,
      TRUE, FALSE, FALSE, FALSE,
-     NULL, '[{"Field":"AnonymousReadMode","Op":"=","Values":["Full Read"]}]', TRUE, 30)
+     NULL, '[{"Field":"AnonymousReadMode","Op":"=","Values":["Full Read"]},{"Field":"VisibilityBand","Op":"=","Values":["Shared"]}]', TRUE, 30)
 ON CONFLICT ("ID") DO UPDATE SET
     "EntityID" = EXCLUDED."EntityID",
     "Name" = EXCLUDED."Name",
@@ -973,8 +1055,8 @@ INSERT INTO "__mj"."EntityAccessPolicy"
      "CanRead", "CanUpdate", "CanDelete", "CanShare",
      "ParentEntityField", "ConditionRulesJSON", "IsActive", "Sequence")
 VALUES
-    ('BF5130D9-A6F2-41ED-87E3-D208B9A0385B'::uuid, '83CA1249-F6F3-4FB7-8D9A-CC008B9E190F'::uuid, 'Community: ForumInteractiveSession Inherit ForumPost', 'Inherits record access on ForumInteractiveSession rows from the parent ForumInteractivePost via InteractivePostID.', 'ParentInherit',
-     'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid, 'ID', NULL,
+    ('BF5130D9-A6F2-41ED-87E3-D208B9A0385B'::uuid, '83CA1249-F6F3-4FB7-8D9A-CC008B9E190F'::uuid, 'Community: ForumInteractiveSession Inherit ForumInteractivePost', 'Inherits record access on ForumInteractiveSession rows from the parent ForumInteractivePost via InteractivePostID.', 'ParentInherit',
+     '515F5E8E-6260-4AB1-9609-BBD19316E2C7'::uuid, 'ID', NULL,
      NULL, NULL, NULL,
      2::smallint, FALSE, FALSE,
      TRUE, TRUE, FALSE, FALSE,
@@ -1008,8 +1090,8 @@ INSERT INTO "__mj"."EntityAccessPolicy"
      "CanRead", "CanUpdate", "CanDelete", "CanShare",
      "ParentEntityField", "ConditionRulesJSON", "IsActive", "Sequence")
 VALUES
-    ('B37FF249-C824-4373-B61C-799835025227'::uuid, '863C68E4-D58A-465F-97DE-098400DD851E'::uuid, 'Community: ForumIdeaAllocation Inherit ForumPost', 'Inherits record access on ForumIdeaAllocation rows from the parent ForumIdeaPost via IdeaPostID.', 'ParentInherit',
-     'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid, 'ID', NULL,
+    ('B37FF249-C824-4373-B61C-799835025227'::uuid, '863C68E4-D58A-465F-97DE-098400DD851E'::uuid, 'Community: ForumIdeaAllocation Inherit ForumIdeaPost', 'Inherits record access on ForumIdeaAllocation rows from the parent ForumIdeaPost via IdeaPostID.', 'ParentInherit',
+     'A6D25850-AF7E-4A45-AD38-987C6C73D296'::uuid, 'ID', NULL,
      NULL, NULL, NULL,
      2::smallint, FALSE, FALSE,
      TRUE, TRUE, FALSE, FALSE,
@@ -1049,12 +1131,12 @@ BEGIN
     WITH RECURSIVE "ForumWalk" AS (
         SELECT f."ID" AS "AncestorUUID", f."ID" AS "DescendantUUID", 0 AS "Depth",
                COALESCE(f."ParentForumID" = f."ID", FALSE) AS "IsCycle"
-        FROM "__mj_BizAppsCommunity"."Forum" AS f
+        FROM __mj_bizappscommunity."Forum" AS f
         UNION ALL
         SELECT w."AncestorUUID", ch."ID", w."Depth" + 1,
                COALESCE(ch."ID" = w."AncestorUUID", FALSE)
         FROM "ForumWalk" AS w
-        INNER JOIN "__mj_BizAppsCommunity"."Forum" AS ch ON ch."ParentForumID" = w."DescendantUUID"
+        INNER JOIN __mj_bizappscommunity."Forum" AS ch ON ch."ParentForumID" = w."DescendantUUID"
         WHERE w."Depth" < 33 AND NOT w."IsCycle"
     )
     SELECT "AncestorUUID", "DescendantUUID", "Depth", "IsCycle" FROM "ForumWalk";
@@ -1101,9 +1183,10 @@ BEGIN
         lower(fm."ID"::text),
         TRUE,
         NULL::timestamptz
-    FROM "__mj_BizAppsCommunity"."ForumMember" AS fm
-    INNER JOIN "__mj_BizAppsCommunity"."ForumRoleType" AS fr ON fr."ID" = fm."ForumRoleTypeID"
-    WHERE fm."Status" = 'Active';
+    FROM __mj_bizappscommunity."ForumMember" AS fm
+    INNER JOIN __mj_bizappscommunity."ForumRoleType" AS fr ON fr."ID" = fm."ForumRoleTypeID"
+    WHERE fm."Status" = 'Active'
+      AND fm."UserID" <> '273910DF-28F1-45C1-A8F8-6E9AD8E5F008'::uuid;
 
     -- 4c. Backfill RecordAccessGrant for Forums & ForumPosts
     DELETE FROM "__mj"."RecordAccessGrant"
@@ -1132,7 +1215,7 @@ BEGIN
             'Owner'::varchar(30) AS "SourceKind",
             '27BCE338-2AB8-452F-A645-693AA04814AD'::uuid AS "SourceEntityID",
             lower(f."ID"::text) AS "SourceRecordKey", NULL::timestamptz AS "ExpiresAt"
-        FROM "__mj_BizAppsCommunity"."Forum" AS f
+        FROM __mj_bizappscommunity."Forum" AS f
 
         UNION ALL
 
@@ -1146,7 +1229,7 @@ BEGIN
             'Owner'::varchar(30),
             '27BCE338-2AB8-452F-A645-693AA04814AD'::uuid,
             lower(f."ID"::text), NULL::timestamptz
-        FROM "__mj_BizAppsCommunity"."Forum" AS f
+        FROM __mj_bizappscommunity."Forum" AS f
         WHERE f."InheritsSpaceMembers" IS TRUE AND f."VisibilityBand" <> 'PrivateForum' AND f."SpaceID" IS NOT NULL
 
         UNION ALL
@@ -1160,8 +1243,9 @@ BEGIN
             'Owner'::varchar(30),
             '27BCE338-2AB8-452F-A645-693AA04814AD'::uuid,
             lower(f."ID"::text), NULL::timestamptz
-        FROM "__mj_BizAppsCommunity"."Forum" AS f
+        FROM __mj_bizappscommunity."Forum" AS f
         WHERE f."AnonymousReadMode" = 'Full Read'
+          AND f."VisibilityBand" = 'Shared'
     ) AS u
     GROUP BY u."EntityID", u."RecordUUID", u."RecordKey", u."PrincipalType", u."PrincipalID", u."SourceKind", u."SourceEntityID", u."SourceRecordKey";
 
@@ -1186,7 +1270,7 @@ BEGIN
             'Owner'::varchar(30) AS "SourceKind",
             'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid AS "SourceEntityID",
             lower(fp."ID"::text) AS "SourceRecordKey", NULL::timestamptz AS "ExpiresAt"
-        FROM "__mj_BizAppsCommunity"."ForumPost" AS fp
+        FROM __mj_bizappscommunity."ForumPost" AS fp
         WHERE fp."AuthorUserID" IS NOT NULL
 
         UNION ALL
@@ -1200,7 +1284,7 @@ BEGIN
             'Owner'::varchar(30),
             'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid,
             lower(fp."ID"::text), NULL::timestamptz
-        FROM "__mj_BizAppsCommunity"."ForumPost" AS fp
+        FROM __mj_bizappscommunity."ForumPost" AS fp
         WHERE fp."Status" NOT IN ('Published', 'Answered', 'Resolved', 'Archived')
 
         UNION ALL
@@ -1215,7 +1299,7 @@ BEGIN
             'Owner'::varchar(30),
             'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid,
             lower(fp."ID"::text), NULL::timestamptz
-        FROM "__mj_BizAppsCommunity"."ForumPost" AS fp
+        FROM __mj_bizappscommunity."ForumPost" AS fp
         WHERE fp."Status" IN ('Published', 'Answered', 'Resolved', 'Archived')
 
         UNION ALL
@@ -1230,11 +1314,12 @@ BEGIN
             'Owner'::varchar(30),
             'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid,
             lower(fp."ID"::text), NULL::timestamptz
-        FROM "__mj_BizAppsCommunity"."ForumPost" AS fp
-        INNER JOIN "__mj_BizAppsCommunity"."Forum" AS f ON f."ID" = fp."ForumID"
+        FROM __mj_bizappscommunity."ForumPost" AS fp
+        INNER JOIN __mj_bizappscommunity."Forum" AS f ON f."ID" = fp."ForumID"
         WHERE fp."Status" IN ('Published', 'Answered', 'Resolved', 'Archived')
           AND f."InheritsSpaceMembers" IS TRUE
           AND f."VisibilityBand" <> 'PrivateForum'
+          AND f."SpaceID" IS NOT NULL
 
         UNION ALL
 
@@ -1247,8 +1332,8 @@ BEGIN
             'Owner'::varchar(30),
             'FAD4D0D0-6B26-4814-A0B8-E61480AC3375'::uuid,
             lower(fp."ID"::text), NULL::timestamptz
-        FROM "__mj_BizAppsCommunity"."ForumPost" AS fp
-        INNER JOIN "__mj_BizAppsCommunity"."Forum" AS f ON f."ID" = fp."ForumID"
+        FROM __mj_bizappscommunity."ForumPost" AS fp
+        INNER JOIN __mj_bizappscommunity."Forum" AS f ON f."ID" = fp."ForumID"
         WHERE fp."Status" IN ('Published', 'Answered', 'Resolved', 'Archived')
           AND fp."VisibilityBand" = 'Shared'
           AND f."VisibilityBand" = 'Shared'
@@ -1298,7 +1383,7 @@ ON CONFLICT ("ID") DO UPDATE SET
 INSERT INTO "__mj"."RowLevelSecurityFilter"
     ("ID", "Name", "Description", "FilterText", "PlatformVariants")
 VALUES
-    ('C8A17400-4E12-4B8F-9A10-100000000002'::uuid, 'Community: Visible Forum Posts', 'Native RecordAccessGrant RLS filter for MJ_BizApps_Community: Forum Posts (Author ownership, moderation queue Tier 0, published VisibilityBand grants, and Forum Containment inheritance; retires fnCommunityForumAccess).', '([ID] IN (SELECT [rag].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag] INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep] ON [uep].[PrincipalType] = [rag].[PrincipalType] AND [uep].[PrincipalID] = [rag].[PrincipalID] WHERE [rag].[EntityID] = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND [rag].[RecordUUID] IS NOT NULL AND [uep].[UserID] = ''{{UserID}}'' AND [rag].[CanRead] = 1 AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier] AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0) AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())) OR [ID] IN (SELECT [rag_b].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag_b] WHERE [rag_b].[EntityID] = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND [rag_b].[RecordUUID] IS NOT NULL AND [rag_b].[CanRead] = 1 AND ([rag_b].[ExpiresAt] IS NULL OR [rag_b].[ExpiresAt] > GETUTCDATE()) AND ([rag_b].[PrincipalType] = N''Public'' OR ([rag_b].[PrincipalType] = N''Everyone'' AND EXISTS (SELECT 1 FROM [__mj].[User] AS [eu] WHERE [eu].[ID] = ''{{UserID}}'' AND [eu].[ID] <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008'' AND ''{{IsAnonymous}}'' <> ''1'')))) OR ([Status] IN (N''Published'', N''Answered'', N''Resolved'', N''Archived'') AND [ForumID] IN (SELECT [rag].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag] INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep] ON [uep].[PrincipalType] = [rag].[PrincipalType] AND [uep].[PrincipalID] = [rag].[PrincipalID] WHERE [rag].[EntityID] = ''27BCE338-2AB8-452F-A645-693AA04814AD'' AND [rag].[RecordUUID] IS NOT NULL AND [uep].[UserID] = ''{{UserID}}'' AND [rag].[CanRead] = 1 AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier] AND ([VisibilityBand] = N''Shared'' OR ([VisibilityBand] = N''Team'' AND [uep].[MaxVisibilityTier] <= 1)) AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0) AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE()))) OR ([Status] IN (N''Published'', N''Answered'', N''Resolved'', N''Archived'') AND [ForumID] IN (SELECT [rhc_p].[DescendantUUID] FROM [__mj].[RecordHierarchyClosure] AS [rhc_p] INNER JOIN [__mj].[RecordAccessGrant] AS [rag] ON [rag].[EntityID] = [rhc_p].[EntityID] AND [rag].[RecordUUID] = [rhc_p].[AncestorUUID] INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep] ON [uep].[PrincipalType] = [rag].[PrincipalType] AND [uep].[PrincipalID] = [rag].[PrincipalID] WHERE [rhc_p].[EntityID] = ''27BCE338-2AB8-452F-A645-693AA04814AD'' AND [rhc_p].[InheritanceScope] = N''Containment'' AND [rhc_p].[Depth] > 0 AND [rag].[CanRead] = 1 AND [uep].[UserID] = ''{{UserID}}'' AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier] AND ([VisibilityBand] = N''Shared'' OR ([VisibilityBand] = N''Team'' AND [uep].[MaxVisibilityTier] <= 1)) AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0) AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE()))))', '{"FilterText":{"postgresql":"(\"ID\" IN (SELECT rag.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep ON uep.\"PrincipalType\" = rag.\"PrincipalType\" AND uep.\"PrincipalID\" = rag.\"PrincipalID\" WHERE rag.\"EntityID\" = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND rag.\"RecordUUID\" IS NOT NULL AND uep.\"UserID\" = ''{{UserID}}'' AND rag.\"CanRead\" = TRUE AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\" AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE) AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())) OR \"ID\" IN (SELECT rag_b.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag_b WHERE rag_b.\"EntityID\" = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND rag_b.\"RecordUUID\" IS NOT NULL AND rag_b.\"CanRead\" = TRUE AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW()) AND (rag_b.\"PrincipalType\" = ''Public'' OR (rag_b.\"PrincipalType\" = ''Everyone'' AND EXISTS (SELECT 1 FROM \"__mj\".\"User\" AS eu WHERE eu.\"ID\" = ''{{UserID}}'' AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008'' AND ''{{IsAnonymous}}'' <> ''1'')))) OR (\"Status\" IN (''Published'', ''Answered'', ''Resolved'', ''Archived'') AND \"ForumID\" IN (SELECT rag.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep ON uep.\"PrincipalType\" = rag.\"PrincipalType\" AND uep.\"PrincipalID\" = rag.\"PrincipalID\" WHERE rag.\"EntityID\" = ''27BCE338-2AB8-452F-A645-693AA04814AD'' AND rag.\"RecordUUID\" IS NOT NULL AND uep.\"UserID\" = ''{{UserID}}'' AND rag.\"CanRead\" = TRUE AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\" AND (\"VisibilityBand\" = ''Shared'' OR (\"VisibilityBand\" = ''Team'' AND uep.\"MaxVisibilityTier\" <= 1)) AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE) AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW()))) OR (\"Status\" IN (''Published'', ''Answered'', ''Resolved'', ''Archived'') AND \"ForumID\" IN (SELECT rhc_p.\"DescendantUUID\" FROM \"__mj\".\"RecordHierarchyClosure\" AS rhc_p INNER JOIN \"__mj\".\"RecordAccessGrant\" AS rag ON rag.\"EntityID\" = rhc_p.\"EntityID\" AND rag.\"RecordUUID\" = rhc_p.\"AncestorUUID\" INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep ON uep.\"PrincipalType\" = rag.\"PrincipalType\" AND uep.\"PrincipalID\" = rag.\"PrincipalID\" WHERE rhc_p.\"EntityID\" = ''27BCE338-2AB8-452F-A645-693AA04814AD'' AND rhc_p.\"InheritanceScope\" = ''Containment'' AND rhc_p.\"Depth\" > 0 AND rag.\"CanRead\" = TRUE AND uep.\"UserID\" = ''{{UserID}}'' AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\" AND (\"VisibilityBand\" = ''Shared'' OR (\"VisibilityBand\" = ''Team'' AND uep.\"MaxVisibilityTier\" <= 1)) AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE) AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW()))))"},"_meta":{"translatedBy":"record-access-compiler","sourceDialect":"sqlserver","verified":true}}')
+    ('C8A17400-4E12-4B8F-9A10-100000000002'::uuid, 'Community: Visible Forum Posts', 'Native RecordAccessGrant RLS filter for MJ_BizApps_Community: Forum Posts (Author ownership, moderation queue Tier 0, published VisibilityBand grants, and Forum Containment inheritance; retires fnCommunityForumAccess).', '([ID] IN (SELECT [rag].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag] INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep] ON [uep].[PrincipalType] = [rag].[PrincipalType] AND [uep].[PrincipalID] = [rag].[PrincipalID] WHERE [rag].[EntityID] = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND [rag].[RecordUUID] IS NOT NULL AND [uep].[UserID] = ''{{UserID}}'' AND [rag].[CanRead] = 1 AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier] AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0) AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())) OR [ID] IN (SELECT [rag_b].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag_b] WHERE [rag_b].[EntityID] = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND [rag_b].[RecordUUID] IS NOT NULL AND [rag_b].[CanRead] = 1 AND ([rag_b].[ExpiresAt] IS NULL OR [rag_b].[ExpiresAt] > GETUTCDATE()) AND ([rag_b].[PrincipalType] = N''Public'' OR ([rag_b].[PrincipalType] = N''Everyone'' AND EXISTS (SELECT 1 FROM [__mj].[User] AS [eu] WHERE [eu].[ID] = ''{{UserID}}'' AND [eu].[ID] <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008'' AND ''{{IsAnonymous}}'' <> ''1'')))) OR ([Status] IN (N''Published'', N''Answered'', N''Resolved'', N''Archived'') AND [VisibilityBand] = N''Shared'' AND ([ForumID] IN (SELECT [rag].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag] INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep] ON [uep].[PrincipalType] = [rag].[PrincipalType] AND [uep].[PrincipalID] = [rag].[PrincipalID] WHERE [rag].[EntityID] = ''27BCE338-2AB8-452F-A645-693AA04814AD'' AND [rag].[RecordUUID] IS NOT NULL AND [uep].[UserID] = ''{{UserID}}'' AND [rag].[CanRead] = 1 AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier] AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0) AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())) OR [ForumID] IN (SELECT [rhc_p].[DescendantUUID] FROM [__mj].[RecordHierarchyClosure] AS [rhc_p] INNER JOIN [__mj].[RecordAccessGrant] AS [rag] ON [rag].[EntityID] = [rhc_p].[EntityID] AND [rag].[RecordUUID] = [rhc_p].[AncestorUUID] INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep] ON [uep].[PrincipalType] = [rag].[PrincipalType] AND [uep].[PrincipalID] = [rag].[PrincipalID] WHERE [rhc_p].[EntityID] = ''27BCE338-2AB8-452F-A645-693AA04814AD'' AND [rhc_p].[InheritanceScope] = N''Containment'' AND [rhc_p].[Depth] > 0 AND [rag].[CanRead] = 1 AND [uep].[UserID] = ''{{UserID}}'' AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier] AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0) AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())))) OR ([Status] IN (N''Published'', N''Answered'', N''Resolved'', N''Archived'') AND [VisibilityBand] = N''Team'' AND ([ForumID] IN (SELECT [rag].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag] INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep] ON [uep].[PrincipalType] = [rag].[PrincipalType] AND [uep].[PrincipalID] = [rag].[PrincipalID] WHERE [rag].[EntityID] = ''27BCE338-2AB8-452F-A645-693AA04814AD'' AND [rag].[RecordUUID] IS NOT NULL AND [uep].[UserID] = ''{{UserID}}'' AND [rag].[CanRead] = 1 AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier] AND [uep].[MaxVisibilityTier] <= 1 AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0) AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())) OR [ForumID] IN (SELECT [rhc_p].[DescendantUUID] FROM [__mj].[RecordHierarchyClosure] AS [rhc_p] INNER JOIN [__mj].[RecordAccessGrant] AS [rag] ON [rag].[EntityID] = [rhc_p].[EntityID] AND [rag].[RecordUUID] = [rhc_p].[AncestorUUID] INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep] ON [uep].[PrincipalType] = [rag].[PrincipalType] AND [uep].[PrincipalID] = [rag].[PrincipalID] WHERE [rhc_p].[EntityID] = ''27BCE338-2AB8-452F-A645-693AA04814AD'' AND [rhc_p].[InheritanceScope] = N''Containment'' AND [rhc_p].[Depth] > 0 AND [rag].[CanRead] = 1 AND [uep].[UserID] = ''{{UserID}}'' AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier] AND [uep].[MaxVisibilityTier] <= 1 AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0) AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())))))', '{"FilterText":{"postgresql":"(\"ID\" IN (SELECT rag.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep ON uep.\"PrincipalType\" = rag.\"PrincipalType\" AND uep.\"PrincipalID\" = rag.\"PrincipalID\" WHERE rag.\"EntityID\" = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND rag.\"RecordUUID\" IS NOT NULL AND uep.\"UserID\" = ''{{UserID}}'' AND rag.\"CanRead\" = TRUE AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\" AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE) AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())) OR \"ID\" IN (SELECT rag_b.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag_b WHERE rag_b.\"EntityID\" = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND rag_b.\"RecordUUID\" IS NOT NULL AND rag_b.\"CanRead\" = TRUE AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW()) AND (rag_b.\"PrincipalType\" = ''Public'' OR (rag_b.\"PrincipalType\" = ''Everyone'' AND EXISTS (SELECT 1 FROM \"__mj\".\"User\" AS eu WHERE eu.\"ID\" = ''{{UserID}}'' AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008'' AND ''{{IsAnonymous}}'' <> ''1'')))) OR (\"Status\" IN (''Published'', ''Answered'', ''Resolved'', ''Archived'') AND \"VisibilityBand\" = ''Shared'' AND (\"ForumID\" IN (SELECT rag.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep ON uep.\"PrincipalType\" = rag.\"PrincipalType\" AND uep.\"PrincipalID\" = rag.\"PrincipalID\" WHERE rag.\"EntityID\" = ''27BCE338-2AB8-452F-A645-693AA04814AD'' AND rag.\"RecordUUID\" IS NOT NULL AND uep.\"UserID\" = ''{{UserID}}'' AND rag.\"CanRead\" = TRUE AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\" AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE) AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())) OR \"ForumID\" IN (SELECT rhc_p.\"DescendantUUID\" FROM \"__mj\".\"RecordHierarchyClosure\" AS rhc_p INNER JOIN \"__mj\".\"RecordAccessGrant\" AS rag ON rag.\"EntityID\" = rhc_p.\"EntityID\" AND rag.\"RecordUUID\" = rhc_p.\"AncestorUUID\" INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep ON uep.\"PrincipalType\" = rag.\"PrincipalType\" AND uep.\"PrincipalID\" = rag.\"PrincipalID\" WHERE rhc_p.\"EntityID\" = ''27BCE338-2AB8-452F-A645-693AA04814AD'' AND rhc_p.\"InheritanceScope\" = ''Containment'' AND rhc_p.\"Depth\" > 0 AND rag.\"CanRead\" = TRUE AND uep.\"UserID\" = ''{{UserID}}'' AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\" AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE) AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())))) OR (\"Status\" IN (''Published'', ''Answered'', ''Resolved'', ''Archived'') AND \"VisibilityBand\" = ''Team'' AND (\"ForumID\" IN (SELECT rag.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep ON uep.\"PrincipalType\" = rag.\"PrincipalType\" AND uep.\"PrincipalID\" = rag.\"PrincipalID\" WHERE rag.\"EntityID\" = ''27BCE338-2AB8-452F-A645-693AA04814AD'' AND rag.\"RecordUUID\" IS NOT NULL AND uep.\"UserID\" = ''{{UserID}}'' AND rag.\"CanRead\" = TRUE AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\" AND uep.\"MaxVisibilityTier\" <= 1 AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE) AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())) OR \"ForumID\" IN (SELECT rhc_p.\"DescendantUUID\" FROM \"__mj\".\"RecordHierarchyClosure\" AS rhc_p INNER JOIN \"__mj\".\"RecordAccessGrant\" AS rag ON rag.\"EntityID\" = rhc_p.\"EntityID\" AND rag.\"RecordUUID\" = rhc_p.\"AncestorUUID\" INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep ON uep.\"PrincipalType\" = rag.\"PrincipalType\" AND uep.\"PrincipalID\" = rag.\"PrincipalID\" WHERE rhc_p.\"EntityID\" = ''27BCE338-2AB8-452F-A645-693AA04814AD'' AND rhc_p.\"InheritanceScope\" = ''Containment'' AND rhc_p.\"Depth\" > 0 AND rag.\"CanRead\" = TRUE AND uep.\"UserID\" = ''{{UserID}}'' AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\" AND uep.\"MaxVisibilityTier\" <= 1 AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE) AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())))))"},"_meta":{"translatedBy":"record-access-compiler","sourceDialect":"sqlserver","verified":true}}')
 ON CONFLICT ("ID") DO UPDATE SET
     "Name" = EXCLUDED."Name",
     "Description" = EXCLUDED."Description",
@@ -1316,7 +1401,7 @@ ON CONFLICT ("ID") DO UPDATE SET
 INSERT INTO "__mj"."RowLevelSecurityFilter"
     ("ID", "Name", "Description", "FilterText", "PlatformVariants")
 VALUES
-    ('C8A17400-4E12-4B8F-9A10-100000000004'::uuid, 'Community: Visible Forum Interactive Sessions', 'Native RecordAccessGrant RLS filter for ForumInteractiveSession rows inheriting from parent ForumPost via InteractivePostID.', '([InteractivePostID] IN (SELECT [rag].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag] INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep] ON [uep].[PrincipalType] = [rag].[PrincipalType] AND [uep].[PrincipalID] = [rag].[PrincipalID] WHERE [rag].[EntityID] = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND [rag].[RecordUUID] IS NOT NULL AND [uep].[UserID] = ''{{UserID}}'' AND [rag].[CanRead] = 1 AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier] AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0) AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())) OR [InteractivePostID] IN (SELECT [rag_b].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag_b] WHERE [rag_b].[EntityID] = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND [rag_b].[RecordUUID] IS NOT NULL AND [rag_b].[CanRead] = 1 AND ([rag_b].[ExpiresAt] IS NULL OR [rag_b].[ExpiresAt] > GETUTCDATE()) AND ([rag_b].[PrincipalType] = N''Public'' OR ([rag_b].[PrincipalType] = N''Everyone'' AND EXISTS (SELECT 1 FROM [__mj].[User] AS [eu] WHERE [eu].[ID] = ''{{UserID}}'' AND [eu].[ID] <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008'' AND ''{{IsAnonymous}}'' <> ''1'')))))', '{"FilterText":{"postgresql":"(\"InteractivePostID\" IN (SELECT rag.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep ON uep.\"PrincipalType\" = rag.\"PrincipalType\" AND uep.\"PrincipalID\" = rag.\"PrincipalID\" WHERE rag.\"EntityID\" = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND rag.\"RecordUUID\" IS NOT NULL AND uep.\"UserID\" = ''{{UserID}}'' AND rag.\"CanRead\" = TRUE AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\" AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE) AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())) OR \"InteractivePostID\" IN (SELECT rag_b.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag_b WHERE rag_b.\"EntityID\" = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND rag_b.\"RecordUUID\" IS NOT NULL AND rag_b.\"CanRead\" = TRUE AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW()) AND (rag_b.\"PrincipalType\" = ''Public'' OR (rag_b.\"PrincipalType\" = ''Everyone'' AND EXISTS (SELECT 1 FROM \"__mj\".\"User\" AS eu WHERE eu.\"ID\" = ''{{UserID}}'' AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008'' AND ''{{IsAnonymous}}'' <> ''1'')))))"},"_meta":{"translatedBy":"record-access-compiler","sourceDialect":"sqlserver","verified":true}}')
+    ('C8A17400-4E12-4B8F-9A10-100000000004'::uuid, 'Community: Visible Forum Interactive Sessions', 'Native RecordAccessGrant RLS filter for ForumInteractiveSession rows inheriting from parent ForumInteractivePost/ForumPost via InteractivePostID.', '([InteractivePostID] IN (SELECT [rag].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag] INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep] ON [uep].[PrincipalType] = [rag].[PrincipalType] AND [uep].[PrincipalID] = [rag].[PrincipalID] WHERE [rag].[EntityID] IN (''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'', ''515F5E8E-6260-4AB1-9609-BBD19316E2C7'') AND [rag].[RecordUUID] IS NOT NULL AND [uep].[UserID] = ''{{UserID}}'' AND [rag].[CanRead] = 1 AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier] AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0) AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())) OR [InteractivePostID] IN (SELECT [rag_b].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag_b] WHERE [rag_b].[EntityID] IN (''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'', ''515F5E8E-6260-4AB1-9609-BBD19316E2C7'') AND [rag_b].[RecordUUID] IS NOT NULL AND [rag_b].[CanRead] = 1 AND ([rag_b].[ExpiresAt] IS NULL OR [rag_b].[ExpiresAt] > GETUTCDATE()) AND ([rag_b].[PrincipalType] = N''Public'' OR ([rag_b].[PrincipalType] = N''Everyone'' AND EXISTS (SELECT 1 FROM [__mj].[User] AS [eu] WHERE [eu].[ID] = ''{{UserID}}'' AND [eu].[ID] <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008'' AND ''{{IsAnonymous}}'' <> ''1'')))))', '{"FilterText":{"postgresql":"(\"InteractivePostID\" IN (SELECT rag.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep ON uep.\"PrincipalType\" = rag.\"PrincipalType\" AND uep.\"PrincipalID\" = rag.\"PrincipalID\" WHERE rag.\"EntityID\" IN (''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'', ''515F5E8E-6260-4AB1-9609-BBD19316E2C7'') AND rag.\"RecordUUID\" IS NOT NULL AND uep.\"UserID\" = ''{{UserID}}'' AND rag.\"CanRead\" = TRUE AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\" AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE) AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())) OR \"InteractivePostID\" IN (SELECT rag_b.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag_b WHERE rag_b.\"EntityID\" IN (''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'', ''515F5E8E-6260-4AB1-9609-BBD19316E2C7'') AND rag_b.\"RecordUUID\" IS NOT NULL AND rag_b.\"CanRead\" = TRUE AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW()) AND (rag_b.\"PrincipalType\" = ''Public'' OR (rag_b.\"PrincipalType\" = ''Everyone'' AND EXISTS (SELECT 1 FROM \"__mj\".\"User\" AS eu WHERE eu.\"ID\" = ''{{UserID}}'' AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008'' AND ''{{IsAnonymous}}'' <> ''1'')))))"},"_meta":{"translatedBy":"record-access-compiler","sourceDialect":"sqlserver","verified":true}}')
 ON CONFLICT ("ID") DO UPDATE SET
     "Name" = EXCLUDED."Name",
     "Description" = EXCLUDED."Description",
@@ -1325,22 +1410,14 @@ ON CONFLICT ("ID") DO UPDATE SET
 INSERT INTO "__mj"."RowLevelSecurityFilter"
     ("ID", "Name", "Description", "FilterText", "PlatformVariants")
 VALUES
-    ('C8A17400-4E12-4B8F-9A10-100000000005'::uuid, 'Community: Visible Forum Idea Allocations', 'Native RecordAccessGrant RLS filter for ForumIdeaAllocation rows inheriting from parent ForumPost via IdeaPostID.', '([IdeaPostID] IN (SELECT [rag].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag] INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep] ON [uep].[PrincipalType] = [rag].[PrincipalType] AND [uep].[PrincipalID] = [rag].[PrincipalID] WHERE [rag].[EntityID] = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND [rag].[RecordUUID] IS NOT NULL AND [uep].[UserID] = ''{{UserID}}'' AND [rag].[CanRead] = 1 AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier] AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0) AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())) OR [IdeaPostID] IN (SELECT [rag_b].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag_b] WHERE [rag_b].[EntityID] = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND [rag_b].[RecordUUID] IS NOT NULL AND [rag_b].[CanRead] = 1 AND ([rag_b].[ExpiresAt] IS NULL OR [rag_b].[ExpiresAt] > GETUTCDATE()) AND ([rag_b].[PrincipalType] = N''Public'' OR ([rag_b].[PrincipalType] = N''Everyone'' AND EXISTS (SELECT 1 FROM [__mj].[User] AS [eu] WHERE [eu].[ID] = ''{{UserID}}'' AND [eu].[ID] <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008'' AND ''{{IsAnonymous}}'' <> ''1'')))))', '{"FilterText":{"postgresql":"(\"IdeaPostID\" IN (SELECT rag.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep ON uep.\"PrincipalType\" = rag.\"PrincipalType\" AND uep.\"PrincipalID\" = rag.\"PrincipalID\" WHERE rag.\"EntityID\" = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND rag.\"RecordUUID\" IS NOT NULL AND uep.\"UserID\" = ''{{UserID}}'' AND rag.\"CanRead\" = TRUE AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\" AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE) AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())) OR \"IdeaPostID\" IN (SELECT rag_b.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag_b WHERE rag_b.\"EntityID\" = ''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'' AND rag_b.\"RecordUUID\" IS NOT NULL AND rag_b.\"CanRead\" = TRUE AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW()) AND (rag_b.\"PrincipalType\" = ''Public'' OR (rag_b.\"PrincipalType\" = ''Everyone'' AND EXISTS (SELECT 1 FROM \"__mj\".\"User\" AS eu WHERE eu.\"ID\" = ''{{UserID}}'' AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008'' AND ''{{IsAnonymous}}'' <> ''1'')))))"},"_meta":{"translatedBy":"record-access-compiler","sourceDialect":"sqlserver","verified":true}}')
+    ('C8A17400-4E12-4B8F-9A10-100000000005'::uuid, 'Community: Visible Forum Idea Allocations', 'Native RecordAccessGrant RLS filter for ForumIdeaAllocation rows inheriting from parent ForumIdeaPost/ForumPost via IdeaPostID.', '([IdeaPostID] IN (SELECT [rag].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag] INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep] ON [uep].[PrincipalType] = [rag].[PrincipalType] AND [uep].[PrincipalID] = [rag].[PrincipalID] WHERE [rag].[EntityID] IN (''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'', ''A6D25850-AF7E-4A45-AD38-987C6C73D296'') AND [rag].[RecordUUID] IS NOT NULL AND [uep].[UserID] = ''{{UserID}}'' AND [rag].[CanRead] = 1 AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier] AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0) AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())) OR [IdeaPostID] IN (SELECT [rag_b].[RecordUUID] FROM [__mj].[RecordAccessGrant] AS [rag_b] WHERE [rag_b].[EntityID] IN (''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'', ''A6D25850-AF7E-4A45-AD38-987C6C73D296'') AND [rag_b].[RecordUUID] IS NOT NULL AND [rag_b].[CanRead] = 1 AND ([rag_b].[ExpiresAt] IS NULL OR [rag_b].[ExpiresAt] > GETUTCDATE()) AND ([rag_b].[PrincipalType] = N''Public'' OR ([rag_b].[PrincipalType] = N''Everyone'' AND EXISTS (SELECT 1 FROM [__mj].[User] AS [eu] WHERE [eu].[ID] = ''{{UserID}}'' AND [eu].[ID] <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008'' AND ''{{IsAnonymous}}'' <> ''1'')))))', '{"FilterText":{"postgresql":"(\"IdeaPostID\" IN (SELECT rag.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep ON uep.\"PrincipalType\" = rag.\"PrincipalType\" AND uep.\"PrincipalID\" = rag.\"PrincipalID\" WHERE rag.\"EntityID\" IN (''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'', ''A6D25850-AF7E-4A45-AD38-987C6C73D296'') AND rag.\"RecordUUID\" IS NOT NULL AND uep.\"UserID\" = ''{{UserID}}'' AND rag.\"CanRead\" = TRUE AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\" AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE) AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())) OR \"IdeaPostID\" IN (SELECT rag_b.\"RecordUUID\" FROM \"__mj\".\"RecordAccessGrant\" AS rag_b WHERE rag_b.\"EntityID\" IN (''FAD4D0D0-6B26-4814-A0B8-E61480AC3375'', ''A6D25850-AF7E-4A45-AD38-987C6C73D296'') AND rag_b.\"RecordUUID\" IS NOT NULL AND rag_b.\"CanRead\" = TRUE AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW()) AND (rag_b.\"PrincipalType\" = ''Public'' OR (rag_b.\"PrincipalType\" = ''Everyone'' AND EXISTS (SELECT 1 FROM \"__mj\".\"User\" AS eu WHERE eu.\"ID\" = ''{{UserID}}'' AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008'' AND ''{{IsAnonymous}}'' <> ''1'')))))"},"_meta":{"translatedBy":"record-access-compiler","sourceDialect":"sqlserver","verified":true}}')
 ON CONFLICT ("ID") DO UPDATE SET
     "Name" = EXCLUDED."Name",
     "Description" = EXCLUDED."Description",
     "FilterText" = EXCLUDED."FilterText",
     "PlatformVariants" = EXCLUDED."PlatformVariants";
 
-UPDATE "__mj"."EntityPermission"
-   SET "ReadRLSFilterID" = 'C8A17400-4E12-4B8F-9A10-100000000004'::uuid
- WHERE "ID" = 'C8A17500-4E12-4B8F-9A10-100000000013'::uuid;
-
-UPDATE "__mj"."EntityPermission"
-   SET "ReadRLSFilterID" = 'C8A17400-4E12-4B8F-9A10-100000000005'::uuid
- WHERE "ID" = 'C8A17500-4E12-4B8F-9A10-100000000017'::uuid;
-
 -- -----------------------------------------------------------------------------
 -- 5. Retire legacy TVF fnCommunityForumAccess (strictly AFTER RLS filter cutover)
 -- -----------------------------------------------------------------------------
-DROP FUNCTION IF EXISTS "__mj_BizAppsCommunity"."fnCommunityForumAccess"(UUID);
+DROP FUNCTION IF EXISTS __mj_bizappscommunity."fnCommunityForumAccess"(UUID);
