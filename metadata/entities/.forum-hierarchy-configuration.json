@@ -1,0 +1,29 @@
+[
+  {
+    "fields": {
+      "Name": "MJ_BizApps_Community: Forums"
+    },
+    "relatedEntities": {
+      "MJ: Entity Fields": [
+        {
+          "fields": {
+            "Configuration": {
+              "Hierarchy": {
+                "IsHierarchy": true,
+                "MaintainClosure": true,
+                "ClosureInheritanceScope": "Containment",
+                "MaxClosureDepth": 32
+              }
+            }
+          },
+          "primaryKey": {
+            "ID": "@lookup:MJ: Entity Fields.EntityID=@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums&Name=ParentForumID"
+          }
+        }
+      ]
+    },
+    "primaryKey": {
+      "ID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums"
+    }
+  }
+]

@@ -11,9 +11,10 @@
     "forum-types",
     "post-types",
     "forum-role-types",
+    "entities",
+    "entity-access-policies",
     "row-level-security-filters",
     "entity-permissions",
-    "entities",
     "prompts",
     "actions",
     "chief-of-staff-skills"
