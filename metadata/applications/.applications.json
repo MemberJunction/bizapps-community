@@ -11,7 +11,8 @@
       "Description": "AI-synthesized member communities, Q&A canon, ideation wallets, and collaborative knowledge spaces.",
       "Icon": "fa-solid fa-comments",
       "Path": "community",
-      "DefaultForNewUser": true,
+      "DefaultForNewUser": false,
+      "DefaultSequence": 450,
       "Status": "Active",
       "DefaultNavItems": [
         {
@@ -22,10 +23,6 @@
           "isDefault": true
         }
       ]
-    },
-    "sync": {
-      "lastModified": "2026-11-16T20:10:19.247Z",
-      "checksum": "1aee72491e92f6efb4571b00668d857b50b1f79fd6ed0dec2717fd10bfd28ec0"
     }
   }
 ]
