@@ -620,53 +620,13 @@ EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'IsA subtype of
 GO
 
 -- -----------------------------------------------------------------------------
--- 15. Inline Table-Valued Function: fnCommunityForumAccess
---     Evaluates Collaboration Space access, Space open status, and forum overrides
---     in a single composable TVF without referencing non-existent columns.
+-- 15. (Retired in V202612081000__v0.2.x__RecordAccess_Community_Policies_And_Retire_TVF)
+--     fnCommunityForumAccess previously joined bizapps-collaboration's
+--     fnCollaborationAccess / fnCollaborationSpaceStatuses, which were dropped
+--     by bizapps-collaboration V202612080930. Omitted from this unreleased
+--     baseline so fresh installs against current bizapps-collaboration succeed;
+--     V202612081000 installs native RecordAccessGrant RLS policies directly.
 -- -----------------------------------------------------------------------------
-CREATE FUNCTION [${flyway:defaultSchema}].[fnCommunityForumAccess](@UserID UNIQUEIDENTIFIER)
-RETURNS TABLE
-AS
-RETURN (
-    SELECT
-        f.ID AS ForumID,
-        f.SpaceID,
-        sa.CanSeeTeam,
-        CAST(
-            CASE
-                WHEN f.Status = N'Locked' THEN 0
-                WHEN ss.ReadOnly = 1 THEN 0
-                WHEN sa.CanContribute = 0 THEN 0
-                WHEN fm.Status = N'Muted' THEN 0
-                WHEN fr.CanCreateRootPost = 0 AND fr.CanReply = 0 THEN 0
-                WHEN f.PostingPolicy = N'ReadOnly' AND ISNULL(fr.CanConfigureForum, 0) = 0 THEN 0
-                ELSE 1
-            END AS BIT
-        ) AS CanPost,
-        CAST(ISNULL(fr.CanModerateQueue, 0) AS BIT) AS CanModerate
-    FROM [${flyway:defaultSchema}].[Forum] AS f
-    INNER JOIN [__mj_BizAppsCollaboration].[fnCollaborationAccess](@UserID) AS sa
-        ON sa.SpaceID = f.SpaceID
-    INNER JOIN [__mj_BizAppsCollaboration].[fnCollaborationSpaceStatuses]() AS ss
-        ON ss.SpaceID = f.SpaceID AND ss.Visible = 1
-    LEFT JOIN [${flyway:defaultSchema}].[ForumMember] AS fm
-        ON fm.ForumID = f.ID AND fm.UserID = @UserID
-    LEFT JOIN [${flyway:defaultSchema}].[ForumRoleType] AS fr
-        ON fr.ID = fm.ForumRoleTypeID
-    WHERE
-        (
-            f.InheritsSpaceMembers = 1
-            AND (
-                f.VisibilityBand = N'Shared'
-                OR (f.VisibilityBand = N'Team' AND sa.CanSeeTeam = 1)
-            )
-            AND (fm.ID IS NULL OR fm.Status IN (N'Active', N'Muted'))
-        )
-        OR (
-            fm.Status = N'Active'
-        )
-);
-GO
 
 
 
@@ -2462,6 +2422,7 @@ INSERT INTO [${mjSchema}].[EntityPermission]
 
       INSERT INTO [${mjSchema}].[Entity] (
          [ID],
+         [ParentID],
          [Name],
          [DisplayName],
          [Description],
@@ -2485,6 +2446,7 @@ INSERT INTO [${mjSchema}].[EntityPermission]
       )
       VALUES (
          'dae68750-41c7-4b0e-9e81-56c4a000c32c',
+         '3648DC35-1DC4-4ED6-A1A6-5D87271A54DB',
          'MJ_BizApps_Community: Community Spaces',
          'Community Spaces',
          'IsA subtype of Collaboration Space representing an online community hub with forums, Ask-First AI deflection, and digest settings.',
@@ -2514,8 +2476,8 @@ INSERT INTO [${mjSchema}].[ApplicationEntity]
 
 /* SQL generated to add new permission for entity MJ_BizApps_Community: Community Spaces for role UI */
 INSERT INTO [${mjSchema}].[EntityPermission]
-                ([EntityID], [RoleID], [Type], [CanRead], [CanCreate], [CanUpdate], [CanDelete], [__mj_CreatedAt], [__mj_UpdatedAt])
-              SELECT CAST('dae68750-41c7-4b0e-9e81-56c4a000c32c' AS uniqueidentifier), CAST('E0AFCCEC-6A37-EF11-86D4-000D3A4E707E' AS uniqueidentifier), 'Allow', 1, 0, 0, 0, GETUTCDATE(), GETUTCDATE()
+                ([EntityID], [RoleID], [Type], [CanRead], [CanCreate], [CanUpdate], [CanDelete], [ReadRLSFilterID], [__mj_CreatedAt], [__mj_UpdatedAt])
+              SELECT CAST('dae68750-41c7-4b0e-9e81-56c4a000c32c' AS uniqueidentifier), CAST('E0AFCCEC-6A37-EF11-86D4-000D3A4E707E' AS uniqueidentifier), 'Allow', 1, 1, 1, 0, (SELECT [ID] FROM [${mjSchema}].[RowLevelSecurityFilter] WHERE [ID] = CAST('58B6738B-13FA-4DE7-9F89-DF300C916C27' AS uniqueidentifier)), GETUTCDATE(), GETUTCDATE()
               WHERE NOT EXISTS (
                 SELECT 1 FROM [${mjSchema}].[EntityPermission]
                 WHERE [EntityID] = CAST('dae68750-41c7-4b0e-9e81-56c4a000c32c' AS uniqueidentifier) AND [RoleID] = CAST('E0AFCCEC-6A37-EF11-86D4-000D3A4E707E' AS uniqueidentifier) AND [Type] = 'Allow'

@@ -843,59 +843,13 @@ CREATE INDEX IF NOT EXISTS "IDX_AUTO_MJ_FKEY_Forum_ForumTypeID" ON __mj_BizAppsC
 -- ===================== Helper Functions (fn*) =====================
 
 -- -----------------------------------------------------------------------------
--- 15. Inline Table-Valued Function: fnCommunityForumAccess
---     Evaluates Collaboration Space access, Space open status, and forum overrides
---     in a single composable TVF without referencing non-existent columns.
+-- 15. (Retired in V202612081000__v0.2.x__RecordAccess_Community_Policies_And_Retire_TVF)
+--     fnCommunityForumAccess previously joined bizapps-collaboration's
+--     fnCollaborationAccess / fnCollaborationSpaceStatuses, which were dropped
+--     by bizapps-collaboration V202612080930. Omitted from this unreleased
+--     baseline so fresh installs against current bizapps-collaboration succeed;
+--     V202612081000 installs native RecordAccessGrant RLS policies directly.
 -- -----------------------------------------------------------------------------
-CREATE FUNCTION __mj_BizAppsCommunity."fnCommunityForumAccess"(p_UserID UUID)
-RETURNS TABLE (
-    "ForumID" UUID,
-    "SpaceID" UUID,
-    "CanSeeTeam" BOOLEAN,
-    "CanPost" BOOLEAN,
-    "CanModerate" BOOLEAN
-)
-LANGUAGE SQL
-STABLE
-AS $$
-    SELECT
-        f."ID" AS "ForumID",
-        f."SpaceID" AS "SpaceID",
-        sa."CanSeeTeam" AS "CanSeeTeam",
-        (
-            CASE
-                WHEN f."Status" = 'Locked' THEN FALSE
-                WHEN ss."ReadOnly" = TRUE THEN FALSE
-                WHEN sa."CanContribute" = FALSE THEN FALSE
-                WHEN fm."Status" = 'Muted' THEN FALSE
-                WHEN fr."CanCreateRootPost" = FALSE AND fr."CanReply" = FALSE THEN FALSE
-                WHEN f."PostingPolicy" = 'ReadOnly' AND COALESCE(fr."CanConfigureForum", FALSE) = FALSE THEN FALSE
-                ELSE TRUE
-            END
-        ) AS "CanPost",
-        COALESCE(fr."CanModerateQueue", FALSE) AS "CanModerate"
-    FROM __mj_BizAppsCommunity."Forum" AS f
-    INNER JOIN __mj_BizAppsCollaboration."fnCollaborationAccess"(p_UserID) AS sa
-        ON sa."SpaceID" = f."SpaceID"
-    INNER JOIN __mj_BizAppsCollaboration."fnCollaborationSpaceStatuses"() AS ss
-        ON ss."SpaceID" = f."SpaceID" AND ss."Visible" = TRUE
-    LEFT JOIN __mj_BizAppsCommunity."ForumMember" AS fm
-        ON fm."ForumID" = f."ID" AND fm."UserID" = p_UserID
-    LEFT JOIN __mj_BizAppsCommunity."ForumRoleType" AS fr
-        ON fr."ID" = fm."ForumRoleTypeID"
-    WHERE
-        (
-            f."InheritsSpaceMembers" = TRUE
-            AND (
-                f."VisibilityBand" = 'Shared'
-                OR (f."VisibilityBand" = 'Team' AND sa."CanSeeTeam" = TRUE)
-            )
-            AND (fm."ID" IS NULL OR fm."Status" IN ('Active', 'Muted'))
-        )
-        OR (
-            fm."Status" = 'Active'
-        );
-$$;
 
 
 -- ===================== Views =====================
@@ -5463,6 +5417,7 @@ INSERT INTO ${mjSchema}."EntityPermission"
 
 INSERT INTO ${mjSchema}."Entity" (
          "ID",
+         "ParentID",
          "Name",
          "DisplayName",
          "Description",
@@ -5486,6 +5441,7 @@ INSERT INTO ${mjSchema}."Entity" (
       )
       VALUES (
          'dae68750-41c7-4b0e-9e81-56c4a000c32c',
+         '3648DC35-1DC4-4ED6-A1A6-5D87271A54DB',
          'MJ_BizApps_Community: Community Spaces',
          'Community Spaces',
          'IsA subtype of Collaboration Space representing an online community hub with forums, Ask-First AI deflection, and digest settings.',
@@ -5517,8 +5473,8 @@ INSERT INTO ${mjSchema}."ApplicationEntity"
 /* SQL generated to add new permission for entity MJ_BizApps_Community: Community Spaces for role UI */
 
 INSERT INTO ${mjSchema}."EntityPermission"
-                ("EntityID", "RoleID", "Type", "CanRead", "CanCreate", "CanUpdate", "CanDelete", "__mj_CreatedAt", "__mj_UpdatedAt")
-              SELECT CAST('dae68750-41c7-4b0e-9e81-56c4a000c32c' AS UUID), CAST('E0AFCCEC-6A37-EF11-86D4-000D3A4E707E' AS UUID), 'Allow', true, false, false, false, NOW(), NOW()
+                ("EntityID", "RoleID", "Type", "CanRead", "CanCreate", "CanUpdate", "CanDelete", "ReadRLSFilterID", "__mj_CreatedAt", "__mj_UpdatedAt")
+              SELECT CAST('dae68750-41c7-4b0e-9e81-56c4a000c32c' AS UUID), CAST('E0AFCCEC-6A37-EF11-86D4-000D3A4E707E' AS UUID), 'Allow', true, true, true, false, (SELECT "ID" FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = CAST('58B6738B-13FA-4DE7-9F89-DF300C916C27' AS UUID)), NOW(), NOW()
               WHERE NOT EXISTS (
                 SELECT 1 FROM ${mjSchema}."EntityPermission"
                 WHERE "EntityID" = CAST('dae68750-41c7-4b0e-9e81-56c4a000c32c' AS UUID) AND "RoleID" = CAST('E0AFCCEC-6A37-EF11-86D4-000D3A4E707E' AS UUID) AND "Type" = 'Allow'
