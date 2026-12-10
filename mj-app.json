@@ -54,6 +54,10 @@
       {
         "name": "@mj-biz-apps/community-core-entities-server",
         "role": "library"
+      },
+      {
+        "name": "@mj-biz-apps/community-actions",
+        "role": "library"
       }
     ],
     "client": [
@@ -75,11 +79,6 @@
       {
         "name": "@mj-biz-apps/community-entities",
         "role": "library"
-      },
-      {
-        "name": "@mj-biz-apps/community-actions",
-        "role": "library",
-        "platform": "node"
       },
       {
         "name": "@mj-biz-apps/community-core",
