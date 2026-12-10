@@ -1,0 +1,30 @@
+[
+  {
+    "_comments": [
+      "Declares MJ_BizApps_Community: Community Spaces as an IsA child of MJ_BizApps_Collaboration: Spaces and aligns its UI role permission and ReadRLSFilterID with Collaboration: Spaces so SpaceTypeEntityServer's refuseSubtypeEntity check succeeds on fresh installs and upgrades."
+    ],
+    "primaryKey": {
+      "ID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Community Spaces"
+    },
+    "fields": {
+      "Name": "MJ_BizApps_Community: Community Spaces",
+      "ParentID": "@lookup:MJ: Entities.Name=MJ_BizApps_Collaboration: Spaces"
+    },
+    "relatedEntities": {
+      "MJ: Entity Permissions": [
+        {
+          "primaryKey": {
+            "ID": "@lookup:MJ: Entity Permissions.EntityID=@lookup:MJ: Entities.Name=MJ_BizApps_Community: Community Spaces&RoleID=@lookup:MJ: Roles.Name=UI"
+          },
+          "fields": {
+            "CanRead": 1,
+            "CanCreate": 1,
+            "CanUpdate": 1,
+            "CanDelete": 0,
+            "ReadRLSFilterID": "@lookup:MJ: Row Level Security Filters.Name=Collaboration: Visible Spaces"
+          }
+        }
+      ]
+    }
+  }
+]

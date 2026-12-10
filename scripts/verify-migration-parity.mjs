@@ -76,8 +76,11 @@ function checkDialect(label, filePath, tableNamePattern) {
     );
   }
 
-  if (!/fnCommunityForumAccess/.test(source)) {
-    violations.push(`${label}: no fnCommunityForumAccess definition found`);
+  if (/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION[\s\S]{0,80}fnCommunityForumAccess/i.test(source)) {
+    violations.push(`${label}: retired fnCommunityForumAccess function definition must not exist in baseline (Collaboration TVFs were dropped in V202612080930)`);
+  }
+  if (/INNER\s+JOIN[\s\S]{0,60}(?:fnCollaborationAccess|fnCollaborationSpaceStatuses)/i.test(source)) {
+    violations.push(`${label}: references dropped Collaboration TVF (fnCollaborationAccess / fnCollaborationSpaceStatuses)`);
   }
 
   const blankLines = maxBlankLinesBeforeCodeGenBanner(source);
@@ -99,9 +102,6 @@ function checkDialect(label, filePath, tableNamePattern) {
     if (/"CASE"\s+"WHEN"/i.test(source)) {
       violations.push(`${label}: quoted SQL keywords ("CASE" "WHEN") found in PostgreSQL migration`);
     }
-    if (!/CREATE FUNCTION __mj_BizAppsCommunity\."fnCommunityForumAccess"[\s\S]{0,200}RETURNS TABLE\s*\(/i.test(source)) {
-      violations.push(`${label}: PostgreSQL fnCommunityForumAccess missing RETURNS TABLE (...) column signature`);
-    }
     if (/INSERT INTO \$\{mjSchema\}\."EntityPermission"[\s\S]*?SELECT[^;]*?'Allow',\s*(?:0|1)\b/i.test(source)) {
       violations.push(`${label}: EntityPermission INSERT...SELECT passes integer (0/1) to BOOLEAN columns; must be true/false`);
     }
@@ -113,7 +113,7 @@ function checkDialect(label, filePath, tableNamePattern) {
     lineCount: source.split('\n').length,
     tableCount: tables.length,
     tables,
-    fnCommunityForumAccessFound: /fnCommunityForumAccess/.test(source),
+    fnCommunityForumAccessRetired: !/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION[\s\S]{0,80}fnCommunityForumAccess/i.test(source),
     maxConsecutiveBlankLinesBeforeCodeGen: blankLines.maxConsecutiveBlankLines,
     spDeleteUnneededEntityFieldsCount,
     violations,
@@ -214,7 +214,7 @@ function main() {
     return;
   }
   console.log(
-    `Migration parity verified: 25/25 tables in both dialects, fnCommunityForumAccess present in both, ` +
+    `Migration parity verified: 25/25 tables in both dialects, retired fnCommunityForumAccess omitted in both, ` +
       `>= 50 consecutive blank lines before CodeGen in both, zero spDeleteUnneededEntityFields calls, ` +
       `25/25 teardown parity. Report (${reportByteLength} bytes) written to ${REPORT_PATH}.`,
   );
