@@ -53,7 +53,10 @@ export interface ArtifactVersionOption {
 /**
  * Accessible `MJ: Artifacts` catalog entry rendered inside the Embed MJ Artifact popover.
  */
+export type CommunityArtifactCatalogState = 'idle' | 'loading' | 'ready' | 'error';
+
 export interface AccessibleArtifactCatalogItem {
+  filing?: ArtifactFiling;
   artifactId: string;
   name: string;
   typeName: string;
@@ -197,7 +200,31 @@ export interface ClientPostAttachmentAuthorizationResult {
   errorMessage: string | null;
 }
 
+export type ArtifactFiling = Pick<SpaceItemEntityLike, 'ID' | 'SpaceID' | 'Band' | 'RecordID' | 'ArtifactVersionID'>;
+
+/** Resolve only filings visible to this caller. The server still validates each attachment. */
+export async function LoadArtifactFilings(
+  rv: Pick<RunView, 'RunView'>,
+  user: UserInfo,
+  entityId: string,
+  artifactIds: ReadonlyArray<string>,
+): Promise<ReadonlyMap<string, ArtifactFiling>> {
+  const records = new Set(artifactIds.map(id => `'ID|${AssertValidUUID(id, 'artifactId')}'`));
+  if (!records.size) return new Map();
+  const result = await rv.RunView<ArtifactFiling>({
+    EntityName: 'MJ_BizApps_Collaboration: Space Items',
+    ExtraFilter: `EntityID = '${AssertValidUUID(entityId, 'entityId')}' AND RecordID IN (${[...records].join(',')})`,
+    Fields: ['ID', 'SpaceID', 'Band', 'RecordID', 'ArtifactVersionID'],
+    MaxRows: records.size,
+    ResultType: 'simple',
+    CacheLocal: false,
+  }, user);
+  if (!result.Success) throw new Error('Could not check document locations. Try again or insert a link.');
+  return new Map(result.Results.map(row => [row.RecordID.toLowerCase(), row]));
+}
+
 export interface PersistPostAttachmentsFromClientParams {
+  loadFilings?: (entityId: string, artifactIds: string[]) => Promise<ReadonlyMap<string, ArtifactFiling>>;
   postId: string;
   spaceId: string;
   drafts: ReadonlyArray<DraftCommunityAttachment>;
@@ -1534,6 +1561,10 @@ export async function PersistPostAttachmentsFromClient(
   const persistedAttachments: CommunityAttachmentItem[] = [];
 
   try {
+    // Recheck after authorization. Picker data can be stale and is never proof of permission.
+    const existing = hasArtifacts && artifactsEntityId && params.loadFilings
+      ? await params.loadFilings(artifactsEntityId, orderedDrafts.flatMap(d => d.kind === 'artifact' ? [d.artifactId] : []))
+      : new Map<string, ArtifactFiling>();
     for (const draft of orderedDrafts) {
       let targetEntityId = '';
       let targetRecordId = '';
@@ -1630,35 +1661,51 @@ export async function PersistPostAttachmentsFromClient(
         resolvedArtifactVersionId = validVerId;
       }
 
-      const spaceItem = await params.createSpaceItemEntity();
-      if (!spaceItem) {
-        throw new Error('Could not instantiate SpaceItem entity for attachment.');
-      }
+      const filing = draft.kind === 'artifact' ? existing.get(`id|${targetRecordId.toLowerCase()}`) : undefined;
+      let spaceItemId: string;
+      if (filing) {
+        if (!UUIDsEqual(filing.SpaceID, effectiveSpaceId) || filing.Band !== band) {
+          throw new Error('This document has a different space or audience. Use Insert link to keep its existing access.');
+        }
+        if (filing.ArtifactVersionID || resolvedArtifactVersionId) {
+          if (!UUIDsEqual(filing.ArtifactVersionID, resolvedArtifactVersionId)) {
+            throw new Error('The space uses a different document version. Select that version or use Insert link.');
+          }
+        }
+        // Reuse the filing unchanged. It belongs to the space, never to this operation's rollback.
+        spaceItemId = AssertValidUUID(filing.ID, 'spaceItemId');
+      } else {
+        const spaceItem = await params.createSpaceItemEntity();
+        if (!spaceItem) {
+          throw new Error('Could not instantiate SpaceItem entity for attachment.');
+        }
 
-      const folder = ResolveAttachmentSpaceItemFolder(draft.featureInLibrary);
-      spaceItem.SpaceID = effectiveSpaceId;
-      spaceItem.EntityID = targetEntityId;
-      spaceItem.RecordID = `ID|${targetRecordId}`;
-      spaceItem.Band = band;
-      spaceItem.PromotedAt = band === 'Shared' ? new Date() : null;
-      spaceItem.PromotedByUserID = band === 'Shared' ? validUserId : null;
-      spaceItem.Folder = folder;
-      spaceItem.ArtifactVersionID = resolvedArtifactVersionId;
+        const folder = ResolveAttachmentSpaceItemFolder(draft.featureInLibrary);
+        spaceItem.SpaceID = effectiveSpaceId;
+        spaceItem.EntityID = targetEntityId;
+        spaceItem.RecordID = `ID|${targetRecordId}`;
+        spaceItem.Band = band;
+        spaceItem.PromotedAt = band === 'Shared' ? new Date() : null;
+        spaceItem.PromotedByUserID = band === 'Shared' ? validUserId : null;
+        spaceItem.Folder = folder;
+        spaceItem.ArtifactVersionID = resolvedArtifactVersionId;
 
-      const spaceItemSaved = await spaceItem.Save();
-      if (!spaceItemSaved || !spaceItem.ID) {
-        throw new Error(
-          extractSaveFailureMessage(spaceItem, 'Failed to persist SpaceItem record for attachment.'),
-        );
+        const spaceItemSaved = await spaceItem.Save();
+        if (!spaceItemSaved || !spaceItem.ID) {
+          throw new Error(
+            extractSaveFailureMessage(spaceItem, 'Failed to persist SpaceItem record for attachment.'),
+          );
+        }
+        createdForRollback.push({ label: `SpaceItem ${spaceItem.ID}`, entity: spaceItem });
+        spaceItemId = spaceItem.ID;
       }
-      createdForRollback.push({ label: `SpaceItem ${spaceItem.ID}`, entity: spaceItem });
 
       const postAttachment = await params.createForumPostAttachmentEntity();
       if (!postAttachment) {
         throw new Error('Could not instantiate ForumPostAttachment entity.');
       }
       postAttachment.PostID = validPostId;
-      postAttachment.SpaceItemID = spaceItem.ID;
+      postAttachment.SpaceItemID = spaceItemId;
       postAttachment.Caption = draft.caption.trim() ? draft.caption.trim() : null;
       postAttachment.Sequence = draft.sequence;
 
@@ -1686,7 +1733,7 @@ export async function PersistPostAttachmentsFromClient(
         persistedAttachments.push({
           ...converted,
           id: postAttachment.ID,
-          spaceItemId: spaceItem.ID,
+          spaceItemId,
           forumPostAttachmentId: postAttachment.ID,
           sequence: draft.sequence,
         });
@@ -1694,7 +1741,7 @@ export async function PersistPostAttachmentsFromClient(
         persistedAttachments.push({
           ...converted,
           id: postAttachment.ID,
-          spaceItemId: spaceItem.ID,
+          spaceItemId,
           forumPostAttachmentId: postAttachment.ID,
           artifactId: resolvedArtifactId,
           artifactVersionId: resolvedArtifactVersionId,
@@ -1764,6 +1811,7 @@ interface LiveArtifactVersionCatalogRow {
 export async function LoadAccessibleArtifactsCatalog(
   rv: Pick<RunView, 'RunView'>,
   user: UserInfo,
+  entityId?: string,
 ): Promise<AccessibleArtifactCatalogItem[]> {
   const artRes = await rv.RunView<LiveArtifactCatalogRow>(
     {
@@ -1775,7 +1823,8 @@ export async function LoadAccessibleArtifactsCatalog(
     },
     user,
   );
-  if (!artRes?.Success || !artRes.Results?.length) {
+  if (!artRes?.Success) throw new Error('Could not load accessible artifacts.');
+  if (!artRes.Results?.length) {
     return [];
   }
 
@@ -1793,19 +1842,25 @@ export async function LoadAccessibleArtifactsCatalog(
   }
 
   const versionsByArtifact = new Map<string, ArtifactVersionOption[]>();
+  let filings: ReadonlyMap<string, ArtifactFiling> = new Map();
   if (validIds.length > 0) {
-    const verRes = await rv.RunView<LiveArtifactVersionCatalogRow>(
-      {
-        EntityName: 'MJ: Artifact Versions',
-        ExtraFilter: `ArtifactID IN (${validIds.join(',')})`,
-        Fields: ['ID', 'ArtifactID', 'VersionNumber', 'Name', 'Content', 'MimeType'],
-        OrderBy: 'VersionNumber DESC',
-        ResultType: 'simple',
-        MaxRows: 250,
-      },
-      user,
-    );
-    if (verRes?.Success && verRes.Results) {
+    const [verRes, visibleFilings] = await Promise.all([
+      rv.RunView<LiveArtifactVersionCatalogRow>(
+        {
+          EntityName: 'MJ: Artifact Versions',
+          ExtraFilter: `ArtifactID IN (${validIds.join(',')})`,
+          Fields: ['ID', 'ArtifactID', 'VersionNumber', 'Name', 'Content', 'MimeType'],
+          OrderBy: 'VersionNumber DESC',
+          ResultType: 'simple',
+          MaxRows: 250,
+        },
+        user,
+      ),
+      entityId ? LoadArtifactFilings(rv, user, entityId, artifacts.map(art => art.ID)) : new Map<string, ArtifactFiling>(),
+    ]);
+    filings = visibleFilings;
+    if (!verRes?.Success) throw new Error('Could not load artifact versions.');
+    if (verRes.Results) {
       for (const ver of verRes.Results) {
         const key = ver.ArtifactID.toLowerCase();
         const list = versionsByArtifact.get(key) ?? [];
@@ -1827,6 +1882,7 @@ export async function LoadAccessibleArtifactsCatalog(
     const typeName = art.Type?.trim() || 'Artifact';
     return {
       artifactId: art.ID,
+      filing: filings.get(`id|${art.ID.toLowerCase()}`),
       name: art.Name,
       typeName,
       iconClass: ResolveArtifactIconClass(typeName),

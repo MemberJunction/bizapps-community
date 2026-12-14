@@ -540,10 +540,14 @@
                     </button>
                   </div>
                   <mjc-attachment-picker
+                    [spaceId]="item.spaceId"
+                    (artifactLink)="setInlineReplyDraft(item.id, getInlineReplyDraft(item.id) + $event)"
                     [compact]="true"
                     entryType="reply"
                     pickerLabel="Quick reply attachments"
                     [accessibleArtifacts]="accessibleArtifacts"
+                    [catalogState]="catalogState"
+                    (catalogRequested)="catalogRequested.emit()"
                     [drafts]="getInlineReplyAttachments(item.id)"
                     (draftsChange)="setInlineReplyAttachments(item.id, $event)"
                     (validationError)="setInlineReplyAttachmentError(item.id, $event)"

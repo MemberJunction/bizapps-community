@@ -345,6 +345,41 @@ describe('Slice 3 — MJ Artifact Search, Selection, Version Pinning & Auto-Libr
 });
 
 describe('Slice 3 — SpaceItem + ForumPostAttachment Persistence & Fail-Closed Error Handling', () => {
+  it('reuses only a matching filing, and never deletes it if attachment persistence fails', async () => {
+    const artifact = DEMO_ACCESSIBLE_ARTIFACTS[0];
+    const draft = CreateDraftArtifactAttachment({ artifact, entryType: 'reply', sequence: 1 }).draft!;
+    const filing = {
+      ID: REPLY_UUID, SpaceID: SPACE_UUID, RecordID: `ID|${artifact.artifactId}`,
+      Band: 'Shared' as const, ArtifactVersionID: artifact.latestVersionId,
+    };
+    const saved: string[] = [];
+    const submit = (space: string, version: string | null, save: boolean, band: 'Shared' | 'Team' = 'Shared') =>
+      PersistPostAttachmentsFromClient({
+        postId: POST_UUID, spaceId: SPACE_UUID, drafts: [draft], isOfflineDemoMode: false, currentUserId: USER_UUID,
+        authorizePostWrite: async () => ({ authorized: true, spaceId: SPACE_UUID, band, errorMessage: null }),
+        resolveEntityId: async () => ARTIFACTS_ENTITY_UUID,
+        loadFilings: async (id, ids) => {
+          assert.equal(id, ARTIFACTS_ENTITY_UUID);
+          assert.deepEqual(ids, [artifact.artifactId]);
+          return new Map([[filing.RecordID.toLowerCase(), { ...filing, SpaceID: space, ArtifactVersionID: version }]]);
+        },
+        createSpaceItemEntity: async () => assert.fail('must never refile an existing document'),
+        createForumPostAttachmentEntity: async () => {
+          const entity: ForumPostAttachmentEntityLike = {
+            ID: POST_UUID, PostID: '', SpaceItemID: '', Caption: null, Sequence: 0,
+            Save: async () => { saved.push(entity.SpaceItemID); return save; },
+          };
+          return entity;
+        },
+      });
+    assert.equal((await submit(SPACE_UUID, artifact.latestVersionId, true)).success, true);
+    assert.equal((await submit(SPACE_UUID, artifact.latestVersionId, false)).success, false);
+    assert.match((await submit(USER_UUID, artifact.latestVersionId, true)).errorMessage ?? '', /Insert link/);
+    assert.match((await submit(SPACE_UUID, artifact.latestVersionId, true, 'Team')).errorMessage ?? '', /Insert link/);
+    assert.match((await submit(SPACE_UUID, POST_UUID, true)).errorMessage ?? '', /version/);
+    assert.deepEqual(saved, [REPLY_UUID, REPLY_UUID]);
+  });
+
   it('durably persists MJ: Artifacts + MJ: Artifact Versions + SpaceItem + ForumPostAttachment records in live mode (never substituting ForumPost.ID)', async () => {
     const savedArtifacts: MJArtifactEntityLike[] = [];
     const savedArtifactVersions: MJArtifactVersionEntityLike[] = [];

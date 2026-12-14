@@ -66,10 +66,12 @@ import {
   AuthorizeClientPostAttachmentWrite,
   DEMO_ACCESSIBLE_ARTIFACTS,
   LoadAccessibleArtifactsCatalog,
+  LoadArtifactFilings,
   PersistPostAttachmentsFromClient,
   ResolveClientArtifactTypeId,
   ResolveComposerAttachmentEntryType,
   SyncDraftsForEntryTypeChange,
+  type CommunityArtifactCatalogState,
   type AccessibleArtifactCatalogItem,
   type CollaborationSpaceItemEntityView,
   type DraftCommunityAttachment,
@@ -575,6 +577,8 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
   public activeTopicFilter: string | null = null;
   public activeStreamTypeFilter: CommunityStreamTypeFilter = 'all';
   public sessions: CommunitySessionItem[] = [];
+  public isHubLoading = true;
+  public catalogState: CommunityArtifactCatalogState = 'idle';
   public hubLoadError: string | null = null;
   public streamActionError: string | null = null;
 
@@ -1068,34 +1072,63 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.showIdeaComposer = false;
     this.askShareAttachments = [];
     this.askShareAttachmentError = null;
+    this.catalogState = 'idle';
     this.accessibleArtifacts = [];
     this.sendTestDigestResult = null;
     this.sendTestDigestError = null;
   }
 
+  public retryHubLoad(): void {
+    if (!this.isHubLoading) void this.loadHubState();
+  }
+
+  // Coalesce concurrent picker opens. A response from a previous space must never populate this one.
+  public async requestArtifactCatalog(): Promise<void> {
+    if (this.isOfflineDemoMode || this.catalogState === 'loading' || this.catalogState === 'ready') return;
+    const provider = Metadata.Provider;
+    const user = provider?.CurrentUser;
+    if (!provider || !user) return;
+    const version = this.loadHubStateVersion;
+    this.catalogState = 'loading';
+    this.cdr.markForCheck();
+    try {
+      const entityId = new Metadata().EntityByName('MJ: Artifacts')?.ID;
+      const catalog = await LoadAccessibleArtifactsCatalog(RunView.FromMetadataProvider(provider), user, entityId);
+      if (version !== this.loadHubStateVersion) return;
+      this.accessibleArtifacts = catalog;
+      this.catalogState = 'ready';
+    } catch {
+      if (version === this.loadHubStateVersion) this.catalogState = 'error';
+    } finally {
+      if (version === this.loadHubStateVersion) this.cdr.markForCheck();
+    }
+  }
+
   private async loadHubState(): Promise<void> {
     const loadVersion = ++this.loadHubStateVersion;
-    this.resetTransientSpaceState();
-
-    const provider = Metadata.Provider;
-    if (!provider) {
-      this.applySeededFallback();
-      return;
-    }
-
-    const user: UserInfo | undefined = provider.CurrentUser;
-    this.isOfflineDemoMode = false;
-    this.currentUserId = user?.ID ?? null;
-    if (!user) {
-      this.clearLiveHubData(
-        'Authenticated user session is required to load Community Hub.',
-        [],
-        [],
-      );
-      return;
-    }
-
+    this.isHubLoading = true;
+    this.cdr.markForCheck();
     try {
+      this.resetTransientSpaceState();
+
+      const provider = Metadata.Provider;
+      if (!provider) {
+        this.applySeededFallback();
+        return;
+      }
+
+      const user: UserInfo | undefined = provider.CurrentUser;
+      this.isOfflineDemoMode = false;
+      this.currentUserId = user?.ID ?? null;
+      if (!user) {
+        this.clearLiveHubData(
+          'Authenticated user session is required to load Community Hub.',
+          [],
+          [],
+        );
+        return;
+      }
+
       const rv = RunView.FromMetadataProvider(provider);
       const rawScopeId = this.ScopeSpaceId?.trim() ?? '';
       const scopedSpaceId = rawScopeId ? AssertValidUUID(rawScopeId, 'ScopeSpaceId') : null;
@@ -1307,7 +1340,10 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
           user,
         });
         if (loadVersion !== this.loadHubStateVersion) return;
-        const spacePosts = spacePostsRes.success ? spacePostsRes.rows : [];
+        if (!spacePostsRes.success) {
+          throw new Error(spacePostsRes.errorMessage || 'Could not load forum discussions.');
+        }
+        const spacePosts = spacePostsRes.rows;
         spacePostById = new Map(spacePosts.map((p) => [p.ID.toLowerCase(), p]));
         if (spacePosts.length > 0) {
           spacePostInList = this.buildUuidInClause(
@@ -1690,11 +1726,10 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
         .map((d) => d.pinnedArtifactVersionId)
         .filter((id): id is string => Boolean(id));
 
-      const [_, loadedArtifacts, batchedArtifactMeta] = await Promise.all([
+      const [, batchedArtifactMeta] = await Promise.all([
         allRootIds.length > 0
           ? this.loadPostSupplementaryMetadata(rv, user, allRootIds)
           : Promise.resolve(),
-        LoadAccessibleArtifactsCatalog(rv, user).catch(() => [] as AccessibleArtifactCatalogItem[]),
         livingDocArtifactIds.length > 0
           ? LoadBatchedArtifactsMetadata({
               runView: rv,
@@ -1705,7 +1740,6 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
           : Promise.resolve(null),
       ]);
       if (loadVersion !== this.loadHubStateVersion) return;
-      this.accessibleArtifacts = loadedArtifacts;
 
       if (batchedArtifactMeta) {
         this.livingDocItems = this.livingDocItems.map((doc) => {
@@ -1734,6 +1768,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
       this.clearLiveHubData(errMsg, this.streamSpaces, this.streamTopics);
     } finally {
       if (loadVersion === this.loadHubStateVersion) {
+        this.isHubLoading = false;
         this.cdr.markForCheck();
       }
     }
@@ -1773,6 +1808,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     user: UserInfo,
     rootPostIds: ReadonlyArray<string>,
   ): Promise<void> {
+    const version = this.loadHubStateVersion;
     const validIds = rootPostIds.filter((id) => {
       try {
         AssertValidUUID(id, 'postId');
@@ -1809,6 +1845,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
       ],
       user,
     });
+    if (version !== this.loadHubStateVersion) return;
     const repliesRes = suppResults[0] as PaginatedLoadResult<ForumReplyRow>;
     const myReactionsRes = suppResults[1] as PaginatedLoadResult<ForumPostReactionRow>;
     const postTagsRes = suppResults[2] as PaginatedLoadResult<ForumPostTagRow>;
@@ -1861,6 +1898,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     }
 
     await this.loadAttachmentsForPosts(rv, user, Array.from(new Set([...validIds, ...replyIds])));
+    if (version !== this.loadHubStateVersion) return;
 
     if (this.attachmentsByPostId.size > 0) {
       this.feedPosts = this.feedPosts.map((p) => ({
@@ -1897,6 +1935,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     postIds: ReadonlyArray<string>,
     preserveExisting = false,
   ): Promise<void> {
+    const version = this.loadHubStateVersion;
     if (!preserveExisting) {
       this.attachmentsByPostId.clear();
     } else {
@@ -2068,6 +2107,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
             })
           : [];
 
+      if (version !== this.loadHubStateVersion) return;
       const artifactById = new Map<string, LiveArtifactRow>();
       if (artIdx >= 0) {
         const artRes = targetResults[artIdx] as PaginatedLoadResult<LiveArtifactRow>;
@@ -2951,6 +2991,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
         isOfflineDemoMode,
         currentUserId: user?.ID ?? null,
         authorName: user?.Name || 'Community Member',
+        loadFilings: user ? (entityId, ids) => LoadArtifactFilings(rv, user, entityId, ids) : undefined,
         authorizePostWrite: !isOfflineDemoMode && user
           ? ({ postId, spaceId, drafts }) =>
               AuthorizeClientPostAttachmentWrite({
@@ -3047,6 +3088,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
 
     const rv = provider ? RunView.FromMetadataProvider(provider) : new RunView();
     const outcome = await PersistDetailReply({
+      forumTypeCode: this.authorizedForums.find((forum) => UUIDsEqual(forum.id, item.forumId))?.forumTypeCode,
       item,
       replyBody: text,
       authorName: user?.Name || 'Community Member',

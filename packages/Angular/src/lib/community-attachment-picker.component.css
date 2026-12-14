@@ -441,3 +441,16 @@
     width: 100%;
   }
 }
+
+.mjc-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--mj-space-2);
+}
+
+.mjc-picker-filing {
+  font-size: var(--mj-text-xs);
+  color: var(--mj-text-secondary);
+  white-space: normal;
+}

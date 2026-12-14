@@ -581,6 +581,35 @@ describe('Slice 3 — Live Thread Reply, Upvote Reaction, Dynamic Directories, T
     })[0];
   }
 
+  it('uses a Comment for ordinary Q&A replies and never silently substitutes Reply or Answer', async () => {
+    const commentId = '66666666-6666-4666-8666-666666666666';
+    const saved: string[] = [];
+    const types = new Map([['reply', REPLY_PT_ID], ['comment', commentId]]);
+    const submit = () => PersistDetailReply({
+      item: makeLiveCommonsItem(),
+      forumTypeCode: 'qa-knowledge-base',
+      replyBody: 'Could you clarify?',
+      authorName: 'Member',
+      isOfflineDemoMode: false,
+      postTypeIdByCode: types,
+      currentUserId: USER_ID,
+      createForumPostEntity: async () => {
+        const entity = {
+          ID: '88888888-8888-4888-8888-888888888888', ForumID: '', PostTypeID: '',
+          RootPostID: null as string | null, ParentPostID: null as string | null,
+          ReplyDepth: 0, AuthorUserID: null as string | null, BodyMarkdown: '', Status: 'Draft' as const,
+          Save: async () => { saved.push(entity.PostTypeID); return true; },
+        };
+        return entity;
+      },
+      reloadThreadReplies: async () => [],
+    });
+    assert.equal((await submit()).success, true);
+    types.delete('comment');
+    assert.match((await submit()).errorMessage ?? '', /comment/);
+    assert.deepEqual(saved, [commentId]);
+  });
+
   it('persists detail replies as child ForumPosts (PostType=reply) and reloads from DB; fails closed on error', async () => {
     const item = makeLiveCommonsItem();
     const postTypes = new Map<string, string>([['reply', REPLY_PT_ID]]);
