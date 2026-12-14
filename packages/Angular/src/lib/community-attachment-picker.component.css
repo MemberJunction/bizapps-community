@@ -215,6 +215,7 @@
 
 .mjc-picker-artifact-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--mj-space-2);
@@ -228,6 +229,7 @@
   display: flex;
   align-items: center;
   gap: var(--mj-space-2);
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -367,6 +369,7 @@
 
 .mjc-picker-chip__caption {
   flex: 1 1 180px;
+  min-width: 0;
   padding: 5px 8px;
   border: 1px solid var(--mj-border-default);
   border-radius: var(--mj-radius-sm);
@@ -377,6 +380,8 @@
 }
 
 .mjc-picker-chip__version {
+  max-width: 100%;
+  min-width: 0;
   padding: 5px 8px;
   border: 1px solid var(--mj-border-default);
   border-radius: var(--mj-radius-sm);
@@ -429,4 +434,10 @@
   color: var(--mj-status-error-text, var(--mj-text-primary));
   font-size: var(--mj-text-xs);
   font-weight: var(--mj-font-medium);
+}
+
+@media (max-width: 520px) {
+  .mjc-picker-chip__version {
+    width: 100%;
+  }
 }
