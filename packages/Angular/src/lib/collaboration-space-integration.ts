@@ -214,6 +214,7 @@ export class CommunityPlaybooksSpaceTabComponent extends BaseCommunityHubSpaceTa
       }
       .mjc-collab-overview-card__head {
         display: flex;
+        flex-wrap: wrap;
         align-items: flex-start;
         justify-content: space-between;
         gap: var(--mj-space-2);
@@ -237,6 +238,8 @@ export class CommunityPlaybooksSpaceTabComponent extends BaseCommunityHubSpaceTa
         color: var(--mj-status-info-text);
         font-size: var(--mj-text-xs);
         font-weight: var(--mj-font-semibold);
+        white-space: nowrap;
+        flex-shrink: 0;
       }
       .mjc-collab-overview-card__metrics {
         display: grid;
@@ -244,6 +247,7 @@ export class CommunityPlaybooksSpaceTabComponent extends BaseCommunityHubSpaceTa
         gap: var(--mj-space-2);
       }
       .mjc-collab-metric {
+        min-width: 0;
         padding: var(--mj-space-2) var(--mj-space-3);
         border-radius: var(--mj-radius-sm);
         background: var(--mj-bg-surface-sunken);
@@ -258,6 +262,17 @@ export class CommunityPlaybooksSpaceTabComponent extends BaseCommunityHubSpaceTa
       .mjc-collab-metric__label {
         font-size: var(--mj-text-xs);
         color: var(--mj-text-muted);
+      }
+      @media (max-width: 520px) {
+        .mjc-collab-overview-card__metrics {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .mjc-collab-metric {
+          flex-direction: row;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: var(--mj-space-2);
+        }
       }
     `,
   ],

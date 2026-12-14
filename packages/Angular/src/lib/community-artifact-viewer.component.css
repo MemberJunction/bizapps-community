@@ -197,6 +197,7 @@
 }
 
 .mjc-art-id-pill {
+  max-width: 100%;
   padding: 2px 8px;
   border-radius: var(--mj-radius-sm);
   border: 1px solid var(--mj-border-subtle, var(--mj-border-default));
@@ -204,6 +205,8 @@
   color: var(--mj-text-secondary);
   font-family: var(--mj-font-mono, monospace);
   font-size: var(--mj-text-xs);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .mjc-art-offline-preview__summary {
@@ -285,6 +288,7 @@
 
 .mjc-art-fallback__meta-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--mj-space-2);
   font-size: var(--mj-text-xs);
@@ -297,7 +301,10 @@
 
 .mjc-art-fallback__meta-row dd {
   margin: 0;
+  min-width: 0;
   color: var(--mj-text-secondary);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 @media (max-width: 768px) {
@@ -307,5 +314,21 @@
 
   .mjc-art-shell__header {
     padding: var(--mj-space-3);
+  }
+
+  .mjc-art-fallback {
+    margin: var(--mj-space-3);
+    padding: var(--mj-space-3);
+  }
+
+  .mjc-art-fallback__meta-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .mjc-art-panel-host,
+  .mjc-art-panel-host mj-artifact-viewer-panel {
+    min-height: 300px;
   }
 }
