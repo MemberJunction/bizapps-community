@@ -2020,12 +2020,6 @@
   }
 }
 
-@media (max-width: 768px) {
-  .mjc-hub-header {
-    position: static;
-  }
-}
-
 @media (max-width: 640px) {
   .mjc-hub-header__inner {
     padding: var(--mj-space-3);
