@@ -10,8 +10,10 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
+import { UUIDsEqual } from '@memberjunction/global';
 import { FormsModule } from '@angular/forms';
 import {
+  AssertValidUUID,
   COMMUNITY_ATTACHMENT_MAX_CAPTION_LENGTH,
   ClassifyAttachmentKind,
   IsAllowedAttachmentMimeType,
@@ -32,6 +34,7 @@ import {
   UpdateDraftArtifactPinnedVersion,
   UpdateDraftAttachmentCaption,
   ValidateDraftAttachmentBatch,
+  type CommunityArtifactCatalogState,
   type AccessibleArtifactCatalogItem,
   type DraftCommunityAttachment,
 } from './community-attachment-picker.ts';
@@ -61,7 +64,11 @@ export class CommunityAttachmentPickerComponent {
 
   @ViewChild('fileInput') private fileInput?: ElementRef<HTMLInputElement>;
 
+  @Input() public spaceId?: string | null;
+  @Output() public readonly artifactLink = new EventEmitter<string>();
   @Input() public drafts: ReadonlyArray<DraftCommunityAttachment> = [];
+  @Input() public catalogState: CommunityArtifactCatalogState = 'idle';
+  @Output() public readonly catalogRequested = new EventEmitter<void>();
   @Input() public accessibleArtifacts: ReadonlyArray<AccessibleArtifactCatalogItem> = [];
   @Input() public entryType: CommunityAttachmentEntryType = 'post';
   @Input() public compact = false;
@@ -92,6 +99,7 @@ export class CommunityAttachmentPickerComponent {
   public toggleArtifactPopover(): void {
     if (this.disabled) return;
     this.isArtifactPopoverOpen = !this.isArtifactPopoverOpen;
+    if (this.isArtifactPopoverOpen) this.catalogRequested.emit();
     this.cdr.markForCheck();
   }
 
@@ -213,6 +221,19 @@ export class CommunityAttachmentPickerComponent {
 
     this.setLocalError(errors.length > 0 ? errors.join(' ') : null);
     this.cdr.markForCheck();
+  }
+
+  public filedElsewhere(artifact: AccessibleArtifactCatalogItem): boolean {
+    return Boolean(artifact.filing && this.spaceId && !UUIDsEqual(artifact.filing.SpaceID, this.spaceId));
+  }
+
+  public insertLink(artifact: AccessibleArtifactCatalogItem): void {
+    if (this.disabled) return;
+    const id = AssertValidUUID(artifact.artifactId, 'artifactId');
+    const href = new URL(`resource/artifact/${id}`, document.baseURI);
+    this.artifactLink.emit(`\n\n[Open MJ Doc](${href.href})`);
+    this.artifactSearchQuery = '';
+    this.closeArtifactPopover();
   }
 
   public attachArtifact(artifact: AccessibleArtifactCatalogItem): void {

@@ -2092,6 +2092,7 @@ export interface ReplyForumPostEntityLike {
 }
 
 export interface PersistDetailReplyParams {
+  forumTypeCode?: string | null;
   item: CommunityCommonsItem;
   replyBody: string;
   authorName: string;
@@ -2118,7 +2119,7 @@ export interface PersistDetailReplyResult {
 }
 
 /**
- * Persists a child `ForumPost` reply (`PostType = 'reply'`, `RootPostID`, `ParentPostID`,
+ * Persists a child `ForumPost` reply (`comment` in Q&A forums, `reply` elsewhere, `RootPostID`, `ParentPostID`,
  * `ReplyDepth`, `Status = 'Published'`) in live mode and reloads replies from the database.
  * Validates and persists any staged attachments (`SpaceItem` + `ForumPostAttachment`), rolling
  * back the reply if attachment persistence fails so attachments are never silently dropped.
@@ -2208,12 +2209,14 @@ export async function PersistDetailReply(params: PersistDetailReplyParams): Prom
     };
   }
 
-  const replyPostTypeId = params.postTypeIdByCode.get('reply') ?? null;
+  // Only the dedicated answer composer creates an answer subtype.
+  const replyCode = params.forumTypeCode?.trim().toLowerCase() === 'qa-knowledge-base' ? 'comment' : 'reply';
+  const replyPostTypeId = params.postTypeIdByCode.get(replyCode) ?? null;
   if (!replyPostTypeId) {
     return {
       success: false,
       offlineFallback: false,
-      errorMessage: 'PostType "reply" is not configured — cannot save reply.',
+      errorMessage: `PostType "${replyCode}" is not configured — cannot save reply.`,
       statusMessage: null,
       replies: params.item.replies,
       replyCount: params.item.replyCount,

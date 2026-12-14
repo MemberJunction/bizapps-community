@@ -64,6 +64,7 @@
     "@mj-biz-apps/collaboration-ng-widgets": "^0.1.0",
     "@types/node": "24.10.11",
     "jsdom": "^26.1.0",
+    "rxjs": "7.8.2",
     "typescript": "5.9.3",
     "vitest": "^3.2.7"
   },

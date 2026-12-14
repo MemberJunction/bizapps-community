@@ -90,7 +90,14 @@
         </button>
       </div>
 
-      @if (filteredArtifacts.length === 0) {
+      @if (catalogState === 'loading') {
+        <p class="mjc-picker-popover__empty" role="status">Loading documents…</p>
+      } @else if (catalogState === 'error') {
+        <div class="mjc-picker-popover__empty" role="alert">
+          Couldn’t load documents.
+          <button type="button" class="mjc-picker-btn" (click)="catalogRequested.emit()">Try again</button>
+        </div>
+      } @else if (filteredArtifacts.length === 0) {
         <p class="mjc-picker-popover__empty">
           No accessible MJ Artifacts match your search.
         </p>
@@ -110,15 +117,27 @@
                       <span class="mjc-picker-badge mjc-picker-badge--brand">v{{ art.latestVersionNumber }}</span>
                     }
                   </span>
+                  @if (filedElsewhere(art)) {
+                    <span class="mjc-picker-filing">Filed in another space. Only people with access can open the link.</span>
+                  } @else if (art.filing) {
+                    <span class="mjc-picker-filing">Already in this space. Its current folder and audience will stay the same.</span>
+                  }
                 </div>
               </div>
-              <button
-                type="button"
-                class="mjc-picker-btn mjc-picker-btn--sm mjc-picker-btn--primary"
-                (click)="attachArtifact(art)"
-              >
-                Attach
-              </button>
+              <div class="mjc-picker-actions">
+                <button type="button" class="mjc-picker-btn mjc-picker-btn--sm" (click)="insertLink(art)">
+                  Insert link
+                </button>
+                @if (!filedElsewhere(art)) {
+                  <button
+                    type="button"
+                    class="mjc-picker-btn mjc-picker-btn--sm mjc-picker-btn--primary"
+                    (click)="attachArtifact(art)"
+                  >
+                    Attach
+                  </button>
+                }
+              </div>
             </li>
           }
         </ul>

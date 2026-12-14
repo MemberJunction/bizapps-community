@@ -39,6 +39,7 @@ import { RenderSafeMarkdownHtml } from './community-markdown.ts';
 import { CommunityAttachmentGalleryComponent } from './community-attachment-gallery.component.ts';
 import { CommunityAttachmentPickerComponent } from './community-attachment-picker.component.ts';
 import type {
+  CommunityArtifactCatalogState,
   AccessibleArtifactCatalogItem,
   DraftCommunityAttachment,
 } from './community-attachment-picker.ts';
@@ -111,6 +112,8 @@ export class KnowledgeStreamComponent {
   @Input() public digestCadence: CommunityHubDigestCadence = 'weekly';
   @Input() public topDigestMatchTitle: string | null = null;
   @Input() public topDigestMatchScorePct = 0;
+  @Input() public catalogState: CommunityArtifactCatalogState = 'idle';
+  @Output() public readonly catalogRequested = new EventEmitter<void>();
   @Input() public accessibleArtifacts: ReadonlyArray<AccessibleArtifactCatalogItem> = [];
 
   @Output() public readonly spaceFilterChange = new EventEmitter<CommunitySpaceFilterId>();

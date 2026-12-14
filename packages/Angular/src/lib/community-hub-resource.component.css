@@ -2089,3 +2089,75 @@
     justify-content: space-between;
   }
 }
+
+/* Reserve the feed columns without rendering empty counts or interactive cards. */
+.mjc-stream-loading {
+  --placeholder: color-mix(in srgb, var(--mj-text-secondary) 16%, var(--mj-bg-surface));
+  display: grid;
+  gap: var(--mj-space-5);
+}
+
+.mjc-stream-loading__status {
+  display: flex;
+  align-items: center;
+  gap: var(--mj-space-3);
+  color: var(--mj-text-secondary);
+  font-weight: 600;
+}
+
+.mjc-stream-loading__status i { color: var(--mj-brand-primary); }
+
+.mjc-stream-loading__grid {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 300px;
+  gap: var(--mj-space-5);
+  align-items: start;
+}
+
+.mjc-stream-loading__card,
+.mjc-stream-loading__composer,
+.mjc-stream-loading__aside {
+  background: var(--mj-bg-surface);
+  border: 1px solid var(--mj-border-default);
+  border-radius: var(--mj-radius-lg);
+  padding: var(--mj-space-4);
+}
+
+.mjc-stream-loading__card {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: var(--mj-space-4);
+  margin-top: var(--mj-space-4);
+}
+
+.mjc-stream-loading span {
+  display: block;
+  height: 0.75rem;
+  margin-block: var(--mj-space-3);
+  background: var(--placeholder);
+  border-radius: var(--mj-radius-md);
+}
+
+.mjc-stream-loading .mjc-stream-loading__vote { height: 3.5rem; }
+.mjc-stream-loading .mjc-stream-loading__meta { width: 38%; }
+.mjc-stream-loading .mjc-stream-loading__title { width: 85%; height: 1.35rem; margin-bottom: var(--mj-space-5); }
+.mjc-stream-loading .mjc-stream-loading__author { width: 46%; margin-top: var(--mj-space-6); }
+.mjc-stream-loading__composer span { height: 1.75rem; margin: 0; border-radius: var(--mj-radius-full); }
+.mjc-stream-loading__filters span { height: 1.5rem; width: 82%; }
+.mjc-stream-loading__filters span:first-child { width: 55%; }
+.mjc-stream-loading__aside span:last-child { width: 65%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mjc-stream-loading__grid { animation: mjc-breathe 1.6s ease-in-out infinite alternate; }
+  @keyframes mjc-breathe { from { opacity: 0.62; } to { opacity: 1; } }
+}
+
+@media (max-width: 1180px) {
+  .mjc-stream-loading__grid { grid-template-columns: 240px minmax(0, 1fr); }
+  .mjc-stream-loading__aside { display: none; }
+}
+
+@media (max-width: 820px) {
+  .mjc-stream-loading__grid { grid-template-columns: minmax(0, 1fr); }
+  .mjc-stream-loading__filters { display: none; }
+}

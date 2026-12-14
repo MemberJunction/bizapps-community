@@ -130,6 +130,7 @@
             <button
               type="button"
               id="mjc-header-ask-share-btn"
+              [disabled]="isHubLoading"
               class="mjc-community-hub__btn mjc-community-hub__btn--primary"
               (click)="openAskShareModal()"
             >
@@ -508,9 +509,13 @@
                       [(ngModel)]="detailReplyText"
                     ></textarea>
                     <mjc-attachment-picker
+                      [spaceId]="activeDetail.spaceId"
+                      (artifactLink)="detailReplyText = detailReplyText + $event"
                       entryType="reply"
                       pickerLabel="Thread reply attachments"
                       [accessibleArtifacts]="accessibleArtifacts"
+                      [catalogState]="catalogState"
+                      (catalogRequested)="requestArtifactCatalog()"
                       [drafts]="detailReplyAttachments"
                       (draftsChange)="detailReplyAttachments = $event"
                       (validationError)="detailReplyAttachmentError = $event"
@@ -586,10 +591,43 @@
           @case ('knowledge-stream') {
             <section
               [id]="'mjc-hub-panel-knowledge-stream'"
+              [attr.aria-busy]="isHubLoading"
               class="mjc-community-hub__panel"
               role="tabpanel"
               [attr.aria-labelledby]="'mjc-hub-tab-knowledge-stream'"
             >
+              @if (isHubLoading) {
+                <div class="mjc-stream-loading">
+                  <div class="mjc-stream-loading__status" role="status">
+                    <i class="fa-solid fa-comments" aria-hidden="true"></i>
+                    Loading discussions…
+                  </div>
+                  <div class="mjc-stream-loading__grid" aria-hidden="true">
+                    <div class="mjc-stream-loading__filters">
+                      <span></span><span></span><span></span>
+                    </div>
+                    <div class="mjc-stream-loading__posts">
+                      <div class="mjc-stream-loading__composer"><span></span></div>
+                      @for (card of [1, 2, 3]; track card) {
+                        <div class="mjc-stream-loading__card">
+                          <span class="mjc-stream-loading__vote"></span>
+                          <div>
+                            <span class="mjc-stream-loading__meta"></span>
+                            <span class="mjc-stream-loading__title"></span>
+                            <span></span><span></span>
+                            <span class="mjc-stream-loading__author"></span>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                    <div class="mjc-stream-loading__aside"><span></span><span></span><span></span></div>
+                  </div>
+                </div>
+              } @else if (hubLoadError && !commonsItems.length) {
+                <div class="mjc-stream-error">
+                  <button type="button" class="mjc-community-hub__btn" (click)="retryHubLoad()">Retry discussions</button>
+                </div>
+              } @else {
               <!-- COLLAPSIBLE WEEKLY HIGHLIGHTS STRIP + 3 FEATURED HIGHLIGHT CARDS -->
               <section class="mjc-porch" aria-label="Weekly Highlights">
                 <div class="mjc-porch__hero" [class.mjc-porch__hero--compact]="porchCollapsed">
@@ -745,6 +783,8 @@
                 [topDigestMatchTitle]="topDigestMatchTitle"
                 [topDigestMatchScorePct]="topDigestMatchScorePct"
                 [accessibleArtifacts]="accessibleArtifacts"
+                [catalogState]="catalogState"
+                (catalogRequested)="requestArtifactCatalog()"
                 (spaceFilterChange)="setSpaceFilter($event)"
                 (topicFilterChange)="setTopicFilter($event)"
                 (streamTypeFilterChange)="setStreamTypeFilter($event)"
@@ -761,6 +801,7 @@
                 (digestPreviewRequested)="openDigestDrawer()"
                 (artifactViewerRequested)="openArtifactViewerForCommonsItem($event)"
               ></mjc-knowledge-stream>
+              }
             </section>
           }
 
@@ -1262,9 +1303,13 @@
               <div class="mjc-community-hub__field">
                 <label class="mjc-community-hub__label">Attachments &amp; MJ Artifacts</label>
                 <mjc-attachment-picker
+                  [spaceId]="askShareSpaceId"
+                  (artifactLink)="askShareBody = askShareBody + $event"
                   [entryType]="askShareAttachmentEntryType"
                   pickerLabel="Post attachments and MJ Artifacts"
                   [accessibleArtifacts]="accessibleArtifacts"
+                  [catalogState]="catalogState"
+                  (catalogRequested)="requestArtifactCatalog()"
                   [drafts]="askShareAttachments"
                   (draftsChange)="askShareAttachments = $event"
                   (validationError)="askShareAttachmentError = $event"
