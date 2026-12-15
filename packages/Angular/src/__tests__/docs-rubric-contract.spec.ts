@@ -115,15 +115,19 @@ describe('AC-7 — Docs vs. Notes Rubric, Living Documentation, Spec, Changeset 
   });
 
   it('verifies .github/workflows/*.yml runs build, unit tests, and static/caret-pin/dependency-model gates on PRs targeting next', () => {
-    const ciYml = readFileSync(join(WORKFLOWS_DIR, 'ci.yml'), 'utf8');
+    const buildYml = readFileSync(join(WORKFLOWS_DIR, 'build.yml'), 'utf8');
     const caretPinsYml = readFileSync(join(WORKFLOWS_DIR, 'caret-pins.yml'), 'utf8');
     const repoChecksYml = readFileSync(join(WORKFLOWS_DIR, 'repo-checks.yml'), 'utf8');
+    // build.yml is the shared, byte-identical build; the repo's own gates ride on its `pnpm run test`.
+    const rootPkg = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as {
+      scripts?: Record<string, string>;
+    };
 
-    assert.match(ciYml, /pull_request:/);
-    assert.match(ciYml, /branches:\s*\[[^\]]*next[^\]]*\]/);
-    assert.match(ciYml, /node scripts\/check-downstream-names\.mjs/);
-    assert.match(ciYml, /pnpm run build/);
-    assert.match(ciYml, /pnpm run test/);
+    assert.match(buildYml, /pull_request:/);
+    assert.match(buildYml, /branches:\s*\[[^\]]*next[^\]]*\]/);
+    assert.match(buildYml, /pnpm run build:packages/);
+    assert.match(buildYml, /pnpm run test/);
+    assert.match(rootPkg.scripts?.test ?? '', /node scripts\/check-downstream-names\.mjs/);
 
     assert.match(caretPinsYml, /pull_request:/);
     assert.match(caretPinsYml, /branches:\s*\[[^\]]*next[^\]]*\]/);
@@ -133,5 +137,6 @@ describe('AC-7 — Docs vs. Notes Rubric, Living Documentation, Spec, Changeset 
     assert.match(repoChecksYml, /branches:\s*\[[^\]]*next[^\]]*\]/);
     assert.match(repoChecksYml, /validate-metadata-directory-order\.sh/);
     assert.match(repoChecksYml, /check-dependency-model\.mjs/);
+    assert.match(repoChecksYml, /pnpm run test:browser/);
   });
 });
