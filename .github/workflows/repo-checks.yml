@@ -5,6 +5,10 @@ name: Repo checks
 # must stay identical across the open apps. Before the release-pipeline port these steps ran
 # inside this repo's old build.yml and changes.yml.
 on:
+  # push as well as pull_request: the browser and static gates below ran on every push to these
+  # branches when they lived in ci.yml, and a merge must not lose that post-merge run.
+  push:
+    branches: [next, main, 'lts/**']
   pull_request:
     branches: [next, main, 'lts/**']
     types: [opened, synchronize, reopened, ready_for_review]
@@ -12,10 +16,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   repo-guards:
     name: 'repo: guards'
-    if: github.event.pull_request.draft == false
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -46,3 +54,128 @@ jobs:
             exit 1
           fi
           echo "outOfOrder is not enabled"
+
+  # Moved here from ci.yml when build.yml (the shared, byte-identical build) took over the install,
+  # the build and the unit tests. What stays repo-specific: the inline static gate (it also bans
+  # localStorage/sessionStorage, which scripts/check-type-safety.mjs does not) and the headless
+  # Chromium tiers (integration harness, Playwright e2e, the OpenApp readiness report).
+  browser-and-static-gates:
+    name: 'repo: browser tests & static gates'
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    # Pinned (not `ubuntu-latest`, which has rolled to 26.04): Playwright 1.58.1 hard-refuses to
+    # install Chromium on an OS version it doesn't recognize, with no override, and 24.04 is a
+    # long-established, fully-supported target.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      # Must precede setup-node: `cache: 'pnpm'` needs pnpm already on PATH. No `version:`: it
+      # comes from packageManager in package.json.
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: 'pnpm'
+          cache-dependency-path: 'pnpm-lock.yaml'
+
+      - name: Install dependencies
+        uses: ./.github/actions/ci-install
+
+      - name: Enforce static type, entity-access & storage gates
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const ts = require('typescript');
+
+          function walkTs(dir, out = []) {
+            if (!fs.existsSync(dir)) return out;
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                const normFull = full.replace(/\\/g, '/');
+                if (
+                  entry.name === 'node_modules' ||
+                  entry.name === 'dist' ||
+                  normFull.endsWith('/src/generated') ||
+                  normFull.includes('/src/generated/')
+                ) {
+                  continue;
+                }
+                walkTs(full, out);
+              } else if (
+                entry.isFile() &&
+                entry.name.endsWith('.ts') &&
+                !entry.name.endsWith('.d.ts')
+              ) {
+                out.push(full);
+              }
+            }
+            return out;
+          }
+
+          const violations = [];
+          const files = walkTs('packages');
+          for (const file of files) {
+            const norm = file.replace(/\\/g, '/');
+            const isTest =
+              norm.includes('/__tests__/') || /\.(?:test|spec)\.ts$/.test(norm);
+            const src = fs.readFileSync(file, 'utf8');
+            const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true);
+            const visit = (node) => {
+              if (node.kind === ts.SyntaxKind.AnyKeyword) {
+                const pos = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+                violations.push(`${norm}:${pos.line + 1}: forbidden \`any\` type`);
+              }
+              if (
+                ts.isCallExpression(node) &&
+                ts.isPropertyAccessExpression(node.expression)
+              ) {
+                const name = node.expression.name.text;
+                const receiver = node.expression.expression.getText(sf);
+                if (
+                  (name === 'Get' || name === 'Set') &&
+                  node.arguments.length >= 1 &&
+                  ts.isStringLiteral(node.arguments[0]) &&
+                  !receiver.includes('Directory')
+                ) {
+                  const pos = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+                  violations.push(
+                    `${norm}:${pos.line + 1}: forbidden BaseEntity .${name}() call`,
+                  );
+                }
+              }
+              if (
+                !isTest &&
+                ts.isIdentifier(node) &&
+                (node.text === 'localStorage' || node.text === 'sessionStorage')
+              ) {
+                const pos = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+                violations.push(
+                  `${norm}:${pos.line + 1}: forbidden ${node.text} usage (use UserInfoEngine.Instance)`,
+                );
+              }
+              ts.forEachChild(node, visit);
+            };
+            visit(sf);
+          }
+
+          if (violations.length > 0) {
+            console.error(violations.join('\n'));
+            process.exit(1);
+          }
+          console.log(`Static gates passed cleanly across ${files.length} TS files.`);
+          NODE
+
+      - name: Build all packages
+        run: pnpm run build:packages
+
+      - name: Install Playwright Chromium (+ OS deps)
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Integration harness, Playwright e2e and the OpenApp readiness report
+        run: pnpm run test:browser
