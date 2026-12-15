@@ -21,8 +21,11 @@ UPDATE ${mjSchema}."Entity"
 
 -- The PG baseline never ran spUpdateSchemaInfoFromDatabase (the SQL Server baseline does), so no
 -- SchemaInfo row exists for this app on PostgreSQL and the Metadata_Sync update of it found nothing.
+-- The row takes the folded name, like the entities above: mj migrate's post-migrate refresh adds a
+-- default row (1..999999999, no prefix) under the folded name when none exists, and MJ matches the
+-- entities' SchemaName to it, so a row under the mixed-case name would be ignored.
 INSERT INTO ${mjSchema}."SchemaInfo" ("SchemaName", "EntityIDMin", "EntityIDMax", "EntityNamePrefix")
-SELECT '__mj_BizAppsCommunity', 10300001, 10399999, 'MJ_BizApps_Community: '
+SELECT '__mj_bizappscommunity', 10300001, 10399999, 'MJ_BizApps_Community: '
  WHERE NOT EXISTS (SELECT 1 FROM ${mjSchema}."SchemaInfo" WHERE LOWER("SchemaName") = '__mj_bizappscommunity');
 
 -- ===================== CodeGen (native PG, baked) =====================
