@@ -43,3 +43,21 @@ test('workspace globs are packages/* only, and every member has a package.json',
     assert.ok(existsSync(join(ROOT, 'packages', dir.name, 'package.json')), `packages/${dir.name} has no package.json`);
   }
 });
+
+// An override range such as '>=6.3.0-edge.4 <6.4.0' lets pnpm pick 6.3.0 GA for some @memberjunction
+// packages and keep an edge build for others once GA exists. One exact version keeps a single MJ copy.
+// check-mj-line.mjs accepts an exact in-line version and its --fix leaves it alone.
+test("the '@memberjunction/*' override is the open line's exact mjVersion", () => {
+  const lines = JSON.parse(readFileSync(join(ROOT, 'release-lines.json'), 'utf8')).lines;
+  const open = Object.values(lines).find((l) => l.branch === 'next');
+  assert.ok(open, 'release-lines.json has no line on next');
+  const m = /^\s+'@memberjunction\/\*':\s*'([^']+)'/m.exec(workspaceYaml);
+  assert.ok(m, "pnpm-workspace.yaml has no '@memberjunction/*' override");
+  assert.equal(m[1], open.mjVersion);
+});
+
+test('no minimumReleaseAgeExclude entry names an MJ version the workspace does not pin', () => {
+  const pinned = /^\s+'@memberjunction\/\*':\s*'([^']+)'/m.exec(workspaceYaml)?.[1];
+  const stale = [...workspaceYaml.matchAll(/^\s+-\s*'(@memberjunction\/[^@']+)@([^']+)'/gm)].filter(([, , v]) => v !== pinned);
+  assert.deepEqual(stale.map(([, n, v]) => `${n}@${v}`), []);
+});
