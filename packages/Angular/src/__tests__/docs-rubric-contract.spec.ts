@@ -15,6 +15,7 @@ const ANGULAR_README = join(ANGULAR_ROOT, 'README.md');
 const INTEGRATION_README = join(REPO_ROOT, 'packages', 'IntegrationTests', 'README.md');
 const VIEWER_SPEC = join(REPO_ROOT, '.mj', 'specs', 'ng-artifacts-forum-viewer', 'spec.md');
 const CHANGESET_DIR = join(REPO_ROOT, '.changeset');
+const ANGULAR_CHANGELOG = join(ANGULAR_ROOT, 'CHANGELOG.md');
 const WORKFLOWS_DIR = join(REPO_ROOT, '.github', 'workflows');
 
 function assertDocsRubricContent(docName: string, content: string): void {
@@ -98,20 +99,38 @@ describe('AC-7 — Docs vs. Notes Rubric, Living Documentation, Spec, Changeset 
     assert.match(integrationReadme, /ForumInteractivePost/);
   });
 
-  it('includes a clean non-breaking .changeset/*.md entry for @mj-biz-apps/community-ng and @memberjunction/ng-artifacts', () => {
-    assert.equal(existsSync(CHANGESET_DIR), true, '.changeset directory must exist');
-    const entries = readdirSync(CHANGESET_DIR).filter((name) => name.endsWith('.md') && name.toLowerCase() !== 'readme.md');
-    const matchingEntry = entries.find((name) => {
-      const text = readFileSync(join(CHANGESET_DIR, name), 'utf8');
-      return text.includes('@memberjunction/ng-artifacts') && text.includes('"@mj-biz-apps/community-ng"');
-    });
+  // The entry is a pending .changeset/*.md until `changeset version` (the version PR) consumes it into
+  // packages/Angular/CHANGELOG.md. Both states must pass: the version PR's `build` runs this test after the
+  // file is gone, and re-adding a changeset there would fail `rr: changesets`.
+  it('records a non-breaking @mj-biz-apps/community-ng entry for @memberjunction/ng-artifacts, pending in .changeset/ or released in packages/Angular/CHANGELOG.md', () => {
+    const describesViewer = (text: string): boolean =>
+      text.includes('@memberjunction/ng-artifacts') && text.includes('ForumArtifactPost') && text.includes('ForumInteractivePost');
 
-    assert.ok(matchingEntry, 'Expected a .changeset/*.md entry for "@mj-biz-apps/community-ng" describing @memberjunction/ng-artifacts');
-    const changeset = readFileSync(join(CHANGESET_DIR, matchingEntry!), 'utf8');
-    assert.match(changeset, /"@mj-biz-apps\/community-ng":\s*(?:minor|patch)/);
-    assert.doesNotMatch(changeset, /"@mj-biz-apps\/community-ng":\s*major/);
-    assert.match(changeset, /ForumArtifactPost/);
-    assert.match(changeset, /ForumInteractivePost/);
+    const pending = existsSync(CHANGESET_DIR)
+      ? readdirSync(CHANGESET_DIR)
+          .filter((name) => name.endsWith('.md') && name.toLowerCase() !== 'readme.md')
+          .map((name) => readFileSync(join(CHANGESET_DIR, name), 'utf8'))
+          .find((text) => text.includes('"@mj-biz-apps/community-ng"') && describesViewer(text))
+      : undefined;
+    if (pending !== undefined) {
+      assert.match(pending, /"@mj-biz-apps\/community-ng":\s*(?:minor|patch)/);
+      assert.doesNotMatch(pending, /"@mj-biz-apps\/community-ng":\s*major/);
+      return;
+    }
+
+    assert.equal(
+      existsSync(ANGULAR_CHANGELOG),
+      true,
+      'Expected a .changeset/*.md entry for "@mj-biz-apps/community-ng" describing @memberjunction/ng-artifacts, or its released entry in packages/Angular/CHANGELOG.md',
+    );
+    let heading = '';
+    let releasedUnder: string | undefined;
+    for (const line of readFileSync(ANGULAR_CHANGELOG, 'utf8').split('\n')) {
+      if (line.startsWith('### ')) heading = line.slice(4).trim();
+      else if (line.startsWith('- ') && describesViewer(line)) releasedUnder = heading;
+    }
+    assert.ok(releasedUnder !== undefined, 'packages/Angular/CHANGELOG.md has no entry describing @memberjunction/ng-artifacts');
+    assert.match(releasedUnder, /^(?:Minor|Patch) Changes$/, `the entry must be non-breaking, found under "${releasedUnder}"`);
   });
 
   it('verifies .github/workflows/*.yml runs build, unit tests, and static/caret-pin/dependency-model gates on PRs targeting next', () => {

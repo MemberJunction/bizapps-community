@@ -19,8 +19,10 @@ bizapps-community has one line, `6.3`, which releases directly from `next` throu
 is no `lts/*` branch yet, so the backport and `releasesThrough: branch` paths below are unused
 until a line is cut.
 
-- `next` is built on MJ Edge and **never versions or publishes**. PRs land there first, with a
-  changeset (`pnpm run change`). A migration or `metadata/` change needs at least a **`minor`**
+- `next` is built on MJ Edge and **never versions or publishes**, except through a line whose
+  `branch` is `"next"` (here `6.3`): then a push to `next` makes `version.yml` open the Version
+  Packages PR (`changeset-release/main` → `main`), and merging it publishes from `main`. `next`
+  itself still publishes nothing. PRs land there first, with a changeset (`pnpm run change`). A migration or `metadata/` change needs at least a **`minor`**
   changeset (`migration changeset` check).
 - A `backport lts/X.Y` label on the PR into `next` makes `backport.yml` open the cherry-pick PR
   into that line once it merges. The changeset travels with it.
@@ -87,10 +89,23 @@ still only ask whether every package exists; they are the backstop, not the proo
 
 - The `blue-cypress-ci-bot` App is installed on this repo, and the org `APP_CLIENT_ID` variable
   and `APP_PRIVATE_KEY` secret reach it.
-- Rulesets: `protect-next` (PR required, one approval, the four door checks, strict; App bypass for pull requests only), `protect-main` (the seven `rr:` checks
-  plus `build`, one approval) and `protect-lts` on `lts/*` (PR required, one approval, code-owner review, the
-  `lines:` checks, the door checks and `build`; App bypass for pull requests only, for the
-  back-merge and an older line's release PR).
+- Rulesets, as `ci/protect.mjs` (bizapps-contact-center) builds them: `main` takes two, because a
+  bypass applies to every rule in its ruleset and the release must skip the review but never the
+  checks.
+  - `protect-next`: PR required, one approval, the four door checks, strict.
+  - `protect-main`: the review rule only (one approval). The App bypasses it for pull requests
+    only, so `release.yml` can merge the Version Packages PR.
+  - `protect-main-checks`: the seven `rr:` checks plus `build`, deletion and non-fast-forward. The
+    App has no bypass here; the repository admin role keeps its pull-request bypass for a stuck
+    check.
+  - `protect-lts` on `lts/*`: PR required, one approval, code-owner review, the `lines:` checks,
+    the door checks and `build`; App bypass for pull requests only, for the back-merge and an
+    older line's release PR.
+
+  `lines: mj pin` is skipped on PRs into `next` (`release-lines-gates.yml`: `base_ref != 'next'`),
+  so with no `lts/*` branch the Version Packages PR into `main` is the only place it runs.
+  `ci/protect.mjs` does not make it required on `main`; add it to `protect-main-checks` if it
+  must block the release.
 
 ## Notes
 
