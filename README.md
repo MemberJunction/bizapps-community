@@ -186,8 +186,14 @@ pnpm run test:integration:live
 # Refresh all 7 HiDPI (1440x900 @2x) marketing screenshots
 pnpm run screenshots:refresh
 
-# Run the complete unit, static guard, artifact integration (test-harnesses/integration.mjs) & WCAG 2.1 AA Playwright suite
-pnpm test
+# Run everything: build, then the unit & static guard tier, then the browser tier
+pnpm run test:all
+
+# Or one tier at a time. `pnpm test` (unit & static guards) needs built packages first, as in CI
+# (build.yml runs `pnpm run build:packages`, then `pnpm run test`)
+pnpm run build:packages && pnpm test
+# Browser tier: artifact integration (test-harnesses/integration.mjs), Playwright e2e & WCAG 2.1 AA, readiness report
+pnpm run test:browser
 ```
 
 ### Quality & Verification Matrix
