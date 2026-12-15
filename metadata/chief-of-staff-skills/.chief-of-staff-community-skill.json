@@ -9,13 +9,13 @@
       "Category": "Collaboration",
       "IconClass": "fa-solid fa-comments",
       "Color": "#0D9488",
-      "CreatedByUserID": "@lookup:MJ: Users.Name=System"
+      "CreatedByUserID": "ECAFCCEC-6A37-EF11-86D4-000D3A4E707E"
     },
     "relatedEntities": {
       "MJ: AI Agent Skills": [
         {
           "fields": {
-            "AgentID": "@lookup:MJ: AI Agents.Name=Chief of Staff",
+            "AgentID": "C05A8E01-4C11-4E8A-9B01-1A2B3C4D5E00",
             "SkillID": "@parent:ID",
             "Status": "Active"
           },
@@ -28,7 +28,7 @@
         {
           "fields": {
             "SkillID": "@parent:ID",
-            "ActionID": "@lookup:MJ: Actions.Name=Ask-First Deflection",
+            "ActionID": "EE9A6630-CEF5-4996-8AB8-1CA68B2FF475",
             "Role": "Tool",
             "ExposeToModel": true
           },
@@ -39,7 +39,7 @@
         {
           "fields": {
             "SkillID": "@parent:ID",
-            "ActionID": "@lookup:MJ: Actions.Name=Living Thread Synthesis",
+            "ActionID": "B40307E3-3337-47F0-96CC-25A27A56BBDC",
             "Role": "Tool",
             "ExposeToModel": true
           },
@@ -50,7 +50,7 @@
         {
           "fields": {
             "SkillID": "@parent:ID",
-            "ActionID": "@lookup:MJ: Actions.Name=Epistemic Answer Grading",
+            "ActionID": "FE5FFFC8-2CB4-4DC4-862F-E38DF19FE88D",
             "Role": "Tool",
             "ExposeToModel": true
           },
@@ -61,7 +61,7 @@
         {
           "fields": {
             "SkillID": "@parent:ID",
-            "ActionID": "@lookup:MJ: Actions.Name=Export Community Digest PDF",
+            "ActionID": "6E7F8091-A2B3-44C5-D5D6-E7F8A9B0C1D2",
             "Role": "Tool",
             "ExposeToModel": true
           },
@@ -72,7 +72,7 @@
         {
           "fields": {
             "SkillID": "@parent:ID",
-            "ActionID": "@lookup:MJ: Actions.Name=Get Records",
+            "ActionID": "B7AB6822-9C20-4B19-A6D5-24D7BA6247DD",
             "Role": "Tool",
             "ExposeToModel": true
           },
@@ -83,7 +83,7 @@
         {
           "fields": {
             "SkillID": "@parent:ID",
-            "ActionID": "@lookup:MJ: Actions.Name=Get Record",
+            "ActionID": "49E30665-1A90-45CA-9129-C33959A51B4F",
             "Role": "Tool",
             "ExposeToModel": true
           },

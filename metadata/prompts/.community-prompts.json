@@ -3,8 +3,8 @@
     "fields": {
       "Name": "Community: Living Thread Synthesis",
       "Description": "Synthesizes a community discussion thread and its replies into a concise executive summary, key takeaways with contributor citations, and open questions.",
-      "TypeID": "@lookup:MJ: AI Prompt Types.Name=Chat",
-      "CategoryID": "@lookup:MJ: AI Prompt Categories.Name=Community?create&Description=AI Prompts for BizApps Community",
+      "TypeID": "A6DA423E-F36B-1410-8DAC-00021F8B792E",
+      "CategoryID": "C67A5167-AB47-400F-90A1-9493F7F364AB",
       "TemplateText": "@file:templates/living-thread-synthesis.template.md",
       "Status": "Active",
       "ResponseFormat": "JSON",
@@ -22,7 +22,7 @@
         {
           "fields": {
             "PromptID": "@parent:ID",
-            "ModelID": "@lookup:MJ: AI Models.Name=Gemini 3.5 Flash-Lite",
+            "ModelID": "CA2A5DA9-E471-44E2-A712-48A2C9145DDB",
             "VendorID": "@lookup:MJ: AI Vendors.Name=Google",
             "Priority": 12,
             "Status": "Active"
@@ -38,7 +38,7 @@
         {
           "fields": {
             "PromptID": "@parent:ID",
-            "ModelID": "@lookup:MJ: AI Models.Name=Gemini 3.5 Flash-Lite",
+            "ModelID": "CA2A5DA9-E471-44E2-A712-48A2C9145DDB",
             "VendorID": "@lookup:MJ: AI Vendors.Name=Vertex AI",
             "Priority": 11,
             "Status": "Active"
@@ -54,7 +54,7 @@
         {
           "fields": {
             "PromptID": "@parent:ID",
-            "ModelID": "@lookup:MJ: AI Models.Name=Gemini 3.5 Flash-Lite",
+            "ModelID": "CA2A5DA9-E471-44E2-A712-48A2C9145DDB",
             "VendorID": "@lookup:MJ: AI Vendors.Name=OpenRouter",
             "Priority": 10,
             "Status": "Active"
