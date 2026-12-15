@@ -3,5 +3,13 @@
   "next": {
     "edgeOnlyMigrations": []
   },
-  "lines": {}
+  "lines": {
+    "6.3": {
+      "branch": "next",
+      "status": "open",
+      "mjVersion": "6.3.0-edge.4",
+      "appMajor": 7,
+      "releasesThrough": "main"
+    }
+  }
 }
