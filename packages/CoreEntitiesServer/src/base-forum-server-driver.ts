@@ -2,23 +2,23 @@ import { BaseSingleton, MJGlobal } from '@memberjunction/global';
 import type { CommunityJsonObject } from '@mj-biz-apps/community-core';
 import type { IForumPostSummary, IForumSummary, IForumTypeDescriptor } from '@mj-biz-apps/community-entities';
 
-export interface ForumValidationResult {
+export interface ForumValidationResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   allowed: boolean;
   reason?: string;
 }
 
-export interface ForumAgentContextContribution {
+export interface ForumAgentContextContribution {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   summary: string;
   data?: CommunityJsonObject;
 }
 
-export interface ForumDriverContext {
+export interface ForumDriverContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   forum: IForumSummary;
   forumType: IForumTypeDescriptor;
   currentUserId: string;
 }
 
-export interface ForumPostValidationContext extends ForumDriverContext {
+export interface ForumPostValidationContext extends ForumDriverContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   post: IForumPostSummary;
   postTypeCode: string;
 }

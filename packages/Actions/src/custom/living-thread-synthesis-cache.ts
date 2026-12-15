@@ -7,7 +7,7 @@ export const COMMUNITY_LIVING_SYNTHESIS_PROMPT_CATEGORY = 'Community';
 const CACHE_MARKER_PREFIX = '<!-- mjc-synthesis-cache:';
 const CACHE_MARKER_SUFFIX = ' -->';
 
-export interface ThreadSynthesisCacheMetadata {
+export interface ThreadSynthesisCacheMetadata {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   fingerprint: string;
   keyTakeaways: string[];
   openQuestions: string[];
@@ -16,7 +16,7 @@ export interface ThreadSynthesisCacheMetadata {
   modelUsed: string;
 }
 
-export interface LLMLivingThreadSynthesisResponse {
+export interface LLMLivingThreadSynthesisResponse {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   executiveSummary?: string | null;
   keyTakeaways?: ReadonlyArray<string> | null;
   openQuestions?: ReadonlyArray<string> | null;

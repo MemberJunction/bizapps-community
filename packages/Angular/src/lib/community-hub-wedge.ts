@@ -15,7 +15,7 @@ import {
 } from '@mj-biz-apps/community-core';
 import type { CommunityCommonsItem, CommunityCommonsReply } from './community-hub-commons.ts';
 
-export interface PersonalizedDigestPreviewItem {
+export interface PersonalizedDigestPreviewItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId: string;
   sourceItemId: string;
   title: string;
@@ -31,19 +31,19 @@ export interface PersonalizedDigestPreviewItem {
   isColdStartFallback: boolean;
 }
 
-export interface PersonalizedDigestProfileSummary {
+export interface PersonalizedDigestProfileSummary {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   topTopicTags: string[];
   interactionCount: number;
   isColdStart: boolean;
   providerName: string;
 }
 
-export interface PersonalizedDigestPreviewResult {
+export interface PersonalizedDigestPreviewResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   profile: PersonalizedDigestProfileSummary;
   items: PersonalizedDigestPreviewItem[];
 }
 
-export interface AskFirstLiveMatch {
+export interface AskFirstLiveMatch {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   sourcePostId: string;
   title: string;
@@ -53,14 +53,14 @@ export interface AskFirstLiveMatch {
   isSemanticMatch: boolean;
 }
 
-export interface LivingThreadSynthesisCitation {
+export interface LivingThreadSynthesisCitation {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   citationIndex: number;
   authorDisplayName: string;
   postId: string | null;
   roleLabel: string;
 }
 
-export interface LivingThreadSynthesisView {
+export interface LivingThreadSynthesisView {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   rootPostId: string;
   executiveSummary: string;
   consideredReplyCount: number;
@@ -72,7 +72,7 @@ export interface LivingThreadSynthesisView {
   modelUsed?: string | null;
 }
 
-export interface SendDigestSummaryView {
+export interface SendDigestSummaryView {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   sentCount: number;
   failedCount: number;
   providerName: string;

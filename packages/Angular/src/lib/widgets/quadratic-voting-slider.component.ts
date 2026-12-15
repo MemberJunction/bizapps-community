@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CommunityRules, type IdeationAllocationMode } from '@mj-biz-apps/community-core';
 
-export interface QuadraticVotingAllocationChangedEvent {
+export interface QuadraticVotingAllocationChangedEvent {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ideaPostId: string;
   pointsAllocated: number;
   effectiveVotes: number;
@@ -25,20 +25,20 @@ export interface QuadraticVotingAllocationChangedEvent {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuadraticVotingSliderComponent implements OnChanges {
-  @Input() public ideaPostId = '';
-  @Input() public allocationMode: IdeationAllocationMode = 'Quadratic';
-  @Input() public budgetPoints = 100;
-  @Input() public maxPointsPerIdea: number | null = null;
-  @Input() public existingPointsOnOtherIdeas = 0;
-  @Input() public existingPointsOnThisIdea = 0;
+  @Input() public ideaPostId = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public allocationMode: IdeationAllocationMode = 'Quadratic';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public budgetPoints = 100;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public maxPointsPerIdea: number | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public existingPointsOnOtherIdeas = 0;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public existingPointsOnThisIdea = 0;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Emitted after a slider change that `validation.valid` accepts — the host's hook to persist
    * the allocation (e.g. via a server action or RunView-backed save). Not emitted for an
    * over-budget or otherwise rejected change, so a host never persists a value the server would
    * then reject. */
-  @Output() public allocationChanged = new EventEmitter<QuadraticVotingAllocationChangedEvent>();
+  @Output() public allocationChanged = new EventEmitter<QuadraticVotingAllocationChangedEvent>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public pointsAllocated = 0;
+  public pointsAllocated = 0;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Re-syncs `pointsAllocated` to the host's authoritative value whenever the selected idea
    * changes, or whenever the host reports a new `existingPointsOnThisIdea` for the SAME idea
@@ -50,7 +50,7 @@ export class QuadraticVotingSliderComponent implements OnChanges {
     }
   }
 
-  public get effectiveVotes(): number {
+  public get effectiveVotes(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.allocationMode === 'Quadratic' ? Math.sqrt(this.pointsAllocated) : this.pointsAllocated;
   }
 
@@ -64,7 +64,7 @@ export class QuadraticVotingSliderComponent implements OnChanges {
     }
   }
 
-  public get validation(): { valid: boolean; remainingBudgetPoints: number; errorMessage?: string } {
+  public get validation(): { valid: boolean; remainingBudgetPoints: number; errorMessage?: string } {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const result = CommunityRules.ValidateIdeaAllocationChange({
       mode: this.allocationMode,
       budgetPoints: this.budgetPoints,

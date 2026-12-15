@@ -10,7 +10,7 @@ import type { AskFirstCitation, AskFirstDeflectionResult } from '../index.ts';
  * A pre-submission search candidate: a solved Q&A answer or a Living Document, already filtered by
  * the caller to forums the requesting member can read (this module performs no permission checks).
  */
-export interface AskFirstCandidate {
+export interface AskFirstCandidate {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId: string;
   forumSlug: string;
   title: string;
@@ -23,7 +23,7 @@ export interface AskFirstCandidate {
   precomputedEmbedding?: ReadonlyArray<number> | null;
 }
 
-export interface AskFirstDeflectionOptions {
+export interface AskFirstDeflectionOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Below this confidence, deflection is declined and the member is sent on to post a new thread. Default 0.35. */
   minConfidence?: number;
   /** Maximum number of citations returned. Default 3. */

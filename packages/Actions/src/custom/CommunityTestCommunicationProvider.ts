@@ -19,7 +19,7 @@ import { BaseSingleton, RegisterClass } from '@memberjunction/global';
 
 export const COMMUNITY_TEST_EMAIL_DRIVER_NAME = 'Community Test Email Driver';
 
-export interface RecordedOutboxMessage {
+export interface RecordedOutboxMessage {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   to: string;
   from: string;

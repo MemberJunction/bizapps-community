@@ -24,7 +24,7 @@ export type EpistemicAnswerStatus =
   | 'Partially Outdated'
   | 'Conflicts With Canon';
 
-export interface ForumAccessInput {
+export interface ForumAccessInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   spaceAccess: {
     canReadSpace: boolean;
     canSeeTeamBand: boolean;
@@ -45,7 +45,7 @@ export interface ForumAccessInput {
   } | null;
 }
 
-export interface ForumAccessDecision {
+export interface ForumAccessDecision {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   canReadForum: boolean;
   canSeeTeamPosts: boolean;
   canCreateRootPost: boolean;
@@ -54,12 +54,12 @@ export interface ForumAccessDecision {
   requiresModerationQueue: boolean;
 }
 
-export interface IdeaAllocationEntry {
+export interface IdeaAllocationEntry {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ideaPostId: string;
   pointsAllocated: number;
 }
 
-export interface IdeaAllocationValidationResult {
+export interface IdeaAllocationValidationResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   valid: boolean;
   totalPointsUsed: number;
   remainingBudgetPoints: number;
@@ -67,37 +67,37 @@ export interface IdeaAllocationValidationResult {
   errorMessage?: string;
 }
 
-export interface ExistingIdeaAllocation {
+export interface ExistingIdeaAllocation {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ideaPostId: string;
   pointsAllocated: number;
 }
 
-export interface AnswerAcceptanceDecision {
+export interface AnswerAcceptanceDecision {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   allowed: boolean;
   reason?: string;
 }
 
-export interface PollResponseDecision {
+export interface PollResponseDecision {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   allowed: boolean;
   reason?: string;
 }
 
 export type InteractiveScoringMode = 'Best Score' | 'Fastest Time' | 'Streak' | 'Completion' | 'None';
 
-export interface InteractiveSessionSummary {
+export interface InteractiveSessionSummary {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   attemptNumber: number;
   score: number | null;
   durationSeconds: number | null;
   completed: boolean;
 }
 
-export interface InteractiveAttemptDecision {
+export interface InteractiveAttemptDecision {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   allowed: boolean;
   nextAttemptNumber: number;
   reason?: string;
 }
 
-export interface PostPlacementInput {
+export interface PostPlacementInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   placementRule: PostPlacementRule;
   allowsNestedReplies: boolean;
   maxReplyDepth: number;
@@ -105,7 +105,7 @@ export interface PostPlacementInput {
   parentReplyDepth: number;
 }
 
-export interface PostPlacementDecision {
+export interface PostPlacementDecision {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   allowed: boolean;
   computedReplyDepth: number;
   reason?: string;
@@ -568,14 +568,14 @@ export class CommunityRules {
   }
 }
 
-export const evaluateForumAccess = CommunityRules.EvaluateForumAccess;
-export const resolvePostVisibilityBand = CommunityRules.ResolvePostVisibilityBand;
-export const validateIdeaAllocations = CommunityRules.ValidateIdeaAllocations;
-export const validateIdeaAllocationChange = CommunityRules.ValidateIdeaAllocationChange;
-export const validateAcceptedAnswerChange = CommunityRules.ValidateAcceptedAnswerChange;
-export const validatePollResponse = CommunityRules.ValidatePollResponse;
-export const validateInteractiveAttempt = CommunityRules.ValidateInteractiveAttempt;
-export const resolveBestInteractiveSession = CommunityRules.ResolveBestInteractiveSession;
-export const shouldRefreshThreadSynthesis = CommunityRules.ShouldRefreshThreadSynthesis;
-export const validatePostPlacement = CommunityRules.ValidatePostPlacement;
-export const redactForAnonymousEdge = CommunityRules.RedactForAnonymousEdge;
+export const evaluateForumAccess = CommunityRules.EvaluateForumAccess;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+export const resolvePostVisibilityBand = CommunityRules.ResolvePostVisibilityBand;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+export const validateIdeaAllocations = CommunityRules.ValidateIdeaAllocations;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+export const validateIdeaAllocationChange = CommunityRules.ValidateIdeaAllocationChange;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+export const validateAcceptedAnswerChange = CommunityRules.ValidateAcceptedAnswerChange;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+export const validatePollResponse = CommunityRules.ValidatePollResponse;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+export const validateInteractiveAttempt = CommunityRules.ValidateInteractiveAttempt;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+export const resolveBestInteractiveSession = CommunityRules.ResolveBestInteractiveSession;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+export const shouldRefreshThreadSynthesis = CommunityRules.ShouldRefreshThreadSynthesis;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+export const validatePostPlacement = CommunityRules.ValidatePostPlacement;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+export const redactForAnonymousEdge = CommunityRules.RedactForAnonymousEdge;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility

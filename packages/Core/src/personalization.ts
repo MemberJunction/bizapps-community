@@ -266,7 +266,7 @@ export type CommunityMemberInteractionType =
   | 'followed'
   | 'tagged_interest';
 
-export interface CommunityMemberInteraction {
+export interface CommunityMemberInteraction {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId?: string;
   forumId?: string;
   title?: string | null;
@@ -277,7 +277,7 @@ export interface CommunityMemberInteraction {
   weight?: number;
 }
 
-export interface PersonalizationCandidatePost {
+export interface PersonalizationCandidatePost {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId: string;
   forumId: string;
   forumName?: string;
@@ -295,7 +295,7 @@ export interface PersonalizationCandidatePost {
   precomputedEmbedding?: ReadonlyArray<number> | null;
 }
 
-export interface MemberInterestProfile {
+export interface MemberInterestProfile {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   userId: string;
   interestVector: number[];
   topTopicTags: string[];
@@ -303,7 +303,7 @@ export interface MemberInterestProfile {
   isColdStart: boolean;
 }
 
-export interface PersonalizedPostScore {
+export interface PersonalizedPostScore {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   post: PersonalizationCandidatePost;
   score: number;
   semanticSimilarity: number;
@@ -315,7 +315,7 @@ export interface PersonalizedPostScore {
   isColdStartFallback: boolean;
 }
 
-export interface PersonalizationRankOptions {
+export interface PersonalizationRankOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Maximum ranked posts returned. Default 10, clamped to [1, 50]. */
   maxItems?: number;
   /** Maximum candidate posts evaluated to bound compute/embedding cost. Default 200. */

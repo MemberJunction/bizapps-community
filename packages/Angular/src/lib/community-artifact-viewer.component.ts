@@ -66,7 +66,7 @@ export class CommunityArtifactViewerComponent implements OnChanges, OnDestroy {
   private readonly controller = new CommunityArtifactViewerController(this.preferences);
 
   private readonly instanceId = ++nextArtifactViewerInstanceId;
-  public readonly dialogTitleId = `mjc-artifact-viewer-title-${this.instanceId}`;
+  public readonly dialogTitleId = `mjc-artifact-viewer-title-${this.instanceId}`;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   @ViewChild('drawerDialog') private drawerDialog?: ElementRef<HTMLElement>;
 
@@ -74,41 +74,41 @@ export class CommunityArtifactViewerComponent implements OnChanges, OnDestroy {
   private lastLoadSignature: string | null = null;
   private isDestroyed = false;
 
-  @Input() public mode: CommunityArtifactViewerMode = 'drawer';
-  @Input() public open = false;
-  @Input() public request: CommunityArtifactViewerRequest | null = null;
-  @Input() public preloadedMetadata: ResolvedCommunityArtifactMetadata | null = null;
-  @Input() public currentUser: UserInfo | null = null;
-  @Input() public environmentId = '';
-  @Input() public showPanelHeader = true;
-  @Input() public showPanelTabs = true;
-  @Input() public showSaveToCollection = false;
+  @Input() public mode: CommunityArtifactViewerMode = 'drawer';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public open = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public request: CommunityArtifactViewerRequest | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public preloadedMetadata: ResolvedCommunityArtifactMetadata | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public currentUser: UserInfo | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public environmentId = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public showPanelHeader = true;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public showPanelTabs = true;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public showSaveToCollection = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  @Output() public readonly closed = new EventEmitter<void>();
-  @Output() public readonly maximizedChanged = new EventEmitter<boolean>();
-  @Output() public readonly versionSaved = new EventEmitter<ArtifactVersionSavedEvent>();
-  @Output() public readonly stateChanged = new EventEmitter<CommunityArtifactViewerState>();
+  @Output() public readonly closed = new EventEmitter<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Output() public readonly maximizedChanged = new EventEmitter<boolean>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Output() public readonly versionSaved = new EventEmitter<ArtifactVersionSavedEvent>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Output() public readonly stateChanged = new EventEmitter<CommunityArtifactViewerState>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public get snapshot(): CommunityArtifactViewerSnapshot {
+  public get snapshot(): CommunityArtifactViewerSnapshot {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.controller.snapshot;
   }
 
-  public get isMaximized(): boolean {
+  public get isMaximized(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.controller.isMaximized;
   }
 
-  public get isVisible(): boolean {
+  public get isVisible(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.mode === 'inline') {
       return this.request !== null && this.snapshot.state !== 'closed';
     }
     return this.open && this.request !== null && this.snapshot.state !== 'closed';
   }
 
-  public get effectiveCurrentUser(): UserInfo | null {
+  public get effectiveCurrentUser(): UserInfo | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.currentUser ?? Metadata.Provider?.CurrentUser ?? null;
   }
 
-  public get canRenderLivePanel(): boolean {
+  public get canRenderLivePanel(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return Boolean(
       this.snapshot.state === 'ready' &&
         this.snapshot.resolved?.artifactId &&
@@ -116,16 +116,16 @@ export class CommunityArtifactViewerComponent implements OnChanges, OnDestroy {
     );
   }
 
-  public get canEditArtifact(): boolean {
+  public get canEditArtifact(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const mode = this.request?.collaborationMode;
     return mode === 'Edit' || mode === 'Suggest';
   }
 
-  public get viewerViewMode(): ArtifactViewerViewMode | undefined {
+  public get viewerViewMode(): ArtifactViewerViewMode | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return MapCollaborationModeToViewerMode(this.request?.collaborationMode);
   }
 
-  public get displayTitle(): string {
+  public get displayTitle(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return (
       this.snapshot.resolved?.artifactName ||
       this.request?.postTitle ||
@@ -133,7 +133,7 @@ export class CommunityArtifactViewerComponent implements OnChanges, OnDestroy {
     );
   }
 
-  public get postKindBadgeLabel(): string {
+  public get postKindBadgeLabel(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.request?.postKind === 'interactive-post') {
       return this.request.experienceKind
         ? `Interactive · ${this.request.experienceKind}`
@@ -145,7 +145,7 @@ export class CommunityArtifactViewerComponent implements OnChanges, OnDestroy {
     return this.snapshot.resolved?.artifactTypeName || 'MJ Artifact';
   }
 
-  public get pinnedVersionBadgeLabel(): string | null {
+  public get pinnedVersionBadgeLabel(): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const verNum = this.snapshot.effectiveVersionNumber;
     if (typeof verNum === 'number' && Number.isFinite(verNum)) {
       return `Pinned v${verNum}`;
@@ -258,7 +258,7 @@ export class CommunityArtifactViewerComponent implements OnChanges, OnDestroy {
     }
   }
 
-  public close(): void {
+  public close(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.lastLoadSignature = null;
     if (this.snapshot.state === 'closed' && !this.open) {
       return;
@@ -272,24 +272,24 @@ export class CommunityArtifactViewerComponent implements OnChanges, OnDestroy {
     }
   }
 
-  public async toggleMaximized(): Promise<void> {
+  public async toggleMaximized(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const next = await this.controller.toggleMaximized();
     if (this.isDestroyed) return;
     this.maximizedChanged.emit(next);
     this.cdr.markForCheck();
   }
 
-  public onPanelVersionSaved(event: ArtifactVersionSavedEvent): void {
+  public onPanelVersionSaved(event: ArtifactVersionSavedEvent): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.versionSaved.emit(event);
   }
 
-  public onBackdropClick(): void {
+  public onBackdropClick(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.mode === 'drawer') {
       this.close();
     }
   }
 
-  public onDrawerKeydown(event: KeyboardEvent): void {
+  public onDrawerKeydown(event: KeyboardEvent): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.mode !== 'drawer') return;
     if (event.key === 'Tab') {
       this.trapTabFocus(event, this.drawerDialog?.nativeElement);

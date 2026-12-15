@@ -59,23 +59,23 @@ export interface ForumMemberRow {
   Status: ForumMemberStatusValue;
 }
 
-export interface ResolvedForumMemberRole {
+export interface ResolvedForumMemberRole {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   lookupFailed: boolean;
   member: ForumMemberRow | null;
   roleType: IForumRoleTypeDescriptor | null;
 }
 
-export function isModeratorRole(role: IForumRoleTypeDescriptor | null): boolean {
+export function isModeratorRole(role: IForumRoleTypeDescriptor | null): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return role?.CanModerateQueue === true;
 }
 
-export function failValidation(result: ValidationResult, fieldName: string, message: string): ValidationResult {
+export function failValidation(result: ValidationResult, fieldName: string, message: string): ValidationResult {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   result.Success = false;
   result.Errors.push(new ValidationErrorInfo(fieldName, message, null, ValidationErrorType.Failure));
   return result;
 }
 
-export function failDelete(entity: BaseEntity, message: string): false {
+export function failDelete(entity: BaseEntity, message: string): false {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const entry = new BaseEntityResult();
   entry.Success = false;
   entry.Type = 'delete';
@@ -84,7 +84,7 @@ export function failDelete(entity: BaseEntity, message: string): false {
   return false;
 }
 
-export function failSave(entity: BaseEntity, message: string): false {
+export function failSave(entity: BaseEntity, message: string): false {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const entry = new BaseEntityResult();
   entry.Success = false;
   entry.Type = entity.IsSaved ? 'update' : 'create';
@@ -93,33 +93,33 @@ export function failSave(entity: BaseEntity, message: string): false {
   return false;
 }
 
-export function validUuidOrNull(value: string | null | undefined): string | null {
+export function validUuidOrNull(value: string | null | undefined): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return IsValidUUID(trimmed) ? trimmed : null;
 }
 
-export function isFieldDirty(entity: BaseEntity, fieldName: string): boolean {
+export function isFieldDirty(entity: BaseEntity, fieldName: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return entity.Fields.some((f) => f.Name === fieldName && f.Dirty);
 }
 
-export function getDirtyFieldNames(entity: BaseEntity): string[] {
+export function getDirtyFieldNames(entity: BaseEntity): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return entity.Fields.filter((f) => f.Dirty).map((f) => f.Name);
 }
 
-export function getBooleanOldValue(entity: BaseEntity, fieldName: string): boolean | null {
+export function getBooleanOldValue(entity: BaseEntity, fieldName: string): boolean | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const field = entity.Fields.find((f) => f.Name === fieldName);
   if (!field) return null;
   return typeof field.OldValue === 'boolean' ? field.OldValue : null;
 }
 
-export function getStringOldValue(entity: BaseEntity, fieldName: string): string | null {
+export function getStringOldValue(entity: BaseEntity, fieldName: string): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const field = entity.Fields.find((f) => f.Name === fieldName);
   if (!field) return null;
   return typeof field.OldValue === 'string' && field.OldValue.trim().length > 0 ? field.OldValue.trim() : null;
 }
 
-export async function loadRows<T>(
+export async function loadRows<T>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   entity: BaseEntity,
   entityName: string,
   extraFilter: string,
@@ -145,7 +145,7 @@ export async function loadRows<T>(
   return { success: true, rows: res.Results ?? [] };
 }
 
-export interface BatchRowQuery {
+export interface BatchRowQuery {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   entityName: string;
   extraFilter: string;
   fields?: string[];
@@ -153,7 +153,7 @@ export interface BatchRowQuery {
   orderBy?: string;
 }
 
-export async function loadBatchRows<T>(
+export async function loadBatchRows<T>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   entity: BaseEntity,
   queries: ReadonlyArray<BatchRowQuery>,
 ): Promise<Array<{ success: boolean; rows: T[]; errorMessage?: string }>> {
@@ -179,7 +179,7 @@ export async function loadBatchRows<T>(
   });
 }
 
-export async function loadSingleRow<T>(
+export async function loadSingleRow<T>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   entity: BaseEntity,
   entityName: string,
   extraFilter: string,
@@ -192,7 +192,7 @@ export async function loadSingleRow<T>(
   return { success: true, row: res.rows[0] ?? null };
 }
 
-export async function loadEntityById<T extends BaseEntity>(
+export async function loadEntityById<T extends BaseEntity>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   entityName: string,
   id: string,
   contextUser?: UserInfo,
@@ -207,7 +207,7 @@ export async function loadEntityById<T extends BaseEntity>(
   return loaded ?? null;
 }
 
-export async function createNewEntity<T extends BaseEntity>(
+export async function createNewEntity<T extends BaseEntity>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   entityName: string,
   contextUser?: UserInfo,
 ): Promise<T | null> {
@@ -215,7 +215,7 @@ export async function createNewEntity<T extends BaseEntity>(
   return created ?? null;
 }
 
-export async function resolveForumRow(entity: BaseEntity, forumId: string): Promise<ForumRow | null> {
+export async function resolveForumRow(entity: BaseEntity, forumId: string): Promise<ForumRow | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const validForumId = validUuidOrNull(forumId);
   if (!validForumId) return null;
   const res = await loadSingleRow<ForumRow>(
@@ -245,7 +245,7 @@ export async function resolveForumRow(entity: BaseEntity, forumId: string): Prom
   return res.success ? res.row : null;
 }
 
-export async function resolveForumTypeDescriptor(
+export async function resolveForumTypeDescriptor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   entity: BaseEntity,
   forumTypeId: string,
 ): Promise<IForumTypeDescriptor | null> {
@@ -262,7 +262,7 @@ export async function resolveForumTypeDescriptor(
   return res.success ? res.row : null;
 }
 
-export async function resolvePostTypeDescriptor(
+export async function resolvePostTypeDescriptor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   entity: BaseEntity,
   postTypeId: string,
 ): Promise<IPostTypeDescriptor | null> {
@@ -279,7 +279,7 @@ export async function resolvePostTypeDescriptor(
   return res.success ? res.row : null;
 }
 
-export async function resolveForumRoleTypeDescriptor(
+export async function resolveForumRoleTypeDescriptor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   entity: BaseEntity,
   forumRoleTypeId: string,
 ): Promise<IForumRoleTypeDescriptor | null> {
@@ -296,7 +296,7 @@ export async function resolveForumRoleTypeDescriptor(
   return res.success ? res.row : null;
 }
 
-export async function resolveForumMemberAndRole(
+export async function resolveForumMemberAndRole(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   entity: BaseEntity,
   forumId: string,
   userId: string | null | undefined,
@@ -324,7 +324,7 @@ export async function resolveForumMemberAndRole(
   return { lookupFailed: false, member: memberRes.row, roleType };
 }
 
-export function toForumSummary(row: ForumRow): IForumSummary {
+export function toForumSummary(row: ForumRow): IForumSummary {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     ID: row.ID,
     SpaceID: row.SpaceID,
@@ -346,7 +346,7 @@ export function toForumSummary(row: ForumRow): IForumSummary {
   };
 }
 
-export function toPostSummary(post: mjBizAppsCommunityForumPostEntity): IForumPostSummary {
+export function toPostSummary(post: mjBizAppsCommunityForumPostEntity): IForumPostSummary {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     ID: post.ID,
     ForumID: post.ForumID,

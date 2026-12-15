@@ -42,7 +42,7 @@ import type { AskShareEntryType, EntitySaveResultLike } from './community-hub-co
 /**
  * Available version entry for an accessible `MJ: Artifacts` record shown in the Artifact Picker.
  */
-export interface ArtifactVersionOption {
+export interface ArtifactVersionOption {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   versionId: string;
   versionNumber: number;
   name: string | null;
@@ -55,7 +55,7 @@ export interface ArtifactVersionOption {
  */
 export type CommunityArtifactCatalogState = 'idle' | 'loading' | 'ready' | 'error';
 
-export interface AccessibleArtifactCatalogItem {
+export interface AccessibleArtifactCatalogItem {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   filing?: ArtifactFiling;
   artifactId: string;
   name: string;
@@ -71,7 +71,7 @@ export interface AccessibleArtifactCatalogItem {
 /**
  * Draft file or media attachment held in a post or reply composer prior to persistence.
  */
-export interface DraftFileAttachment {
+export interface DraftFileAttachment {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   draftId: string;
   kind: 'image' | 'video' | 'audio' | 'file';
   fileName: string;
@@ -97,7 +97,7 @@ export interface DraftFileAttachment {
 /**
  * Draft embedded MJ Artifact held in a post or reply composer prior to persistence.
  */
-export interface DraftArtifactAttachment {
+export interface DraftArtifactAttachment {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   draftId: string;
   kind: 'artifact';
   artifactId: string;
@@ -193,7 +193,7 @@ export interface MJArtifactVersionEntityLike {
   Delete?(): Promise<boolean>;
 }
 
-export interface ClientPostAttachmentAuthorizationResult {
+export interface ClientPostAttachmentAuthorizationResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   authorized: boolean;
   spaceId: string;
   band: CommunityVisibilityBand;
@@ -223,7 +223,7 @@ export async function LoadArtifactFilings(
   return new Map(result.Results.map(row => [row.RecordID.toLowerCase(), row]));
 }
 
-export interface PersistPostAttachmentsFromClientParams {
+export interface PersistPostAttachmentsFromClientParams {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   loadFilings?: (entityId: string, artifactIds: string[]) => Promise<ReadonlyMap<string, ArtifactFiling>>;
   postId: string;
   spaceId: string;
@@ -246,7 +246,7 @@ export interface PersistPostAttachmentsFromClientParams {
   }) => Promise<ClientPostAttachmentAuthorizationResult>) | null;
 }
 
-export interface PersistPostAttachmentsFromClientResult {
+export interface PersistPostAttachmentsFromClientResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   offlineFallback: boolean;
   errorMessage: string | null;

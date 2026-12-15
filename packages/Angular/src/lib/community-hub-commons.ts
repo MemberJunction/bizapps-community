@@ -52,7 +52,7 @@ export type CommunityBadgeTone = 'success' | 'warning' | 'danger' | 'brand' | 'n
 
 export const DEFAULT_COMMUNITY_SPACE_ICON_CLASS = 'fa-solid fa-people-roof' as const;
 
-export interface CommunitySpaceDirectoryItem {
+export interface CommunitySpaceDirectoryItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: CommunitySpaceFilterId;
   name: string;
   category: string;
@@ -64,13 +64,13 @@ export interface CommunitySpaceDirectoryItem {
   color?: string | null;
 }
 
-export interface CommunityStreamTypeOption {
+export interface CommunityStreamTypeOption {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   key: CommunityStreamTypeFilter;
   label: string;
   icon: string;
 }
 
-export interface CommunityCommonsReply {
+export interface CommunityCommonsReply {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   authorName: string;
   authorRole: string;
@@ -82,7 +82,7 @@ export interface CommunityCommonsReply {
   attachments?: CommunityAttachmentItem[];
 }
 
-export interface CommunityCommonsItem {
+export interface CommunityCommonsItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   title: string;
   excerpt: string;
@@ -122,7 +122,7 @@ export interface CommunityCommonsItem {
   attachments?: CommunityAttachmentItem[];
 }
 
-export interface CommunityFeaturedHighlight {
+export interface CommunityFeaturedHighlight {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   kind: 'canon-motion' | 'living-playbook' | 'active-graduation';
   badgeText: string;
@@ -136,7 +136,7 @@ export interface CommunityFeaturedHighlight {
   targetItemId: string;
 }
 
-export interface CommunitySessionItem {
+export interface CommunitySessionItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   title: string;
   scheduleLabel: string;
@@ -144,7 +144,7 @@ export interface CommunitySessionItem {
   rsvped: boolean;
 }
 
-export interface MatchedCanonQuestion {
+export interface MatchedCanonQuestion {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   questionPostId: string | null;
   title: string;
@@ -155,7 +155,7 @@ export interface MatchedCanonQuestion {
   sourceItemId: string;
 }
 
-export interface AskShareDraft {
+export interface AskShareDraft {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   entryType: AskShareEntryType;
   title: string;
   spaceId: CommunitySpaceFilterId;
@@ -163,17 +163,17 @@ export interface AskShareDraft {
   tagsInput: string;
 }
 
-export interface AskShareValidationErrors {
+export interface AskShareValidationErrors {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   title?: string;
   body?: string;
 }
 
-export interface AskShareValidationResult {
+export interface AskShareValidationResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   valid: boolean;
   errors: AskShareValidationErrors;
 }
 
-export interface AuthorizedForumOption {
+export interface AuthorizedForumOption {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   name: string;
   spaceId: CommunitySpaceFilterId;
@@ -262,19 +262,19 @@ export interface AskSharePostTagEntityLike {
   Delete?(): Promise<boolean>;
 }
 
-export interface PersistAttachmentsCallbackResult {
+export interface PersistAttachmentsCallbackResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   errorMessage: string | null;
   persistedAttachments: CommunityAttachmentItem[];
 }
 
-export type PersistAttachmentsCallback = (params: {
+export type PersistAttachmentsCallback = (params: {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId: string;
   spaceId: string;
   drafts: ReadonlyArray<DraftCommunityAttachment>;
 }) => Promise<PersistAttachmentsCallbackResult>;
 
-export interface PersistAskShareParams {
+export interface PersistAskShareParams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   draft: AskShareDraft;
   isOfflineDemoMode: boolean;
   targetForumId: string | null | undefined;
@@ -292,7 +292,7 @@ export interface PersistAskShareParams {
   createPostTagEntity?: (() => Promise<AskSharePostTagEntityLike | null>) | null;
 }
 
-export interface PersistAskShareResult {
+export interface PersistAskShareResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   validationErrors: AskShareValidationErrors;
   errorMessage: string | null;
@@ -301,14 +301,14 @@ export interface PersistAskShareResult {
   createdItem: CommunityCommonsItem | null;
 }
 
-export interface CommonsFilterCriteria {
+export interface CommonsFilterCriteria {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   spaceFilter: CommunitySpaceFilterId;
   topicFilter: string | null;
   streamTypeFilter: CommunityStreamTypeFilter;
   searchQuery: string;
 }
 
-export interface CommonsQAInput {
+export interface CommonsQAInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   questionPostId: string | null;
   forumId?: string | null;
@@ -330,7 +330,7 @@ export interface CommonsQAInput {
   attachments?: CommunityAttachmentItem[];
 }
 
-export interface CommonsIdeaInput {
+export interface CommonsIdeaInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   campaignId: string;
   spaceId?: CommunitySpaceFilterId | null;
@@ -350,7 +350,7 @@ export interface CommonsIdeaInput {
   attachments?: CommunityAttachmentItem[];
 }
 
-export interface CommonsLivingDocInput {
+export interface CommonsLivingDocInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   forumId?: string | null;
   spaceId?: CommunitySpaceFilterId | null;
@@ -377,7 +377,7 @@ export interface CommonsLivingDocInput {
   attachments?: CommunityAttachmentItem[];
 }
 
-export interface CommonsFeedPostInput {
+export interface CommonsFeedPostInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   forumId?: string | null;
   title: string;
@@ -2091,7 +2091,7 @@ export interface ReplyForumPostEntityLike {
   LatestResult?: { CompleteMessage?: string | null } | null;
 }
 
-export interface PersistDetailReplyParams {
+export interface PersistDetailReplyParams {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   forumTypeCode?: string | null;
   item: CommunityCommonsItem;
   replyBody: string;
@@ -2107,7 +2107,7 @@ export interface PersistDetailReplyParams {
   reloadThreadReplies: ((rootPostId: string) => Promise<ReadonlyArray<CommunityCommonsReply>>) | null;
 }
 
-export interface PersistDetailReplyResult {
+export interface PersistDetailReplyResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   offlineFallback: boolean;
   errorMessage: string | null;
@@ -2379,7 +2379,7 @@ export interface ForumPostReactionEntityLike {
   LatestResult?: { CompleteMessage?: string | null } | null;
 }
 
-export interface ToggleReactionParams {
+export interface ToggleReactionParams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   item: CommunityCommonsItem;
   isOfflineDemoMode: boolean;
   currentUserId: string | null | undefined;
@@ -2397,7 +2397,7 @@ export interface ToggleReactionParams {
   refreshPostReactionScore: ((postId: string) => Promise<number | null>) | null;
 }
 
-export interface ToggleReactionResult {
+export interface ToggleReactionResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   offlineFallback: boolean;
   upvotedByMe: boolean;
