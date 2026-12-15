@@ -20,11 +20,11 @@ import { GetActionOutputValue, ResolveCommunityActionIDWithRunView } from '../co
 export class DigestExportButtonComponent {
   private readonly cdr = inject(ChangeDetectorRef);
 
-  @Input() public spaceName = '';
-  @Input() public allowedForumIDs: string[] = [];
+  @Input() public spaceName = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public allowedForumIDs: string[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public isExporting = false;
-  public errorMessage: string | null = null;
+  public isExporting = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public errorMessage: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   public async Export(): Promise<void> {
     if (this.isExporting || !this.spaceName.trim()) {

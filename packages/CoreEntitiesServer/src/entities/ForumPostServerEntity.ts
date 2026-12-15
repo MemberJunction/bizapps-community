@@ -32,7 +32,7 @@ import {
 
 export const COMMUNITY_SYNTHESIS_REFRESH_EVENT_CODE = 'Community.ThreadSynthesisRefreshNeeded';
 
-export interface SynthesisRefreshCheckResult {
+export interface SynthesisRefreshCheckResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   shouldRefresh: boolean;
   rootPostId: string;
   replyCount: number;

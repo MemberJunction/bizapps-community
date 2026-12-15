@@ -5,13 +5,13 @@ import type { EpistemicAnswerStatus } from '@mj-biz-apps/community-core';
  * Enables live Community thread syntheses, verified canon answers, and ideation leaderboards to be embedded
  * directly inside co-authored Space playbooks and slide decks.
  */
-export interface IDocumentBlockEnvelope<TAttrs> {
+export interface IDocumentBlockEnvelope<TAttrs> {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   blockType: string;
   attrs: TAttrs;
   plainTextFallback: string;
 }
 
-export interface ThreadSynthesisBlockAttrs {
+export interface ThreadSynthesisBlockAttrs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   rootPostId: string;
   forumSlug: string;
   threadTitle: string;
@@ -19,7 +19,7 @@ export interface ThreadSynthesisBlockAttrs {
   replyWatermark: number;
 }
 
-export interface CanonAnswerBlockAttrs {
+export interface CanonAnswerBlockAttrs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questionPostId: string;
   answerPostId: string;
   questionTitle: string;
@@ -28,7 +28,7 @@ export interface CanonAnswerBlockAttrs {
   verifiedByDisplayName: string | null;
 }
 
-export interface IdeaLeaderboardBlockAttrs {
+export interface IdeaLeaderboardBlockAttrs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   forumId: string;
   campaignTitle: string;
   topIdeas: ReadonlyArray<{

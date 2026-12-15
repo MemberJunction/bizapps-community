@@ -19,7 +19,7 @@ export type ArtifactPreviewFormat =
   | 'svg'
   | 'structured';
 
-export interface ResolvedArtifactPreview {
+export interface ResolvedArtifactPreview {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   format: ArtifactPreviewFormat;
   rawText: string;
   renderedMarkdownHtml: string | null;
@@ -30,7 +30,7 @@ export interface ResolvedArtifactPreview {
   hasPreview: boolean;
 }
 
-export interface SanitizedVisualMediaItem {
+export interface SanitizedVisualMediaItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   raw: CommunityFileAttachmentItem;
   id: string;
   isVideo: boolean;
@@ -44,7 +44,7 @@ export interface SanitizedVisualMediaItem {
   formattedDuration: string | null;
 }
 
-export interface SanitizedAudioTrackItem {
+export interface SanitizedAudioTrackItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   raw: CommunityFileAttachmentItem;
   id: string;
   safeUrl: string | null;
@@ -55,7 +55,7 @@ export interface SanitizedAudioTrackItem {
   formattedDuration: string | null;
 }
 
-export interface SanitizedArtifactCardItem {
+export interface SanitizedArtifactCardItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   raw: CommunityArtifactAttachmentItem;
   id: string;
   artifactId: string;
@@ -72,7 +72,7 @@ export interface SanitizedArtifactCardItem {
   preview: ResolvedArtifactPreview;
 }
 
-export interface SanitizedFileAttachmentItem {
+export interface SanitizedFileAttachmentItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   raw: CommunityFileAttachmentItem;
   id: string;
   safeUrl: string | null;
@@ -84,7 +84,7 @@ export interface SanitizedFileAttachmentItem {
   caption: string | null;
 }
 
-export interface AttachmentGalleryModel {
+export interface AttachmentGalleryModel {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   visualMedia: SanitizedVisualMediaItem[];
   audioTracks: SanitizedAudioTrackItem[];
   artifacts: SanitizedArtifactCardItem[];

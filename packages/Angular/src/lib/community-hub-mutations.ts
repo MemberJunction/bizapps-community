@@ -65,7 +65,7 @@ export interface CreateForumQuestionPostMutationPayload {
   ID: string;
 }
 
-export interface DeleteForumQuestionPostGraphQLVariables {
+export interface DeleteForumQuestionPostGraphQLVariables {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ID: string;
   options___: {
     SkipEntityAIActions: boolean;
@@ -121,7 +121,7 @@ export interface PromoteCommunityAnswerToCanonMutationPayload {
   ErrorMessage?: string | null;
 }
 
-export type CommunityGraphQLVariables =
+export type CommunityGraphQLVariables =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | {
       input:
         | GraduateCommunityThreadMutationInput
@@ -230,7 +230,7 @@ export async function InvokePromoteCommunityAnswerToCanonMutation(
   return payload;
 }
 
-export interface CanonPromotionClientResult {
+export interface CanonPromotionClientResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   offlineFallback: boolean;
   alreadyPromoted?: boolean;
@@ -300,7 +300,7 @@ export async function PromoteAnswerToCanonViaProvider(params: {
   }
 }
 
-export interface ThreadGraduationClientResult {
+export interface ThreadGraduationClientResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   offlineFallback: boolean;
   promotedToSpaceId: string | null;

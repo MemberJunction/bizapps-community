@@ -1,6 +1,6 @@
 import type { EpistemicAnswerStatus } from '@mj-biz-apps/community-core';
 
-export interface ThreadPostForSynthesis {
+export interface ThreadPostForSynthesis {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId?: string;
   authorDisplayName: string;
   bodyMarkdown: string;
@@ -9,7 +9,7 @@ export interface ThreadPostForSynthesis {
   epistemicStatus?: EpistemicAnswerStatus | null;
 }
 
-export interface ThreadSynthesisInput {
+export interface ThreadSynthesisInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   rootTitle: string | null;
   rootBodyMarkdown: string;
   replies: ReadonlyArray<ThreadPostForSynthesis>;
@@ -19,14 +19,14 @@ export interface ThreadSynthesisInput {
   maxCharsPerPost?: number;
 }
 
-export interface ThreadContributorCitation {
+export interface ThreadContributorCitation {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   citationIndex: number;
   authorDisplayName: string;
   postId: string | null;
   roleLabel: string;
 }
 
-export interface ThreadSynthesisResult {
+export interface ThreadSynthesisResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   aiExecutiveSummary: string;
   aiSynthesizedAt: Date;
   consideredReplyCount: number;

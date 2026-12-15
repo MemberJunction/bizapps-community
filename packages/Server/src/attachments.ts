@@ -236,7 +236,7 @@ interface MJEntityRow {
   Name: string;
 }
 
-export interface SpaceAccessResolution {
+export interface SpaceAccessResolution {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   spaceId: string;
   canReadSpace: boolean;
   canSeeTeamBand: boolean;
@@ -244,19 +244,19 @@ export interface SpaceAccessResolution {
   isOwner: boolean;
 }
 
-export interface AuthorizedForumContext {
+export interface AuthorizedForumContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   forum: ForumRow;
   decision: ForumAccessDecision;
   hasActiveForumMembership: boolean;
 }
 
-export interface AuthorizedPostContext {
+export interface AuthorizedPostContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   post: ForumPostRow;
   forumContext: AuthorizedForumContext;
   spaceAccess: SpaceAccessResolution;
 }
 
-export interface PersistArtifactAttachmentInput {
+export interface PersistArtifactAttachmentInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   kind: 'artifact';
   artifactId: string;
   artifactVersionId?: string | null;
@@ -272,7 +272,7 @@ export interface PersistArtifactAttachmentInput {
   showInlinePreview?: boolean;
 }
 
-export interface PersistFileAttachmentInput {
+export interface PersistFileAttachmentInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   kind: 'image' | 'video' | 'audio' | 'file';
   fileName: string;
   mimeType: string;
@@ -292,7 +292,7 @@ export type PersistCommunityAttachmentInput =
   | PersistArtifactAttachmentInput
   | PersistFileAttachmentInput;
 
-export interface PersistPostAttachmentsParams {
+export interface PersistPostAttachmentsParams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId: string;
   attachments: ReadonlyArray<PersistCommunityAttachmentInput>;
   entryType?: CommunityAttachmentEntryType;
@@ -303,7 +303,7 @@ export interface PersistPostAttachmentsParams {
   allowBandPromotion?: boolean;
 }
 
-export interface UpdateAttachmentLibraryStateParams {
+export interface UpdateAttachmentLibraryStateParams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId: string;
   attachmentId: string;
   featureInLibrary?: boolean;
@@ -312,7 +312,7 @@ export interface UpdateAttachmentLibraryStateParams {
   contextUser: UserInfo;
 }
 
-export interface UpdateAttachmentLibraryStateResult {
+export interface UpdateAttachmentLibraryStateResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   attachmentId: string;
   spaceItemId: string;
   featureInLibrary: boolean;
@@ -321,7 +321,7 @@ export interface UpdateAttachmentLibraryStateResult {
   sequence: number;
 }
 
-export interface QuerySpaceMediaLibraryParams {
+export interface QuerySpaceMediaLibraryParams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   spaceId: string;
   contextUser: UserInfo;
   folder?: 'Library' | 'Post Media' | 'All';
@@ -332,7 +332,7 @@ export interface QuerySpaceMediaLibraryParams {
   startRow?: number;
 }
 
-export interface SpaceMediaLibraryQueryResult {
+export interface SpaceMediaLibraryQueryResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   items: CommunityAttachmentItem[];
   totalCount: number;
   hasMore: boolean;

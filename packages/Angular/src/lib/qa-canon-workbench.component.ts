@@ -28,7 +28,7 @@ import type { CommunityBadgeTone } from './community-hub-commons.ts';
 import { RenderSafeMarkdownHtml, StripMarkdownToPlainText } from './community-markdown.ts';
 import { CommunityAttachmentGalleryComponent } from './community-attachment-gallery.component.ts';
 
-export interface QaFilterPillOption {
+export interface QaFilterPillOption {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   key: QaCanonFilterKey;
   label: string;
 }
@@ -69,38 +69,38 @@ const QA_FILTER_PILLS: ReadonlyArray<QaFilterPillOption> = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QaCanonWorkbenchComponent {
-  public readonly filterPills = QA_FILTER_PILLS;
+  public readonly filterPills = QA_FILTER_PILLS;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  @Input() public items: ReadonlyArray<QaCanonItemInput> = [];
-  @Input() public selectedQaId: string | null = null;
-  @Input() public showQuestionComposer = false;
-  @Input() public newQuestionTitle = '';
-  @Input() public newQuestionBody = '';
-  @Input() public newAnswerBody = '';
-  @Input() public qaActionMessage: string | null = null;
+  @Input() public items: ReadonlyArray<QaCanonItemInput> = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public selectedQaId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public showQuestionComposer = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public newQuestionTitle = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public newQuestionBody = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public newAnswerBody = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public qaActionMessage: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  @Output() public readonly toggleComposer = new EventEmitter<void>();
-  @Output() public readonly newQuestionTitleChange = new EventEmitter<string>();
-  @Output() public readonly newQuestionBodyChange = new EventEmitter<string>();
-  @Output() public readonly createQuestion = new EventEmitter<void>();
-  @Output() public readonly selectQa = new EventEmitter<string>();
-  @Output() public readonly gradeAnswer = new EventEmitter<string>();
-  @Output() public readonly promoteAnswer = new EventEmitter<string>();
-  @Output() public readonly newAnswerBodyChange = new EventEmitter<string>();
-  @Output() public readonly submitAnswer = new EventEmitter<{ itemId: string; answerBody: string }>();
+  @Output() public readonly toggleComposer = new EventEmitter<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Output() public readonly newQuestionTitleChange = new EventEmitter<string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Output() public readonly newQuestionBodyChange = new EventEmitter<string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Output() public readonly createQuestion = new EventEmitter<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Output() public readonly selectQa = new EventEmitter<string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Output() public readonly gradeAnswer = new EventEmitter<string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Output() public readonly promoteAnswer = new EventEmitter<string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Output() public readonly newAnswerBodyChange = new EventEmitter<string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Output() public readonly submitAnswer = new EventEmitter<{ itemId: string; answerBody: string }>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public activeFilter: QaCanonFilterKey = 'all';
-  public searchQuery = '';
+  public activeFilter: QaCanonFilterKey = 'all';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public searchQuery = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public get stats(): QaCanonStats {
+  public get stats(): QaCanonStats {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return ComputeQaCanonStats(this.items);
   }
 
-  public get filteredItems(): QaCanonItemInput[] {
+  public get filteredItems(): QaCanonItemInput[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return FilterQaCanonItems(this.items, this.activeFilter, this.searchQuery);
   }
 
-  public get selectedItem(): QaCanonItemInput | null {
+  public get selectedItem(): QaCanonItemInput | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return ResolveVisibleQaItem(this.items, this.selectedQaId, this.activeFilter, this.searchQuery);
   }
 
@@ -116,15 +116,15 @@ export class QaCanonWorkbenchComponent {
     }
   }
 
-  public countForFilter(key: QaCanonFilterKey): number {
+  public countForFilter(key: QaCanonFilterKey): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return FilterQaCanonItems(this.items, key, '').length;
   }
 
-  public badgeToneFor(item: QaCanonItemInput): CommunityBadgeTone {
+  public badgeToneFor(item: QaCanonItemInput): CommunityBadgeTone {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return GetEpistemicBadgeTone(item.epistemicStatus, item.isAccepted);
   }
 
-  public primitiveTone(tone: CommunityBadgeTone | null | undefined): PrimitiveTone {
+  public primitiveTone(tone: CommunityBadgeTone | null | undefined): PrimitiveTone {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     switch (tone) {
       case 'success':
         return 'success';
@@ -139,60 +139,60 @@ export class QaCanonWorkbenchComponent {
     }
   }
 
-  public confidencePct(item: QaCanonItemInput): number | null {
+  public confidencePct(item: QaCanonItemInput): number | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (typeof item.confidenceScore !== 'number' || !Number.isFinite(item.confidenceScore)) {
       return null;
     }
     return Math.round(item.confidenceScore * 100);
   }
 
-  public renderMarkdown(markdown: string | null | undefined): string {
+  public renderMarkdown(markdown: string | null | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return RenderSafeMarkdownHtml(markdown);
   }
 
-  public excerptFor(markdown: string | null | undefined): string {
+  public excerptFor(markdown: string | null | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const plain = StripMarkdownToPlainText(markdown);
     if (!plain) return 'Awaiting verified answer.';
     return plain.length > 110 ? `${plain.slice(0, 110).trimEnd()}...` : plain;
   }
 
-  public setFilter(key: QaCanonFilterKey): void {
+  public setFilter(key: QaCanonFilterKey): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.activeFilter = key;
     this.syncSelectionToVisible();
   }
 
-  public onSearchQueryChange(query: string): void {
+  public onSearchQueryChange(query: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.searchQuery = query;
     this.syncSelectionToVisible();
   }
 
-  public clearFilters(): void {
+  public clearFilters(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.activeFilter = 'all';
     this.searchQuery = '';
     this.syncSelectionToVisible();
   }
 
-  public onToggleComposer(): void {
+  public onToggleComposer(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.toggleComposer.emit();
   }
 
-  public onCreateQuestion(): void {
+  public onCreateQuestion(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.createQuestion.emit();
   }
 
-  public onSelectItem(id: string): void {
+  public onSelectItem(id: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.selectQa.emit(id);
   }
 
-  public onGradeAnswer(id: string): void {
+  public onGradeAnswer(id: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.gradeAnswer.emit(id);
   }
 
-  public onPromoteAnswer(id: string): void {
+  public onPromoteAnswer(id: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.promoteAnswer.emit(id);
   }
 
-  public onSubmitAnswer(): void {
+  public onSubmitAnswer(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const active = this.selectedItem;
     if (active) {
       this.submitAnswer.emit({ itemId: active.id, answerBody: this.newAnswerBody });

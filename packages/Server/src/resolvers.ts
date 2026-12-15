@@ -76,7 +76,7 @@ export async function SaveOrThrow(entity: { Save(): Promise<boolean> }, message:
   }
 }
 
-export interface PublicCommunityThreadProjection {
+export interface PublicCommunityThreadProjection {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId: string;
   forumSlug: string;
   title: string;
@@ -129,12 +129,12 @@ export class CommunityPublicEdgeService {
   }
 }
 
-export interface CanonPromotionRequest {
+export interface CanonPromotionRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questionPostId: string;
   canonAnswerPostId: string;
 }
 
-export interface CanonPromotionResult {
+export interface CanonPromotionResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questionPostId: string;
   canonAnswerPostId: string;
   /** True when this promotion was already in effect (ForumQuestionPost.AICanonAnswerPostID already matched) — a no-op, not an error. */

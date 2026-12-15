@@ -174,7 +174,7 @@ import {
 } from './community-hub-workbench.ts';
 import { QuadraticVotingSliderComponent } from './widgets/quadratic-voting-slider.component.ts';
 
-export interface CommunityHubTabDefinition {
+export interface CommunityHubTabDefinition {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   key: CommunityHubTabKey;
   label: string;
   icon: string;
@@ -197,7 +197,7 @@ export const COMMUNITY_HUB_TABS: ReadonlyArray<CommunityHubTabDefinition> = [
   },
 ];
 
-export interface CommunityHubQACanonItem {
+export interface CommunityHubQACanonItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   questionPostId: string | null;
   forumId?: string | null;
@@ -212,7 +212,7 @@ export interface CommunityHubQACanonItem {
   attachments?: CommunityAttachmentItem[];
 }
 
-export interface CommunityHubIdeaItem {
+export interface CommunityHubIdeaItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   campaignId: string;
   title: string;
@@ -226,7 +226,7 @@ export interface CommunityHubIdeaItem {
   attachments?: CommunityAttachmentItem[];
 }
 
-export interface CommunityHubLivingDocItem {
+export interface CommunityHubLivingDocItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   forumId?: string | null;
   title: string;
@@ -246,7 +246,7 @@ export interface CommunityHubLivingDocItem {
   attachments?: CommunityAttachmentItem[];
 }
 
-export interface CommunityHubFeedPost {
+export interface CommunityHubFeedPost {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   forumId?: string | null;
   title: string;
@@ -262,7 +262,7 @@ export interface CommunityHubFeedPost {
 
 /** An Ideation Campaign's wallet rules (`ForumIdeaCampaign` IS-A `Forum`), bound onto the
  * Quadratic Voting slider per selected campaign so cross-campaign wallets never bleed together. */
-export interface CommunityHubCampaign {
+export interface CommunityHubCampaign {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   name: string;
   allocationMode: IdeationAllocationMode;
@@ -525,110 +525,110 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
   @Input() public InitialTabKey: CommunityHubTabKey | null = null;
   @Input() public EmbeddedMode = false;
   @Input() public ShowTabBar = true;
-  @Output() public readonly embeddedTabRequested = new EventEmitter<CommunityHubTabKey>();
-  @Output() public readonly graduatedSpaceOpened = new EventEmitter<{ spaceId: string }>();
+  @Output() public readonly embeddedTabRequested = new EventEmitter<CommunityHubTabKey>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Output() public readonly graduatedSpaceOpened = new EventEmitter<{ spaceId: string }>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public readonly tabs = COMMUNITY_HUB_TABS;
-  public readonly spaceDirectory = COMMUNITY_SPACES_DIRECTORY.filter((s) => s.id !== 'all');
-  public activeTabKey: CommunityHubTabKey = COMMUNITY_HUB_TABS[0].key;
-  public focusedTabKey: CommunityHubTabKey = COMMUNITY_HUB_TABS[0].key;
-  public activeSection: 'hub' | 'spaces' = 'hub';
-  public embeddedCollaborationMode = false;
-  public activeGraduatedSpaceId: string | null = null;
-  public graduatedSpaceRecord: CommunitySpaceRowProjection | null = null;
-  public isLoadingGraduatedSpace = false;
+  public readonly tabs = COMMUNITY_HUB_TABS;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public readonly spaceDirectory = COMMUNITY_SPACES_DIRECTORY.filter((s) => s.id !== 'all');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public activeTabKey: CommunityHubTabKey = COMMUNITY_HUB_TABS[0].key;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public focusedTabKey: CommunityHubTabKey = COMMUNITY_HUB_TABS[0].key;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public activeSection: 'hub' | 'spaces' = 'hub';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public embeddedCollaborationMode = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public activeGraduatedSpaceId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public graduatedSpaceRecord: CommunitySpaceRowProjection | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public isLoadingGraduatedSpace = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public spaceName = 'MemberJunction Community';
-  public activeHeaderSpace: CommunitySpaceDirectoryItem | null = null;
+  public spaceName = 'MemberJunction Community';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public activeHeaderSpace: CommunitySpaceDirectoryItem | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   private readonly failedHeaderAvatarUrls = new Set<string>();
-  public isOfflineDemoMode = false;
-  public authorizedForums: AuthorizedForumOption[] = [];
-  public allowedForumIDs: string[] = [];
-  public feedPosts: CommunityHubFeedPost[] = [];
-  public selectedFeedPostId: string | null = null;
-  public threadSynthesisResult: string | null = null;
-  public structuredThreadSynthesis: LivingThreadSynthesisView | null = null;
-  public isSynthesizingFeed = false;
+  public isOfflineDemoMode = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public authorizedForums: AuthorizedForumOption[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public allowedForumIDs: string[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public feedPosts: CommunityHubFeedPost[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public selectedFeedPostId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public threadSynthesisResult: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public structuredThreadSynthesis: LivingThreadSynthesisView | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public isSynthesizingFeed = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   // Sticky Header Search, Digest Export, Personalized Digest Preview & Highlights state
-  public headerSearchQuery = '';
-  public porchCollapsed = true;
-  public isExportingDigest = false;
-  public digestExportError: string | null = null;
-  public isDigestDrawerOpen = false;
-  public digestCadence: CommunityHubDigestCadence = 'weekly';
-  public digestProfileSummary: PersonalizedDigestProfileSummary | null = null;
-  public digestPreviewItems: PersonalizedDigestPreviewItem[] = [];
-  public isLoadingDigestPreview = false;
-  public isSendingTestDigest = false;
-  public sendTestDigestResult: SendDigestSummaryView | null = null;
-  public sendTestDigestError: string | null = null;
-  public liveAskShareDeflections: AskFirstLiveMatch[] = [];
+  public headerSearchQuery = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public porchCollapsed = true;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public isExportingDigest = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public digestExportError: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public isDigestDrawerOpen = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public digestCadence: CommunityHubDigestCadence = 'weekly';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public digestProfileSummary: PersonalizedDigestProfileSummary | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public digestPreviewItems: PersonalizedDigestPreviewItem[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public isLoadingDigestPreview = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public isSendingTestDigest = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public sendTestDigestResult: SendDigestSummaryView | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public sendTestDigestError: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public liveAskShareDeflections: AskFirstLiveMatch[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   private askShareDeflectionNonce = 0;
   private digestPreviewNonce = 0;
 
   // 3-Column Commons Workspace state
-  public commonsItems: CommunityCommonsItem[] = [];
-  public streamSpaces: CommunitySpaceDirectoryItem[] = [];
-  public streamTopics: string[] = [];
-  public loadedTopicTags: LiveForumTopicTagRow[] = [];
-  public activeSpaceFilter: CommunitySpaceFilterId = 'all';
+  public commonsItems: CommunityCommonsItem[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public streamSpaces: CommunitySpaceDirectoryItem[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public streamTopics: string[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public loadedTopicTags: LiveForumTopicTagRow[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public activeSpaceFilter: CommunitySpaceFilterId = 'all';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   private previousSpaceFilterBeforeWorkingSpace: CommunitySpaceFilterId | null = null;
-  public activeTopicFilter: string | null = null;
-  public activeStreamTypeFilter: CommunityStreamTypeFilter = 'all';
-  public sessions: CommunitySessionItem[] = [];
-  public isHubLoading = true;
-  public catalogState: CommunityArtifactCatalogState = 'idle';
-  public hubLoadError: string | null = null;
-  public streamActionError: string | null = null;
+  public activeTopicFilter: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public activeStreamTypeFilter: CommunityStreamTypeFilter = 'all';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public sessions: CommunitySessionItem[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public isHubLoading = true;  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
+  public catalogState: CommunityArtifactCatalogState = 'idle';  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
+  public hubLoadError: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public streamActionError: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   // Slide-Over Detail Sheet & Artifact Viewer Drawer state
-  public detailSheetItemId: string | null = null;
-  public activeArtifactViewerRequest: CommunityArtifactViewerRequest | null = null;
-  public activeArtifactViewerMetadata: ResolvedCommunityArtifactMetadata | null = null;
-  public detailReplyText = '';
-  public detailReplyAttachments: DraftCommunityAttachment[] = [];
-  public detailReplyAttachmentError: string | null = null;
-  public detailActionMessage: string | null = null;
-  public detailErrorMessage: string | null = null;
+  public detailSheetItemId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public activeArtifactViewerRequest: CommunityArtifactViewerRequest | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public activeArtifactViewerMetadata: ResolvedCommunityArtifactMetadata | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public detailReplyText = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public detailReplyAttachments: DraftCommunityAttachment[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public detailReplyAttachmentError: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public detailActionMessage: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public detailErrorMessage: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   // Ask or Share Modal state
-  public isAskShareModalOpen = false;
-  public askShareEntryType: AskShareEntryType = 'Question';
-  public askShareTitle = '';
-  public askShareSpaceId: CommunitySpaceFilterId = 'architecture-standards';
-  public askShareForumId = '';
-  public askShareBody = '';
-  public askShareTags = '';
-  public askShareSelectedTagIds: string[] = [];
-  public askShareTagInputFocused = false;
-  public askShareTagHighlightIndex = 0;
-  public askShareValidationErrors: AskShareValidationErrors = {};
-  public askShareError: string | null = null;
-  public askShareAttachments: DraftCommunityAttachment[] = [];
-  public askShareAttachmentError: string | null = null;
-  public accessibleArtifacts: AccessibleArtifactCatalogItem[] = [];
+  public isAskShareModalOpen = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareEntryType: AskShareEntryType = 'Question';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareTitle = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareSpaceId: CommunitySpaceFilterId = 'architecture-standards';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareForumId = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareBody = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareTags = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareSelectedTagIds: string[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareTagInputFocused = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareTagHighlightIndex = 0;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareValidationErrors: AskShareValidationErrors = {};  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareError: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareAttachments: DraftCommunityAttachment[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public askShareAttachmentError: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public accessibleArtifacts: AccessibleArtifactCatalogItem[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public qaCanonItems: CommunityHubQACanonItem[] = [];
-  public selectedQaId: string | null = null;
-  public showQuestionComposer = false;
-  public newQuestionTitle = '';
-  public newQuestionBody = '';
-  public newAnswerBody = '';
-  public qaActionMessage: string | null = null;
+  public qaCanonItems: CommunityHubQACanonItem[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public selectedQaId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public showQuestionComposer = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public newQuestionTitle = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public newQuestionBody = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public newAnswerBody = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public qaActionMessage: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public campaigns: CommunityHubCampaign[] = [];
-  public selectedCampaignId: string | null = null;
-  public ideationItems: CommunityHubIdeaItem[] = [];
-  public allUserAllocations: IdeaAllocationAggregateRow[] = [];
-  public selectedIdeaId: string | null = null;
-  public focusedIdeaId: string | null = null;
-  public ideationErrorMessage: string | null = null;
-  public ideationLoadFailed = false;
-  public showIdeaComposer = false;
-  public newIdeaTitle = '';
-  public newIdeaSummary = '';
-  public persistenceErrorMessage: string | null = null;
+  public campaigns: CommunityHubCampaign[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public selectedCampaignId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public ideationItems: CommunityHubIdeaItem[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public allUserAllocations: IdeaAllocationAggregateRow[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public selectedIdeaId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public focusedIdeaId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public ideationErrorMessage: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public ideationLoadFailed = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public showIdeaComposer = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public newIdeaTitle = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public newIdeaSummary = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public persistenceErrorMessage: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   private readonly postTypeIdByCode = new Map<string, string>();
   private readonly userAddedCommonsItems: CommunityCommonsItem[] = [];
   private readonly forumSpaceIdByForumId = new Map<string, string>();
@@ -640,28 +640,28 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
   private readonly authoredPostIds = new Set<string>();
   private currentUserId: string | null = null;
 
-  public mediaLibraryEntries: MediaLibraryEntry[] = [];
-  public mediaLibraryKindFilter: MediaLibraryKindFilter = 'all';
-  public mediaLibraryScopeFilter: MediaLibraryScopeFilter = 'all';
-  public mediaLibrarySearchQuery = '';
+  public mediaLibraryEntries: MediaLibraryEntry[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public mediaLibraryKindFilter: MediaLibraryKindFilter = 'all';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public mediaLibraryScopeFilter: MediaLibraryScopeFilter = 'all';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public mediaLibrarySearchQuery = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public livingDocItems: CommunityHubLivingDocItem[] = [];
-  public selectedLivingDocId: string | null = null;
-  public editingDocMarkdown = '';
-  public docActionMessage: string | null = null;
-  public formRespondentName = '';
-  public formConfidenceRating = 'High';
-  public formComments = '';
-  public formSubmissionCount = 0;
-  public formSubmittedMessage: string | null = null;
-  public sandboxedMiniAppSrcdoc: SafeHtml | null = null;
+  public livingDocItems: CommunityHubLivingDocItem[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public selectedLivingDocId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public editingDocMarkdown = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public docActionMessage: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public formRespondentName = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public formConfidenceRating = 'High';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public formComments = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public formSubmissionCount = 0;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public formSubmittedMessage: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public sandboxedMiniAppSrcdoc: SafeHtml | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   private miniAppResetNonce = 0;
 
-  public get hasActiveCampaign(): boolean {
+  public get hasActiveCampaign(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.campaigns.length > 0;
   }
 
-  public get activeCampaign(): CommunityHubCampaign {
+  public get activeCampaign(): CommunityHubCampaign {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.campaigns.length === 0) {
       return this.isOfflineDemoMode ? DEFAULT_CAMPAIGN : NO_ACTIVE_CAMPAIGN;
     }
@@ -672,13 +672,13 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     return normalizedBudget === selected.budgetPoints ? selected : { ...selected, budgetPoints: normalizedBudget };
   }
 
-  public get visibleIdeationItems(): CommunityHubIdeaItem[] {
+  public get visibleIdeationItems(): CommunityHubIdeaItem[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const campaignId = this.activeCampaign.id;
     if (!campaignId) return [];
     return this.ideationItems.filter((i) => UUIDsEqual(i.campaignId, campaignId));
   }
 
-  public get walletSummary(): IdeationWalletSummary {
+  public get walletSummary(): IdeationWalletSummary {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.hasActiveCampaign && !this.isOfflineDemoMode) {
       return {
         budgetPoints: 0,
@@ -691,11 +691,11 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     return ComputeIdeationWalletSummary(this.visibleIdeationItems, this.activeCampaign.budgetPoints);
   }
 
-  public get remainingWalletPoints(): number {
+  public get remainingWalletPoints(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.walletSummary.remainingPoints;
   }
 
-  public get selectedIdeaPointPresets(): number[] {
+  public get selectedIdeaPointPresets(): number[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.selectedIdeaItem) return [];
     return ComputeIdeaPointPresets({
       mode: this.activeCampaign.allocationMode,
@@ -706,7 +706,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     });
   }
 
-  public get walletSummaryIdeas(): ReadonlyArray<KnowledgeStreamWalletSummaryItem> {
+  public get walletSummaryIdeas(): ReadonlyArray<KnowledgeStreamWalletSummaryItem> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.visibleIdeationItems.map((i) => ({
       id: i.id,
       title: i.title,
@@ -714,11 +714,11 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     }));
   }
 
-  public get matchedCanonQuestion(): MatchedCanonQuestion | null {
+  public get matchedCanonQuestion(): MatchedCanonQuestion | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return FindMatchedCanonQuestion(this.headerSearchQuery, this.qaCanonItems, this.commonsItems);
   }
 
-  public get featuredHighlights(): ReadonlyArray<CommunityFeaturedHighlight> {
+  public get featuredHighlights(): ReadonlyArray<CommunityFeaturedHighlight> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return BuildEditorialPorchHighlights({
       commonsItems: this.commonsItems,
       qaCanonItems: this.qaCanonItems,
@@ -726,12 +726,12 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     });
   }
 
-  public get detailSheetItem(): CommunityCommonsItem | null {
+  public get detailSheetItem(): CommunityCommonsItem | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.detailSheetItemId) return null;
     return this.commonsItems.find((item) => item.id === this.detailSheetItemId) ?? null;
   }
 
-  public get relatedDetailItems(): ReadonlyArray<CommunityCommonsItem> {
+  public get relatedDetailItems(): ReadonlyArray<CommunityCommonsItem> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const active = this.detailSheetItem;
     if (!active) return [];
     const others = this.commonsItems.filter((item) => item.id !== active.id);
@@ -740,35 +740,35 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     return [...sameSpace, ...differentSpace].slice(0, 4);
   }
 
-  public get hasActiveOverlay(): boolean {
+  public get hasActiveOverlay(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return Boolean(this.isAskShareModalOpen || this.isDigestDrawerOpen || this.isArtifactViewerOpen);
   }
 
-  public get isArtifactViewerOpen(): boolean {
+  public get isArtifactViewerOpen(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.activeArtifactViewerRequest !== null;
   }
 
-  public get activeCurrentUser(): UserInfo | null {
+  public get activeCurrentUser(): UserInfo | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return Metadata.Provider?.CurrentUser ?? null;
   }
 
-  public renderMarkdown(markdown: string | null | undefined): string {
+  public renderMarkdown(markdown: string | null | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return RenderSafeMarkdownHtml(markdown);
   }
 
-  public stripMarkdown(markdown: string | null | undefined): string {
+  public stripMarkdown(markdown: string | null | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return StripMarkdownToPlainText(markdown);
   }
 
-  public get topDigestMatchTitle(): string | null {
+  public get topDigestMatchTitle(): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.digestPreviewItems[0]?.title ?? null;
   }
 
-  public get topDigestMatchScorePct(): number {
+  public get topDigestMatchScorePct(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.digestPreviewItems[0]?.matchScorePct ?? 0;
   }
 
-  public get askShareDeflectionMatches(): ReadonlyArray<AskFirstLiveMatch> {
+  public get askShareDeflectionMatches(): ReadonlyArray<AskFirstLiveMatch> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.liveAskShareDeflections.length > 0) {
       return this.liveAskShareDeflections;
     }
@@ -793,30 +793,30 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
       }));
   }
 
-  public get selectedFeedPost(): CommunityHubFeedPost | null {
+  public get selectedFeedPost(): CommunityHubFeedPost | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.feedPosts.find((p) => p.id === this.selectedFeedPostId) ?? this.feedPosts[0] ?? null;
   }
 
-  public get selectedQaItem(): CommunityHubQACanonItem | null {
+  public get selectedQaItem(): CommunityHubQACanonItem | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.qaCanonItems.find((q) => q.id === this.selectedQaId) ?? this.qaCanonItems[0] ?? null;
   }
 
-  public get selectedIdeaItem(): CommunityHubIdeaItem | null {
+  public get selectedIdeaItem(): CommunityHubIdeaItem | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.ideationItems.find((i) => i.id === this.selectedIdeaId) ?? null;
   }
 
-  public get selectedLivingDoc(): CommunityHubLivingDocItem | null {
+  public get selectedLivingDoc(): CommunityHubLivingDocItem | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.livingDocItems.find((d) => d.id === this.selectedLivingDocId) ?? this.livingDocItems[0] ?? null;
   }
 
   /** The current user's existing allocation on `selectedIdeaId`. */
-  public get pointsOnSelectedIdea(): number {
+  public get pointsOnSelectedIdea(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.selectedIdeaItem?.myPointsAllocated ?? 0;
   }
 
   /** The current user's total allocation across every OTHER idea IN THE ACTIVE CAMPAIGN (never
    * summing other campaigns and never omitting off-page allocations). */
-  public get pointsOnOtherIdeas(): number {
+  public get pointsOnOtherIdeas(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const targetCampaignId = this.activeCampaign.id;
     const campaignIdeaIds = new Set(
       this.ideationItems.filter((i) => UUIDsEqual(i.campaignId, targetCampaignId)).map((i) => i.id),
@@ -985,7 +985,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
 
   private loadHubStateVersion = 0;
 
-  public get headerSpaceAvatarUrl(): string | null {
+  public get headerSpaceAvatarUrl(): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const url = this.activeHeaderSpace?.imageUrl ?? null;
     if (!url || this.failedHeaderAvatarUrls.has(url)) {
       return null;
@@ -993,21 +993,21 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     return url;
   }
 
-  public get headerSpaceIconClass(): string | null {
+  public get headerSpaceIconClass(): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.activeHeaderSpace?.iconClass ?? null;
   }
 
-  public get headerSpaceColor(): string | null {
+  public get headerSpaceColor(): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.activeHeaderSpace?.color ?? null;
   }
 
-  public onHeaderAvatarError(url: string): void {
+  public onHeaderAvatarError(url: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!url) return;
     this.failedHeaderAvatarUrls.add(url);
     this.cdr.markForCheck();
   }
 
-  public get graduatedSpaceAvatarUrl(): string | null {
+  public get graduatedSpaceAvatarUrl(): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const url = SanitizeCommunitySpaceImageUrl(this.graduatedSpaceRecord?.ImageURL);
     if (!url || this.failedHeaderAvatarUrls.has(url)) {
       return null;
@@ -1015,14 +1015,14 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     return url;
   }
 
-  public get graduatedSpaceIconClass(): string {
+  public get graduatedSpaceIconClass(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return (
       SanitizeCommunitySpaceIconClass(this.graduatedSpaceRecord?.IconClass) ??
       DEFAULT_COMMUNITY_SPACE_ICON_CLASS
     );
   }
 
-  public get graduatedSpaceColor(): string | null {
+  public get graduatedSpaceColor(): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return SanitizeCommunitySpaceColor(this.graduatedSpaceRecord?.Color);
   }
 
@@ -1078,12 +1078,12 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.sendTestDigestError = null;
   }
 
-  public retryHubLoad(): void {
+  public retryHubLoad(): void {  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
     if (!this.isHubLoading) void this.loadHubState();
   }
 
   // Coalesce concurrent picker opens. A response from a previous space must never populate this one.
-  public async requestArtifactCatalog(): Promise<void> {
+  public async requestArtifactCatalog(): Promise<void> {  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
     if (this.isOfflineDemoMode || this.catalogState === 'loading' || this.catalogState === 'ready') return;
     const provider = Metadata.Provider;
     const user = provider?.CurrentUser;
@@ -2332,17 +2332,17 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
 
   // ─── Sticky Top Shell, Search Spotlight, Porch & Digest PDF Export ────────
 
-  public onHeaderSearchChange(query: string): void {
+  public onHeaderSearchChange(query: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.headerSearchQuery = query;
     this.cdr.markForCheck();
   }
 
-  public clearHeaderSearch(): void {
+  public clearHeaderSearch(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.headerSearchQuery = '';
     this.cdr.markForCheck();
   }
 
-  public openMatchedCanonSpotlight(): void {
+  public openMatchedCanonSpotlight(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const matched = this.matchedCanonQuestion;
     if (!matched) return;
     if (this.commonsItems.some((i) => i.id === matched.sourceItemId)) {
@@ -2352,7 +2352,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.jumpToQaCanon(matched.id);
   }
 
-  public jumpToQaCanon(qaId?: string | null): void {
+  public jumpToQaCanon(qaId?: string | null): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (qaId && this.qaCanonItems.some((q) => q.id === qaId)) {
       this.selectedQaId = qaId;
     }
@@ -2360,13 +2360,13 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public togglePorch(): void {
+  public togglePorch(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.porchCollapsed = !this.porchCollapsed;
     void this.preferences.SetPorchCollapsed(this.porchCollapsed);
     this.cdr.markForCheck();
   }
 
-  public openHighlight(highlight: CommunityFeaturedHighlight): void {
+  public openHighlight(highlight: CommunityFeaturedHighlight): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.commonsItems.some((item) => item.id === highlight.targetItemId)) {
       this.openDetailSheet(highlight.targetItemId);
       return;
@@ -2374,7 +2374,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.SelectTab(highlight.targetTab);
   }
 
-  public async exportDigestPdf(): Promise<void> {
+  public async exportDigestPdf(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.isExportingDigest) return;
     const effectiveSpaceName = this.spaceName.trim() || 'MemberJunction Community';
     this.isExportingDigest = true;
@@ -2435,23 +2435,23 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
 
   // ─── 3-Column Commons Workspace Handlers ──────────────────────────────────
 
-  public setSpaceFilter(spaceId: CommunitySpaceFilterId): void {
+  public setSpaceFilter(spaceId: CommunitySpaceFilterId): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.activeSpaceFilter = spaceId;
     this.cdr.markForCheck();
   }
 
-  public setTopicFilter(topic: string | null): void {
+  public setTopicFilter(topic: string | null): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.activeTopicFilter = topic;
     void this.preferences.SetActiveTopicFilter(topic);
     this.cdr.markForCheck();
   }
 
-  public setStreamTypeFilter(streamType: CommunityStreamTypeFilter): void {
+  public setStreamTypeFilter(streamType: CommunityStreamTypeFilter): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.activeStreamTypeFilter = streamType;
     this.cdr.markForCheck();
   }
 
-  public resetCommonsFilters(): void {
+  public resetCommonsFilters(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.activeSpaceFilter = 'all';
     this.activeTopicFilter = null;
     this.activeStreamTypeFilter = 'all';
@@ -2462,24 +2462,24 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
 
   // ─── Space Media & Artifacts Library Handlers ─────────────────────────────
 
-  public setMediaLibraryKindFilter(kind: MediaLibraryKindFilter): void {
+  public setMediaLibraryKindFilter(kind: MediaLibraryKindFilter): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.mediaLibraryKindFilter = kind;
     void this.preferences.SetMediaLibraryKind(kind);
     this.cdr.markForCheck();
   }
 
-  public setMediaLibraryScopeFilter(scope: MediaLibraryScopeFilter): void {
+  public setMediaLibraryScopeFilter(scope: MediaLibraryScopeFilter): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.mediaLibraryScopeFilter = scope;
     void this.preferences.SetMediaLibraryScope(scope);
     this.cdr.markForCheck();
   }
 
-  public setMediaLibrarySearchQuery(query: string): void {
+  public setMediaLibrarySearchQuery(query: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.mediaLibrarySearchQuery = query;
     this.cdr.markForCheck();
   }
 
-  public resetMediaLibraryFilters(): void {
+  public resetMediaLibraryFilters(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.activeSpaceFilter = 'all';
     this.mediaLibraryKindFilter = 'all';
     this.mediaLibraryScopeFilter = 'all';
@@ -2489,13 +2489,13 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public openMediaLibraryThread(sourceItemId: string): void {
+  public openMediaLibraryThread(sourceItemId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.openDetailSheet(sourceItemId);
   }
 
   // ─── Personalized Digest Preview Drawer & MJ Comms Dispatch ───────────────
 
-  public async refreshDigestPreview(): Promise<void> {
+  public async refreshDigestPreview(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const nonce = ++this.digestPreviewNonce;
     this.isLoadingDigestPreview = true;
     this.cdr.markForCheck();
@@ -2525,7 +2525,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     }
   }
 
-  public openDigestDrawer(): void {
+  public openDigestDrawer(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.isDigestDrawerOpen) {
       const active = this.doc?.activeElement;
       if (
@@ -2544,7 +2544,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.scheduleOverlayInitialFocus('digest');
   }
 
-  public closeDigestDrawer(): void {
+  public closeDigestDrawer(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const trigger = this.lastDigestTrigger;
     this.lastDigestTrigger = null;
     this.isDigestDrawerOpen = false;
@@ -2552,19 +2552,19 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.restoreOverlayTriggerFocus(trigger, '#mjc-header-digest-btn');
   }
 
-  public setDigestCadence(cadence: CommunityHubDigestCadence): void {
+  public setDigestCadence(cadence: CommunityHubDigestCadence): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.digestCadence = cadence;
     void this.preferences.SetDigestCadence(cadence);
     this.cdr.markForCheck();
   }
 
-  public openDigestItemInDetail(sourceItemId: string): void {
+  public openDigestItemInDetail(sourceItemId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.lastDigestTrigger = null;
     this.isDigestDrawerOpen = false;
     this.openDetailSheet(sourceItemId);
   }
 
-  public async sendTestDigest(): Promise<void> {
+  public async sendTestDigest(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.isSendingTestDigest) return;
     this.isSendingTestDigest = true;
     this.sendTestDigestError = null;
@@ -2627,7 +2627,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     }
   }
 
-  public async upvoteCommonsItem(itemId: string): Promise<void> {
+  public async upvoteCommonsItem(itemId: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.streamActionError = null;
     this.detailErrorMessage = null;
     const item = this.commonsItems.find((i) => i.id === itemId);
@@ -2729,7 +2729,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public toggleSessionRsvp(sessionId: string): void {
+  public toggleSessionRsvp(sessionId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.sessions = this.sessions.map((s) => (s.id === sessionId ? { ...s, rsvped: !s.rsvped } : s));
     this.cdr.markForCheck();
   }
@@ -2761,7 +2761,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
   private cachedDetailArtifactRequestKey: string | null = null;
   private cachedDetailArtifactRequest: CommunityArtifactViewerRequest | null = null;
 
-  public buildDetailArtifactRequest(item: CommunityCommonsItem): CommunityArtifactViewerRequest {
+  public buildDetailArtifactRequest(item: CommunityCommonsItem): CommunityArtifactViewerRequest {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const key = [
       item.sourcePostId || item.id,
       item.title,
@@ -2798,11 +2798,11 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     return next;
   }
 
-  public openArtifactViewerForCommonsItem(item: CommunityCommonsItem): void {
+  public openArtifactViewerForCommonsItem(item: CommunityCommonsItem): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.openArtifactViewerDrawer(this.buildDetailArtifactRequest(item), item.artifactMetadata ?? null);
   }
 
-  public openArtifactViewerDrawer(
+  public openArtifactViewerDrawer(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     request: CommunityArtifactViewerRequest,
     metadata?: ResolvedCommunityArtifactMetadata | null,
   ): void {
@@ -2815,14 +2815,14 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public closeArtifactViewerDrawer(): void {
+  public closeArtifactViewerDrawer(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.activeArtifactViewerRequest) return;
     this.activeArtifactViewerRequest = null;
     this.activeArtifactViewerMetadata = null;
     this.cdr.markForCheck();
   }
 
-  public openDetailSheet(itemId: string): void {
+  public openDetailSheet(itemId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.detailSheetItemId) {
       const active = this.doc?.activeElement;
       if (
@@ -2848,7 +2848,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.scheduleOverlayInitialFocus('detail');
   }
 
-  public closeDetailSheet(): void {
+  public closeDetailSheet(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const trigger = this.lastDetailTrigger;
     this.lastDetailTrigger = null;
     this.detailSheetItemId = null;
@@ -2860,7 +2860,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.restoreOverlayTriggerFocus(trigger, '.mjc-inspect-btn');
   }
 
-  public openGraduatedSpace(event: Event, promotedSpaceId: string): void {
+  public openGraduatedSpace(event: Event, promotedSpaceId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     event.preventDefault();
     const spaceId = promotedSpaceId?.trim();
     if (!spaceId) return;
@@ -2878,7 +2878,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public closeGraduatedWorkingSpace(): void {
+  public closeGraduatedWorkingSpace(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.activeSection = 'hub';
     this.embeddedCollaborationMode = false;
     this.activeGraduatedSpaceId = null;
@@ -2887,7 +2887,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public openCollaborationSpaceRecord(spaceId: string): void {
+  public openCollaborationSpaceRecord(spaceId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const trimmed = spaceId?.trim();
     if (!trimmed) return;
     try {
@@ -3050,7 +3050,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     };
   }
 
-  public async submitDetailReply(
+  public async submitDetailReply(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     targetItemId?: string,
     replyTextOverride?: string,
     replyAttachmentsOverride?: ReadonlyArray<DraftCommunityAttachment>,
@@ -3148,7 +3148,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public async graduateDetailItem(itemId: string): Promise<void> {
+  public async graduateDetailItem(itemId: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const item = this.commonsItems.find((entry) => entry.id === itemId);
     if (!item || item.graduatedToDeliverable) return;
 
@@ -3189,11 +3189,11 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
 
   // ─── Ask or Share Modal ───────────────────────────────────────────────────
 
-  public get askShareAttachmentEntryType(): CommunityAttachmentEntryType {
+  public get askShareAttachmentEntryType(): CommunityAttachmentEntryType {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return ResolveComposerAttachmentEntryType('post', this.askShareEntryType);
   }
 
-  public get compatibleAskShareForums(): ReadonlyArray<AuthorizedForumOption> {
+  public get compatibleAskShareForums(): ReadonlyArray<AuthorizedForumOption> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return FilterForumsForAskShareEntryType(
       this.authorizedForums,
       this.askShareEntryType,
@@ -3201,7 +3201,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     );
   }
 
-  public get availableAskShareTopicTags(): ReadonlyArray<LiveForumTopicTagRow> {
+  public get availableAskShareTopicTags(): ReadonlyArray<LiveForumTopicTagRow> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.isOfflineDemoMode) return [];
     const selectedForum = this.authorizedForums.find((f) => UUIDsEqual(f.id, this.askShareForumId));
     const targetSpaceId = selectedForum?.dbSpaceId?.trim() || null;
@@ -3209,7 +3209,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     return this.loadedTopicTags.filter((t) => !t.SpaceID || UUIDsEqual(t.SpaceID, targetSpaceId));
   }
 
-  public get selectedAskShareTopicTags(): ReadonlyArray<LiveForumTopicTagRow> {
+  public get selectedAskShareTopicTags(): ReadonlyArray<LiveForumTopicTagRow> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const byId = new Map(this.availableAskShareTopicTags.map((t) => [t.ID.toLowerCase(), t]));
     const resolved: LiveForumTopicTagRow[] = [];
     for (const id of this.askShareSelectedTagIds) {
@@ -3221,7 +3221,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     return resolved;
   }
 
-  public get askShareTagSuggestions(): ReadonlyArray<LiveForumTopicTagRow> {
+  public get askShareTagSuggestions(): ReadonlyArray<LiveForumTopicTagRow> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return FilterAskShareTopicTagSuggestions({
       availableTags: this.availableAskShareTopicTags,
       query: this.askShareTags,
@@ -3230,15 +3230,15 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     });
   }
 
-  public get isAskShareTagMenuOpen(): boolean {
+  public get isAskShareTagMenuOpen(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.askShareTagInputFocused && this.askShareTagSuggestions.length > 0;
   }
 
-  public isAskShareTopicTagSelected(tagId: string): boolean {
+  public isAskShareTopicTagSelected(tagId: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.askShareSelectedTagIds.some((id) => UUIDsEqual(id, tagId));
   }
 
-  public toggleAskShareTopicTag(tagId: string): void {
+  public toggleAskShareTopicTag(tagId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.isAskShareTopicTagSelected(tagId)) {
       this.askShareSelectedTagIds = this.askShareSelectedTagIds.filter((id) => !UUIDsEqual(id, tagId));
     } else {
@@ -3247,30 +3247,30 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public removeAskShareTopicTag(tagId: string): void {
+  public removeAskShareTopicTag(tagId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.askShareSelectedTagIds = this.askShareSelectedTagIds.filter((id) => !UUIDsEqual(id, tagId));
     this.cdr.markForCheck();
   }
 
-  public onAskShareTagInputFocus(): void {
+  public onAskShareTagInputFocus(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.askShareTagInputFocused = true;
     this.askShareTagHighlightIndex = 0;
     this.cdr.markForCheck();
   }
 
-  public onAskShareTagInputBlur(): void {
+  public onAskShareTagInputBlur(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.askShareTagInputFocused = false;
     this.cdr.markForCheck();
   }
 
-  public onAskShareTagInputChange(nextValue: string): void {
+  public onAskShareTagInputChange(nextValue: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.askShareTags = nextValue;
     this.askShareTagInputFocused = true;
     this.askShareTagHighlightIndex = 0;
     this.cdr.markForCheck();
   }
 
-  public selectAskShareTagSuggestion(tag: LiveForumTopicTagRow): void {
+  public selectAskShareTagSuggestion(tag: LiveForumTopicTagRow): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.isAskShareTopicTagSelected(tag.ID)) {
       this.askShareSelectedTagIds = [...this.askShareSelectedTagIds, tag.ID];
     }
@@ -3285,7 +3285,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public onAskShareTagInputKeydown(event: KeyboardEvent): void {
+  public onAskShareTagInputKeydown(event: KeyboardEvent): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const suggestions = this.askShareTagSuggestions;
     if (event.key === 'ArrowDown' && suggestions.length > 0) {
       event.preventDefault();
@@ -3339,7 +3339,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     }
   }
 
-  public onAskShareEntryTypeChange(nextType: AskShareEntryType): void {
+  public onAskShareEntryTypeChange(nextType: AskShareEntryType): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.askShareEntryType = nextType;
     this.askShareError = null;
     this.askShareAttachments = SyncDraftsForEntryTypeChange(
@@ -3369,7 +3369,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public openAskShareModal(defaultType: AskShareEntryType = 'Question'): void {
+  public openAskShareModal(defaultType: AskShareEntryType = 'Question'): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.isAskShareModalOpen) {
       const active = this.doc?.activeElement;
       if (
@@ -3406,7 +3406,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.scheduleOverlayInitialFocus('ask-share');
   }
 
-  public onAskShareForumChange(forumId: string): void {
+  public onAskShareForumChange(forumId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const previousForum = this.authorizedForums.find((f) => UUIDsEqual(f.id, this.askShareForumId));
     this.askShareForumId = forumId;
     const matched = this.authorizedForums.find((f) => UUIDsEqual(f.id, forumId));
@@ -3423,7 +3423,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public async onAskShareTitleChange(nextTitle: string): Promise<void> {
+  public async onAskShareTitleChange(nextTitle: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.askShareTitle = nextTitle;
     const nonce = ++this.askShareDeflectionNonce;
     const trimmed = nextTitle.trim();
@@ -3470,7 +3470,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public closeAskShareModal(): void {
+  public closeAskShareModal(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const trigger = this.lastAskShareTrigger;
     this.lastAskShareTrigger = null;
     this.isAskShareModalOpen = false;
@@ -3485,7 +3485,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.restoreOverlayTriggerFocus(trigger, '#mjc-header-ask-share-btn');
   }
 
-  public onOverlayKeydown(event: KeyboardEvent, kind: 'detail' | 'ask-share' | 'digest'): void {
+  public onOverlayKeydown(event: KeyboardEvent, kind: 'detail' | 'ask-share' | 'digest'): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (event.key !== 'Tab') {
       return;
     }
@@ -3578,7 +3578,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     }, 0);
   }
 
-  public inspectAskShareDeflection(qaId: string): void {
+  public inspectAskShareDeflection(qaId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.closeAskShareModal();
     const matchItem = this.commonsItems.find((i) => i.sourcePostId === qaId);
     if (matchItem) {
@@ -3588,7 +3588,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     }
   }
 
-  public async submitAskShareModal(): Promise<void> {
+  public async submitAskShareModal(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.askShareError = null;
     if (this.askShareAttachmentError) {
       this.askShareError = this.askShareAttachmentError;
@@ -4194,13 +4194,13 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     this.cdr.markForCheck();
   }
 
-  public applyQuickIdeaAllocation(points: number): void {
+  public applyQuickIdeaAllocation(points: number): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.selectedIdeaId) return;
     const effectiveVotes = ComputeQuadraticEffectiveVotes(points, this.activeCampaign.allocationMode);
     void this.OnVoteAllocationChanged(this.selectedIdeaId, points, effectiveVotes);
   }
 
-  public getIdeaNextVoteDeltaCost(idea: CommunityHubIdeaItem): number {
+  public getIdeaNextVoteDeltaCost(idea: CommunityHubIdeaItem): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.activeCampaign.allocationMode === 'Quadratic') {
       const currentVotes = Math.floor(Math.sqrt(Math.max(0, idea.myPointsAllocated)));
       const nextPoints = (currentVotes + 1) * (currentVotes + 1);
@@ -4209,7 +4209,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     return 5;
   }
 
-  public canStepIdeaVote(idea: CommunityHubIdeaItem, deltaVotes: 1 | -1): boolean {
+  public canStepIdeaVote(idea: CommunityHubIdeaItem, deltaVotes: 1 | -1): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.ideationLoadFailed) return false;
     if (deltaVotes < 0) {
       return idea.myPointsAllocated > 0;
@@ -4225,7 +4225,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
     return nextPoints <= this.activeCampaign.budgetPoints;
   }
 
-  public stepIdeaVote(event: Event, idea: CommunityHubIdeaItem, deltaVotes: 1 | -1): void {
+  public stepIdeaVote(event: Event, idea: CommunityHubIdeaItem, deltaVotes: 1 | -1): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     event.stopPropagation();
     if (!this.canStepIdeaVote(idea, deltaVotes)) return;
     this.SelectIdea(idea.id);

@@ -50,8 +50,8 @@ export class CommunityAttachmentGalleryComponent {
   private readonly doc = inject(DOCUMENT);
 
   private readonly instanceId = ++nextGalleryInstanceId;
-  public readonly lightboxTitleId = `mjc-att-lightbox-title-${this.instanceId}`;
-  public readonly artifactModalTitleId = `mjc-att-artifact-modal-title-${this.instanceId}`;
+  public readonly lightboxTitleId = `mjc-att-lightbox-title-${this.instanceId}`;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public readonly artifactModalTitleId = `mjc-att-artifact-modal-title-${this.instanceId}`;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   private rawAttachments: ReadonlyArray<CommunityAttachmentItem> = [];
   private galleryMode: AttachmentGalleryMode = 'full';
@@ -62,30 +62,30 @@ export class CommunityAttachmentGalleryComponent {
   @ViewChild('lightboxDialog') private lightboxDialog?: ElementRef<HTMLElement>;
   @ViewChild('artifactModalDialog') private artifactModalDialog?: ElementRef<HTMLElement>;
 
-  public model: AttachmentGalleryModel = BuildAttachmentGalleryModel([]);
-  public activeSlideIndex = 0;
-  public activeAudioIndex = 0;
-  public lightboxIndex: number | null = null;
-  public fullPreviewArtifactId: string | null = null;
-  public carouselAnnouncement = '';
-  public audioAnnouncement = '';
+  public model: AttachmentGalleryModel = BuildAttachmentGalleryModel([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public activeSlideIndex = 0;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public activeAudioIndex = 0;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public lightboxIndex: number | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public fullPreviewArtifactId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public carouselAnnouncement = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public audioAnnouncement = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  @Input() public ariaLabel = 'Post attachments';
+  @Input() public ariaLabel = 'Post attachments';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   @Input()
-  public set mode(value: AttachmentGalleryMode) {
+  public set mode(value: AttachmentGalleryMode) {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.galleryMode !== value) {
       this.galleryMode = value;
       this.syncExpandedArtifacts();
       this.cdr.markForCheck();
     }
   }
-  public get mode(): AttachmentGalleryMode {
+  public get mode(): AttachmentGalleryMode {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.galleryMode;
   }
 
   @Input()
-  public set attachments(value: ReadonlyArray<CommunityAttachmentItem> | null | undefined) {
+  public set attachments(value: ReadonlyArray<CommunityAttachmentItem> | null | undefined) {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const next = value ?? [];
     this.rawAttachments = next;
     this.model = BuildAttachmentGalleryModel(next);
@@ -98,32 +98,32 @@ export class CommunityAttachmentGalleryComponent {
     this.syncExpandedArtifacts();
     this.cdr.markForCheck();
   }
-  public get attachments(): ReadonlyArray<CommunityAttachmentItem> {
+  public get attachments(): ReadonlyArray<CommunityAttachmentItem> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.rawAttachments;
   }
 
-  public get hasAttachments(): boolean {
+  public get hasAttachments(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.model.totalCount > 0;
   }
 
-  public get activeVisualSlide(): SanitizedVisualMediaItem | null {
+  public get activeVisualSlide(): SanitizedVisualMediaItem | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.model.visualMedia.length === 0) return null;
     return this.model.visualMedia[ClampSlideIndex(this.activeSlideIndex, this.model.visualMedia.length)] ?? null;
   }
 
-  public get activeAudioTrack(): SanitizedAudioTrackItem | null {
+  public get activeAudioTrack(): SanitizedAudioTrackItem | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.model.audioTracks.length === 0) return null;
     return this.model.audioTracks[ClampSlideIndex(this.activeAudioIndex, this.model.audioTracks.length)] ?? null;
   }
 
-  public get lightboxItem(): SanitizedVisualMediaItem | null {
+  public get lightboxItem(): SanitizedVisualMediaItem | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.lightboxIndex === null || this.model.visualMedia.length === 0) {
       return null;
     }
     return this.model.visualMedia[ClampSlideIndex(this.lightboxIndex, this.model.visualMedia.length)] ?? null;
   }
 
-  public get fullPreviewArtifact(): SanitizedArtifactCardItem | null {
+  public get fullPreviewArtifact(): SanitizedArtifactCardItem | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.fullPreviewArtifactId) return null;
     return this.model.artifacts.find((a) => a.id === this.fullPreviewArtifactId) ?? null;
   }
@@ -139,11 +139,11 @@ export class CommunityAttachmentGalleryComponent {
     }
   }
 
-  public isArtifactExpanded(artifactId: string): boolean {
+  public isArtifactExpanded(artifactId: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.expandedArtifactIds.has(artifactId);
   }
 
-  public toggleArtifactPreview(artifactId: string): void {
+  public toggleArtifactPreview(artifactId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.expandedArtifactIds.has(artifactId)) {
       this.expandedArtifactIds.delete(artifactId);
     } else {
@@ -152,7 +152,7 @@ export class CommunityAttachmentGalleryComponent {
     this.cdr.markForCheck();
   }
 
-  public getTrustedSrcdoc(artifact: SanitizedArtifactCardItem): SafeHtml | null {
+  public getTrustedSrcdoc(artifact: SanitizedArtifactCardItem): SafeHtml | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const html = artifact.preview.sandboxedHtmlDocument;
     if (!html) return null;
     const cacheKey = `${artifact.id}::${html}`;
@@ -165,7 +165,7 @@ export class CommunityAttachmentGalleryComponent {
 
   // ─── Visual Media Carousel ────────────────────────────────────────────────
 
-  public goToSlide(index: number): void {
+  public goToSlide(index: number): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.model.visualMedia.length === 0) return;
     const nextIdx = ClampSlideIndex(index, this.model.visualMedia.length);
     this.activeSlideIndex = nextIdx;
@@ -176,19 +176,19 @@ export class CommunityAttachmentGalleryComponent {
     this.cdr.markForCheck();
   }
 
-  public prevSlide(): void {
+  public prevSlide(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.model.visualMedia.length <= 1) return;
     const nextIdx = StepCarouselIndex(this.activeSlideIndex, -1, this.model.visualMedia.length, true);
     this.goToSlide(nextIdx);
   }
 
-  public nextSlide(): void {
+  public nextSlide(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.model.visualMedia.length <= 1) return;
     const nextIdx = StepCarouselIndex(this.activeSlideIndex, 1, this.model.visualMedia.length, true);
     this.goToSlide(nextIdx);
   }
 
-  public onCarouselKeydown(event: KeyboardEvent): void {
+  public onCarouselKeydown(event: KeyboardEvent): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const target = event.target;
     if (
       target instanceof HTMLElement &&
@@ -218,7 +218,7 @@ export class CommunityAttachmentGalleryComponent {
 
   // ─── Audio Carousel / Track Switcher ──────────────────────────────────────
 
-  public selectAudioTrack(index: number): void {
+  public selectAudioTrack(index: number): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.model.audioTracks.length === 0) return;
     const nextIdx = ClampSlideIndex(index, this.model.audioTracks.length);
     this.activeAudioIndex = nextIdx;
@@ -229,13 +229,13 @@ export class CommunityAttachmentGalleryComponent {
     this.cdr.markForCheck();
   }
 
-  public prevAudioTrack(): void {
+  public prevAudioTrack(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.model.audioTracks.length <= 1) return;
     const nextIdx = StepCarouselIndex(this.activeAudioIndex, -1, this.model.audioTracks.length, true);
     this.selectAudioTrack(nextIdx);
   }
 
-  public nextAudioTrack(): void {
+  public nextAudioTrack(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.model.audioTracks.length <= 1) return;
     const nextIdx = StepCarouselIndex(this.activeAudioIndex, 1, this.model.audioTracks.length, true);
     this.selectAudioTrack(nextIdx);
@@ -243,7 +243,7 @@ export class CommunityAttachmentGalleryComponent {
 
   // ─── Lightbox Modal (Escape, ArrowLeft/ArrowRight, Focus Trap & Restore) ──
 
-  public openLightbox(index: number): void {
+  public openLightbox(index: number): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.model.visualMedia.length === 0) return;
     this.captureTriggerFocus();
     this.fullPreviewArtifactId = null;
@@ -252,28 +252,28 @@ export class CommunityAttachmentGalleryComponent {
     this.scheduleModalInitialFocus('lightbox');
   }
 
-  public closeLightbox(): void {
+  public closeLightbox(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.lightboxIndex === null) return;
     this.lightboxIndex = null;
     this.cdr.markForCheck();
     this.restoreTriggerFocus();
   }
 
-  public prevLightboxItem(): void {
+  public prevLightboxItem(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.lightboxIndex === null || this.model.visualMedia.length <= 1) return;
     this.lightboxIndex = StepCarouselIndex(this.lightboxIndex, -1, this.model.visualMedia.length, true);
     this.activeSlideIndex = this.lightboxIndex;
     this.cdr.markForCheck();
   }
 
-  public nextLightboxItem(): void {
+  public nextLightboxItem(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.lightboxIndex === null || this.model.visualMedia.length <= 1) return;
     this.lightboxIndex = StepCarouselIndex(this.lightboxIndex, 1, this.model.visualMedia.length, true);
     this.activeSlideIndex = this.lightboxIndex;
     this.cdr.markForCheck();
   }
 
-  public onLightboxKeydown(event: KeyboardEvent): void {
+  public onLightboxKeydown(event: KeyboardEvent): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (event.key === 'Tab') {
       this.trapTabFocus(event, this.lightboxDialog?.nativeElement);
       return;
@@ -293,7 +293,7 @@ export class CommunityAttachmentGalleryComponent {
 
   // ─── Embedded MJ Artifact Full Preview Modal ──────────────────────────────
 
-  public openArtifactFullPreview(artifactId: string): void {
+  public openArtifactFullPreview(artifactId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.model.artifacts.some((a) => a.id === artifactId)) return;
     this.captureTriggerFocus();
     this.lightboxIndex = null;
@@ -302,14 +302,14 @@ export class CommunityAttachmentGalleryComponent {
     this.scheduleModalInitialFocus('artifact');
   }
 
-  public closeArtifactFullPreview(): void {
+  public closeArtifactFullPreview(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.fullPreviewArtifactId) return;
     this.fullPreviewArtifactId = null;
     this.cdr.markForCheck();
     this.restoreTriggerFocus();
   }
 
-  public onArtifactModalKeydown(event: KeyboardEvent): void {
+  public onArtifactModalKeydown(event: KeyboardEvent): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (event.key === 'Tab') {
       this.trapTabFocus(event, this.artifactModalDialog?.nativeElement);
       return;

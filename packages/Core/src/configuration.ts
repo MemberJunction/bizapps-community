@@ -231,4 +231,4 @@ export class CommunityConfigurationResolver {
   }
 }
 
-export const resolveCommunityConfiguration = CommunityConfigurationResolver.Resolve;
+export const resolveCommunityConfiguration = CommunityConfigurationResolver.Resolve;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility

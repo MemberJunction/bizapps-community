@@ -283,9 +283,9 @@ export class CommunityOverviewHighlightsCardComponent extends BaseSpaceOverviewC
   private isInitialized = false;
   private metricsLoadVersion = 0;
 
-  public forumCount = 0;
-  public postCount = 0;
-  public canonVerifiedCount = 0;
+  public forumCount = 0;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public postCount = 0;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public canonVerifiedCount = 0;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   public ngOnInit(): void {
     this.isInitialized = true;
