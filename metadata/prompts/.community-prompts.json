@@ -70,7 +70,7 @@
         {
           "fields": {
             "PromptID": "@parent:ID",
-            "ModelID": "@lookup:MJ: AI Models.Name=GPT 5.4-mini",
+            "ModelID": "461042D2-3E2D-4978-B618-978C1B0C6D43",
             "VendorID": "@lookup:MJ: AI Vendors.Name=OpenAI",
             "Priority": 5,
             "Status": "Active"
