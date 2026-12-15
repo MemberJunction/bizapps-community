@@ -7,9 +7,9 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
     "@changesets/cli": "^2.29.8",
-    "@memberjunction/cli": "6.3.0-edge.1",
-    "@memberjunction/core": "6.3.0-edge.1",
-    "@memberjunction/global": "6.3.0-edge.1",
+    "@memberjunction/cli": "6.3.0-edge.4",
+    "@memberjunction/core": "6.3.0-edge.4",
+    "@memberjunction/global": "6.3.0-edge.4",
     "@playwright/test": "1.58.1",
     "esbuild": "0.27.3",
     "turbo": "^2.9.3",

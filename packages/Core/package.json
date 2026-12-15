@@ -17,10 +17,10 @@
   },
   "license": "BUSL-1.1",
   "peerDependencies": {
-    "@memberjunction/global": "^6.3.0-edge.1"
+    "@memberjunction/global": ">=6.3.0-edge.4 <6.4.0"
   },
   "devDependencies": {
-    "@memberjunction/global": "6.3.0-edge.1",
+    "@memberjunction/global": "6.3.0-edge.4",
     "@types/node": "24.10.11",
     "typescript": "5.9.3"
   },

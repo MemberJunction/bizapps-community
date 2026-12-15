@@ -18,7 +18,7 @@ overrides:
   '@angular/platform-browser': '21.2.22'
   '@angular/router': '21.2.22'
   '@angular/cdk': '21.2.14'
-  '@memberjunction/*': '6.3.0-edge.1'
+  '@memberjunction/*': '>=6.3.0-edge.4 <6.4.0'
   # vitest's transformer: vite 8 (oxc) leaves the test files' decorators in place and Node refuses them; 7 is what the workspace runs
   vite: '7.3.6'
 
