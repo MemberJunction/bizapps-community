@@ -1,0 +1,18 @@
+# @mj-biz-apps/community-ng-widgets
+
+## 7.0.0
+
+### Major Changes
+
+- 8930acf: Release v7.0.0, the first release, for MemberJunction 6.3 (line `6.3`, MJ `>=6.3.0-edge.4 <6.4.0`). Requires the v7 BizApps: `mj-bizapps-common`, `mj-bizapps-tasks`, `mj-bizapps-forms` and `mj-bizapps-collaboration` at `>=7.0.0 <8.0.0`. Ships the app's `metadata/` as a `v7.0.x` Metadata_Sync migration, so a fresh install gets its application, actions, RLS filters and permissions.
+
+### Patch Changes
+
+- Updated dependencies [f7320db]
+- Updated dependencies [66953e8]
+- Updated dependencies [5f37498]
+- Updated dependencies [66ed7a2]
+- Updated dependencies [8930acf]
+  - @mj-biz-apps/community-engine-base@7.0.0
+  - @mj-biz-apps/community-entities@7.0.0
+  - @mj-biz-apps/community-core@7.0.0
