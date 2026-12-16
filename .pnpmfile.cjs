@@ -1,10 +1,10 @@
 // Enforces pnpm-workspace.yaml's '@memberjunction/*' override on every package pnpm resolves.
 //
-// pnpm 10 reads the '@memberjunction/*' key as one literal package name, not a pattern, so the override does not reach
-// the dependencies of published packages. Collaboration's and Tasks' 7.0.0 packages declare MJ dependencies as
-// '>=6.3.0-edge.4 <6.4.0'; once 6.3.0-edge.5 was published, pnpm installed it beside the pinned edge.4 (136 MJ packages in
-// two versions). Two MJ copies split MJ's singletons and class registrations, so this hook rewrites every MJ dependency
-// to the one pinned version.
+// pnpm 10.33.0 does not match the '@memberjunction/*' key as a pattern: it pins nothing (an exact name such as
+// '@memberjunction/ai-prompts' does work). Collaboration's and Tasks' 7.0.0 packages declare MJ as peers
+// '>=6.3.0-edge.4 <6.4.0'. The peers no workspace package provides are auto-installed (autoInstallPeers) at the newest
+// version in range; once 6.3.0-edge.5 was published, a clean resolution put 136 MJ packages in both edge.4 and edge.5.
+// The pin exists to keep one MJ version, so this hook rewrites every MJ dependency and peer to it.
 //
 // Only MJ's lockstep packages are pinned: a dependency whose declared range starts at MJ's major version. Some packages in
 // the scope keep their own version line (Skyway: '@memberjunction/skyway-core' '^0.9.0') and are left alone.

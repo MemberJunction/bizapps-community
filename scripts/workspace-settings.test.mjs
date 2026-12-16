@@ -56,9 +56,10 @@ test("the '@memberjunction/*' override is the open line's exact mjVersion", () =
   assert.equal(m[1], open.mjVersion);
 });
 
-// pnpm 10 does not apply the '@memberjunction/*' override to dependencies of published packages: Collaboration's and
-// Tasks' 7.0.0 packages ask for '>=6.3.0-edge.4 <6.4.0' and got 6.3.0-edge.5, a second MJ copy beside the pinned one.
-// .pnpmfile.cjs enforces the pin; this test reads the result pnpm actually wrote.
+// pnpm 10 does not match the '@memberjunction/*' override key as a pattern, so it pins nothing: the MJ peers of
+// Collaboration's and Tasks' 7.0.0 packages ('>=6.3.0-edge.4 <6.4.0') that no workspace package provides were
+// auto-installed at 6.3.0-edge.5, a second MJ version beside the pinned one. .pnpmfile.cjs enforces the pin; this test
+// reads the result pnpm actually wrote.
 test("pnpm-lock.yaml resolves every @memberjunction package to the '@memberjunction/*' pin", () => {
   const pinned = /^\s+'@memberjunction\/\*':\s*'([^']+)'/m.exec(workspaceYaml)?.[1];
   assert.ok(pinned, "pnpm-workspace.yaml has no '@memberjunction/*' override");

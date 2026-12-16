@@ -18,7 +18,7 @@ overrides:
   '@memberjunction/*': 6.3.0-edge.4
   vite: 7.3.6
 
-pnpmfileChecksum: sha256-JREz1CbI/SHlTa5ZM5SXGHWjHgnsadoyF0sfOMXND+g=
+pnpmfileChecksum: sha256-nQiWEsAZlNuog+8zOtDaPCQc7v2wbFVLGREhvyhNfrQ=
 
 importers:
 
@@ -11042,7 +11042,7 @@ snapshots:
       - canvas
     optional: true
 
-  '@hyperframes/engine@0.8.134':
+  '@hyperframes/engine@0.8.134(@types/node@24.10.11)':
     dependencies:
       '@hono/node-server': 2.1.13(hono@4.13.27)
       '@hyperframes/core': 0.8.134(@types/node@24.10.11)
@@ -11052,6 +11052,7 @@ snapshots:
       puppeteer: 25.19.0
       puppeteer-core: 25.19.0
     transitivePeerDependencies:
+      - '@types/node'
       - bufferutil
       - canvas
       - proxy-agent
@@ -11088,7 +11089,7 @@ snapshots:
     dependencies:
       '@hono/node-server': 2.1.13(hono@4.13.27)
       '@hyperframes/core': 0.8.134(@types/node@24.10.11)
-      '@hyperframes/engine': 0.8.134
+      '@hyperframes/engine': 0.8.134(@types/node@24.10.11)
       '@hyperframes/lint': 0.8.134
       '@hyperframes/parsers': 0.8.134
       '@hyperframes/studio-server': 0.8.134(@types/node@24.10.11)
@@ -18968,7 +18969,7 @@ snapshots:
   '@memberjunction/video-studio-render-worker@6.3.0-edge.4(@types/node@24.10.11)':
     dependencies:
       '@hyperframes/core': 0.8.134(@types/node@24.10.11)
-      '@hyperframes/engine': 0.8.134
+      '@hyperframes/engine': 0.8.134(@types/node@24.10.11)
       '@hyperframes/lint': 0.8.134
       '@hyperframes/parsers': 0.8.134
       '@hyperframes/producer': 0.8.134(@types/node@24.10.11)
