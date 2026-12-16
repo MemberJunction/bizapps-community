@@ -1,0 +1,23 @@
+{
+  "entity": "MJ: Entity Access Policies",
+  "filePattern": "**/.*.json",
+  "defaults": {},
+  "pull": {
+    "createNewFileIfNotFound": true,
+    "newFileName": ".community-entity-access-policies.json",
+    "appendRecordsToExistingFile": true,
+    "updateExistingRecords": true,
+    "preserveFields": [],
+    "excludeFields": [],
+    "mergeStrategy": "merge",
+    "backupBeforeUpdate": false,
+    "filter": "EntityID IN (SELECT ID FROM __mj.Entity WHERE SchemaName = '__mj_BizAppsCommunity')",
+    "ignoreNullFields": true,
+    "ignoreVirtualFields": true,
+    "lookupFields": {
+      "EntityID": { "entity": "MJ: Entities", "field": "Name" },
+      "SourceEntityID": { "entity": "MJ: Entities", "field": "Name" }
+    },
+    "relatedEntities": {}
+  }
+}

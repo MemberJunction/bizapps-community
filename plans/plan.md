@@ -1,166 +1,369 @@
-# BizApps Community — Architecture & Implementation Plan
+# BizApps Community (`mj-bizapps-community`) — Master Architecture, Schema & Software Factory Execution Plan
 
-- **Open App Name:** `mj-bizapps-community`
-- **Database Schema:** `__mj_BizAppsCommunity`
-- **License:** BUSL-1.1 (Free & Open Code on MemberJunction)
-- **Dependencies:** `mj-bizapps-common`, `mj-bizapps-tasks`, `mj-bizapps-collaboration`
-
----
-
-## 1. Purpose & Product Vision
-
-**BizApps Community** brings an AI-native, open-code member community and forum layer to MemberJunction, built directly on top of [**BizApps Collaboration**](https://github.com/MemberJunction/bizapps-collaboration) (`__mj_BizAppsCollaboration`).
-
-Our goal is to give member organizations, professional societies, trade associations, chapters, and learning cohorts a modern, clean, and completely free community application where:
-1. **Forums collapse noise into living knowledge:** Multi-reply threads automatically maintain a citation-backed **Living Thread Synthesis** (`AISummary`) at the top of the thread, collapsing repetitive *"+1 / Following"* replies while keeping every member's full post one click away.
-2. **Questions are answered before duplicates are posted:** An **Ask-First Composer** searches existing threads, Space Library documents (`SpaceItem`), and organizational Canon (`MJ: Graph Concepts`) in real time as a member types—answering common questions immediately or suggesting the best peers in the community to `@invite`.
-3. **Discussions graduate seamlessly into Collaboration Working Spaces:** Any active forum thread can spin up a child Collaboration `Space` (`PromotedSpaceID` — such as a task force, working group, or committee) in one click, seeding the thread's contributors as `SpaceMember` seats, mounting shared attachments into the Space Library (`SpaceItem`), and generating initial `BizApps Tasks`.
-4. **Email is a first-class experience:** Members receive a **personalized daily or weekly brief** ranked by their individual profile, topic tags, and peer affinity, and can reply to any discussion directly from their email client via HMAC-authenticated inbound reply-by-email.
-5. **Every conversation enriches the organization's own AI and Canon:** Because all community data lives inside the organization's own MemberJunction database, every approved discussion and shared file feeds their knowledge, analytics, and executive AI agents under the exact same database-level permission boundary (`__mj_BizAppsCollaboration.fnCollaborationAccess(@UserID)`).
+> **Companion Specifications:**
+> - [`docs/EXTENSIBILITY_PLAN.md`](../docs/EXTENSIBILITY_PLAN.md) — Plug-in driver contracts, metadata directories, and peer `SpaceType` interoperability.
+> - [`migrations/V202611060001__v0.1.x__Baseline_Tables_And_Access.sql`](../migrations/V202611060001__v0.1.x__Baseline_Tables_And_Access.sql) — Canonical SQL Server DDL and access TVF.
+> - [`migrations-pg/V202611060001__v0.1.x__Baseline_Tables_And_Access.pg.sql`](../migrations-pg/V202611060001__v0.1.x__Baseline_Tables_And_Access.pg.sql) — Dual-dialect PostgreSQL baseline.
+> - [`scripts/seed-world.mjs`](../scripts/seed-world.mjs) / [`scripts/seed-world.sql`](../scripts/seed-world.sql) — Multi-domain World Data Model seed dataset (>=25 records).
 
 ---
 
-## 2. Architectural Relationship to `BizApps Collaboration`
+## 1. Executive Summary & Architectural Vision
 
-`BizApps Community` never duplicates Collaboration's container, roster, permission, or file-storage tables. Instead, it extends them cleanly:
+**BizApps Community** (`__mj_BizAppsCommunity`) is an AI-native community, epistemic Q&A, participatory ideation, collaborative document co-authoring, and interactive knowledge-synthesis Open App for **MemberJunction (MJ v6.3+)** built directly on top of **BizApps Collaboration** (`__mj_BizAppsCollaboration`) and **BizApps Forms** (`__mj_BizAppsForms`).
 
-| Collaboration Primitive (`__mj_BizAppsCollaboration`) | How `BizApps Community` (`__mj_BizAppsCommunity`) Uses It |
-|---|---|
-| `Space` & `SpaceType` (`Community`) | Every community, chapter forum, special interest group (SIG), or cohort forum is a `Space`. `CommunitySpace` is an IsA shared-PK child table on `Space(ID)`. |
-| `SpaceMember` & `SpaceRoleType` | Community membership, moderator roles (`IsOwnerRole`), contributor permissions (`CanContribute`), Team-band visibility (`CanSeeTeamBand`), and automated roster sync (`SyncSource`, `PersonID`) are managed by `SpaceMember`. |
-| `fnCollaborationAccess(@UserID)` | Every read and write on `ForumCategory`, `ForumThread`, and `ForumPost` evaluates reach through `__mj_BizAppsCollaboration.fnCollaborationAccess(@UserID)` across `Team` and `Shared` bands. |
-| `SpaceItem` & `ContentUploadIngestor` | Every attachment uploaded to a `ForumPost` (or sent via inbound email reply) is created as a `SpaceItem` backed by `MJ: Files`, automatically appearing in the Space's Resource Library and running through `ContentUploadIngestor` for chunking, tagging, and vector embedding. |
-| `COLLABORATION_SPACE_SCOPE_ID` | Extends Collaboration's audience-bounded Scoped Search so AI agents in a Space can retrieve and cite approved `ForumPost` records alongside `SpaceItem` files and `BizApps Tasks`. |
+### Core Design Principles
+
+1. **100% Generic in the MemberJunction Way:**
+   Zero tenant-specific or client-branded terms (such as `MoreCheese`) exist in schema tables, TypeScript classes, component selectors, or metadata catalogs. Tenant and demo personas belong strictly inside optional sample seed scripts and integration tests.
+2. **Two-Axis Plug-In Extensibility (`ForumType` + `PostType`) with 100% Hard SQL Foreign Keys:**
+   - **`ForumType`** governs channel containers (`Forum`), declaring optional `ServerDriverClass`, `UIDriverClass`, and 1:1 `ExtensionEntity` (`IsA` `Forum`, such as `ForumIdeaCampaign`).
+   - **`PostType`** governs unified `ForumPost` records (both root threads and replies), declaring placement rules (`Root Only`, `Reply Only`, `Both`), optional `ServerDriverClass`, `UIDriverClass`, and 1:1 `ExtensionEntity` (`IsA` `ForumPost`).
+   - **Polymorphic Entity Links**: Posts can link to any MemberJunction entity record via `LinkedEntityID` + `LinkedRecordID`, decorated in metadata via `EntityField.EntityIDFieldName`.
+3. **Browser-Safe Shared Engine (`@mj-biz-apps/community-engine-base`):**
+   Modeled after `CollaborationEngineBase`, process-wide metadata caching (`ForumType`, `PostType`, `ForumRoleType`), O(1) lookups by ID and Code, and 4-tier configuration resolution live in a browser-safe library (`packages/EngineBase`) shared by Angular, AngularWidgets, and Server without pulling in Node/server-only dependencies.
+4. **4-Tier Hierarchical Configuration Cascade:**
+   Settings cascade deterministically across four tiers:
+   $$\text{Application Settings} \longrightarrow \text{ForumType.Configuration} \longrightarrow \text{CommunitySpace.Configuration} \longrightarrow \text{Forum.Configuration}$$
+   Overrides at forum level are strictly validated against `ForumType.Configuration.ForumOverridable`.
+5. **Living Document Co-Authoring & Interactive Component Artifacts:**
+   - Embeds live Yjs co-edited MJ Documents (`.doc.md`), Presentations (`.slides.json`), and Spreadsheets (`.sheet.json`) backed by hard FKs to `__mj.Artifact` and `__mj.ArtifactVersion`.
+   - Embeds sandboxed **MemberJunction Interactive Component Artifacts** (`@memberjunction/interactive-component-types`) for AI-generated quizzes, trivia games, calculators, and simulations with persistent score leaderboards.
+6. **Dual Human + AI Epistemic Answer Grading & Participatory Ideation:**
+   - Stack Overflow-style Q&A with weighted voting and asynchronous MJ Agent Epistemic Rubric (*Canon Verified*, *Novel Insight*, *Partially Outdated*, *Conflicts With Canon*).
+   - Ideation campaigns featuring 100-Point Wallets or Quadratic Voting ($\text{Cost} = \text{Votes}^2$) with demographic/tier slicing.
+7. **Security & Anonymous Public Access:**
+   Granular access evaluated via `fnCommunityForumAccess(@UserID)` combining Collaboration Space membership, Space open status, and forum overrides, supporting configurable anonymous reading (`None`, `Teaser Only`, `Full Read`) while shielding `Team`-band discussions unconditionally.
 
 ---
 
-## 3. Data Model (`__mj_BizAppsCommunity`)
+## 2. Upstream Dependencies & Sibling Integrations
+
+`mj-bizapps-community` declares **four** hard dependencies in `mj-app.json`:
+
+| Upstream Dependency | Schema | Integration Points |
+|---|---|---|
+| **BizApps Collaboration** (`mj-bizapps-collaboration`) | `__mj_BizAppsCollaboration` | `CommunitySpace(ID)` IsA `Space(ID)`; `Forum.SpaceID` and `ForumPost.PromotedToSpaceID` reference `Space(ID)`; attachments and artifacts reference `SpaceItem(ID)`; reachability uses `fnCollaborationAccess(@UserID)` and `fnCollaborationSpaceStatuses()`. |
+| **BizApps Forms** (`mj-bizapps-forms`) | `__mj_BizAppsForms` | `ForumFormPost(ID)` (IsA `ForumPost`) references `Form(ID)` and `FormDistribution(ID)` with real SQL FKs for inline polls, pulse surveys, and structured questionnaire intakes. |
+| **BizApps Tasks** (`mj-bizapps-tasks`) | `__mj_BizAppsTasks` | Action items extracted from discussions or created during Space graduation link directly to `Task(ID)` via `ForumPost.LinkedTaskID`. |
+| **BizApps Common** (`__mj_BizAppsCommon`) | `__mj_BizAppsCommon` | Author attribution and member profiles reference `Person(ID)` via `ForumPost.AuthorPersonID` and `CommunityMemberProfile.PersonID`. |
+| **MemberJunction Core** (`v6.3+`) | `__mj` | User accounts (`User`), AI agents (`AIAgent`), tags (`Tag`), artifacts (`Artifact`, `ArtifactVersion`), anchored conversations (`Conversation`), and polymorphic entity records (`Entity`). |
+
+### Downstream Isolation Boundary
+
+To prevent circular dependencies and retain generic purity, **zero downstream or sibling app names** (`voting`, `issues`, `credentialing`, `sonar`, `accounting`) are permitted inside `packages/`, `metadata/`, or `migrations/` (enforced in CI by `scripts/check-downstream-names.mjs`). External domain integrations occur through dedicated downstream bridge apps (`mj-bizapps-community-voting`, `mj-bizapps-community-issues`) or runtime discovery.
+
+---
+
+## 3. Entity Architecture & ERD
 
 ```mermaid
 erDiagram
-    SPACE ||--o| COMMUNITY_SPACE : "IsA (shared PK Space.ID)"
-    SPACE ||--o{ FORUM_CATEGORY : "organizes topics"
-    SPACE ||--o{ FORUM_THREAD : "contains"
-    FORUM_CATEGORY ||--o{ FORUM_THREAD : "categorizes"
-    FORUM_THREAD ||--o{ FORUM_POST : "contains replies"
-    FORUM_POST ||--o{ FORUM_POST : "ParentPostID (nested replies)"
-    FORUM_POST ||--o{ FORUM_REACTION : "receives"
-    FORUM_POST ||--o{ FORUM_POST_ATTACHMENT : "attaches"
-    SPACE_ITEM ||--o{ FORUM_POST_ATTACHMENT : "backed by Space Library item"
-    SPACE ||--o{ FORUM_SUBSCRIPTION : "member digest settings"
-    FORUM_THREAD ||--o{ FORUM_THREAD_FOLLOW : "per-thread follow/mute"
-    FORUM_THREAD }o--o| SPACE : "PromotedSpaceID (graduated working space)"
+    %% Upstream Entities
+    COLLAB_Space["__mj_BizAppsCollaboration.Space"]
+    COLLAB_SpaceItem["__mj_BizAppsCollaboration.SpaceItem"]
+    FORMS_Form["__mj_BizAppsForms.Form"]
+    FORMS_Dist["__mj_BizAppsForms.FormDistribution"]
+    MJ_Artifact["__mj.Artifact"]
+    MJ_ArtifactVersion["__mj.ArtifactVersion"]
+    MJ_Conversation["__mj.Conversation"]
+    MJ_Entity["__mj.Entity"]
+
+    %% Community Core Entities
+    CommunitySpace["CommunitySpace (IsA Space)"]
+    ForumType["ForumType"]
+    Forum["Forum"]
+    ForumIdeaCampaign["ForumIdeaCampaign (IsA Forum)"]
+    ForumRoleType["ForumRoleType"]
+    ForumMember["ForumMember"]
+    ForumTopicTag["ForumTopicTag"]
+
+    %% Unified Post & Subtypes
+    PostType["PostType"]
+    ForumPost["ForumPost (Unified Base)"]
+    ForumQuestionPost["ForumQuestionPost (IsA Post)"]
+    ForumAnswerPost["ForumAnswerPost (IsA Post)"]
+    ForumIdeaPost["ForumIdeaPost (IsA Post)"]
+    ForumFormPost["ForumFormPost (IsA Post)"]
+    ForumArtifactPost["ForumArtifactPost (IsA Post)"]
+    ForumCasePost["ForumCasePost (IsA Post)"]
+    ForumAMAPost["ForumAMAPost (IsA Post)"]
+    ForumInteractivePost["ForumInteractivePost (IsA Post)"]
+    ForumInteractiveSession["ForumInteractiveSession"]
+
+    %% Supporting
+    ForumPostTag["ForumPostTag"]
+    ForumPostReaction["ForumPostReaction"]
+    ForumPostAttachment["ForumPostAttachment"]
+    ForumIdeaAllocation["ForumIdeaAllocation"]
+    CommunityMemberProfile["CommunityMemberProfile"]
+    ForumSubscription["ForumSubscription"]
+    ForumPostFlag["ForumPostFlag"]
+
+    %% Relationships
+    COLLAB_Space ||--|| CommunitySpace : "PK/FK ID"
+    CommunitySpace ||--o{ Forum : "SpaceID"
+    ForumType ||--o{ Forum : "ForumTypeID"
+    Forum ||--o{ Forum : "ParentForumID"
+    Forum ||--|| ForumIdeaCampaign : "PK/FK ID"
+    Forum ||--o{ ForumMember : "ForumID"
+    ForumRoleType ||--o{ ForumMember : "ForumRoleTypeID"
+    CommunitySpace ||--o{ ForumTopicTag : "SpaceID"
+
+    Forum ||--o{ ForumPost : "ForumID"
+    PostType ||--o{ ForumPost : "PostTypeID"
+    ForumPost ||--o{ ForumPost : "RootPostID / ParentPostID"
+    ForumPost }o--o| MJ_Entity : "LinkedEntityID"
+    ForumPost }o--o| MJ_Conversation : "ConversationID"
+
+    ForumPost ||--|| ForumQuestionPost : "PK/FK ID"
+    ForumPost ||--|| ForumAnswerPost : "PK/FK ID"
+    ForumPost ||--|| ForumIdeaPost : "PK/FK ID"
+    ForumPost ||--|| ForumFormPost : "PK/FK ID"
+    ForumPost ||--|| ForumArtifactPost : "PK/FK ID"
+    ForumPost ||--|| ForumCasePost : "PK/FK ID"
+    ForumPost ||--|| ForumAMAPost : "PK/FK ID"
+    ForumPost ||--|| ForumInteractivePost : "PK/FK ID"
+
+    FORMS_Form ||--o{ ForumFormPost : "FormID"
+    FORMS_Dist ||--o{ ForumFormPost : "FormDistributionID"
+    MJ_Artifact ||--o{ ForumArtifactPost : "ArtifactID"
+    MJ_ArtifactVersion ||--o{ ForumArtifactPost : "PinnedArtifactVersionID"
+    COLLAB_SpaceItem ||--o{ ForumArtifactPost : "SpaceItemID"
+
+    MJ_Artifact ||--o{ ForumInteractivePost : "ComponentArtifactID"
+    MJ_ArtifactVersion ||--o{ ForumInteractivePost : "PinnedArtifactVersionID"
+    ForumInteractivePost ||--o{ ForumInteractiveSession : "InteractivePostID"
+
+    ForumPost ||--o{ ForumPostTag : "PostID"
+    ForumPost ||--o{ ForumPostReaction : "PostID"
+    ForumPost ||--o{ ForumPostAttachment : "PostID"
+    ForumIdeaPost ||--o{ ForumIdeaAllocation : "IdeaPostID"
+    ForumPost ||--o{ ForumPostFlag : "PostID"
 ```
 
-### 3.1 Table Specifications
+---
 
-#### 1. `CommunitySpace` (IsA Extension on `__mj_BizAppsCollaboration.Space`)
-- `ID UNIQUEIDENTIFIER NOT NULL PRIMARY KEY` (FK → `__mj_BizAppsCollaboration.Space(ID)`)
-- `Slug NVARCHAR(120) NOT NULL UNIQUE`
-- `DefaultDigestFrequency NVARCHAR(20) NOT NULL DEFAULT N'Daily'` (`CHECK (DefaultDigestFrequency IN (N'Realtime', N'Daily', N'Weekly', N'None'))`)
-- `ModerationMode NVARCHAR(30) NOT NULL DEFAULT N'AI_Assisted'` (`CHECK (ModerationMode IN (N'None', N'FirstPost', N'AllPosts', N'AI_Assisted'))`)
-- `AllowInboundEmailPost BIT NOT NULL DEFAULT 1`
-- `InboundEmailAddress NVARCHAR(255) NULL`
-- `AutoCollapseThreshold INT NOT NULL DEFAULT 5` — Number of replies at which the Living Thread Synthesizer automatically generates/refreshes `ForumThread.AISummary`.
-- `ExternalSourceSystem NVARCHAR(50) NULL`
-- `ExternalSourceID NVARCHAR(255) NULL`
+## 4. Physical Schema Specification
 
-#### 2. `ForumCategory` (Topic Channels within a Space)
-- `ID UNIQUEIDENTIFIER NOT NULL DEFAULT NEWSEQUENTIALID() PRIMARY KEY`
-- `SpaceID UNIQUEIDENTIFIER NOT NULL` (FK → `__mj_BizAppsCollaboration.Space(ID)`)
-- `ParentCategoryID UNIQUEIDENTIFIER NULL` (FK → `__mj_BizAppsCommunity.ForumCategory(ID)`)
-- `Name NVARCHAR(200) NOT NULL`
-- `Slug NVARCHAR(120) NOT NULL`
-- `Description NVARCHAR(1000) NULL`
-- `IconClass NVARCHAR(100) NULL`
-- `Color NVARCHAR(20) NULL`
-- `Band NVARCHAR(20) NOT NULL DEFAULT N'Shared'` (`CHECK (Band IN (N'Team', N'Shared'))`)
-- `DefaultThreadType NVARCHAR(30) NOT NULL DEFAULT N'Discussion'` (`CHECK (DefaultThreadType IN (N'Discussion', N'Question', N'Announcement', N'Poll', N'Idea'))`)
-- `Sequence INT NOT NULL DEFAULT 0`
-- `Status NVARCHAR(20) NOT NULL DEFAULT N'Active'` (`CHECK (Status IN (N'Active', N'Archived'))`)
+### System Columns & Collation Standard
+Every physical table defines:
+- `COLLATE SQL_Latin1_General_CP1_CI_AS` on all character columns (`NVARCHAR`, `VARCHAR`).
+- `[__mj_CreatedAt] DATETIMEOFFSET NOT NULL CONSTRAINT [DF_<table>___mj_CreatedAt] DEFAULT (SYSDATETIMEOFFSET())`
+- `[__mj_UpdatedAt] DATETIMEOFFSET NOT NULL CONSTRAINT [DF_<table>___mj_UpdatedAt] DEFAULT (SYSDATETIMEOFFSET())`
 
-#### 3. `ForumThread` (Discussion Threads & Living Synthesis Container)
-- `ID UNIQUEIDENTIFIER NOT NULL DEFAULT NEWSEQUENTIALID() PRIMARY KEY`
-- `SpaceID UNIQUEIDENTIFIER NOT NULL` (FK → `__mj_BizAppsCollaboration.Space(ID)`)
-- `CategoryID UNIQUEIDENTIFIER NULL` (FK → `__mj_BizAppsCommunity.ForumCategory(ID)`)
-- `Title NVARCHAR(500) NOT NULL`
-- `Slug NVARCHAR(255) NOT NULL`
-- `ThreadType NVARCHAR(30) NOT NULL DEFAULT N'Discussion'` (`CHECK (ThreadType IN (N'Discussion', N'Question', N'Announcement', N'Poll', N'Idea'))`)
-- `Band NVARCHAR(20) NOT NULL DEFAULT N'Shared'` (`CHECK (Band IN (N'Team', N'Shared'))`)
-- `AuthorUserID UNIQUEIDENTIFIER NULL` (FK → `__mj.[User](ID)`)
-- `AuthorPersonID UNIQUEIDENTIFIER NULL` (FK → `__mj_BizAppsCommon.Person(ID)`)
-- `Status NVARCHAR(30) NOT NULL DEFAULT N'Published'` (`CHECK (Status IN (N'Draft', N'PendingModeration', N'Published', N'Locked', N'Archived', N'Rejected'))`)
-- `IsPinned BIT NOT NULL DEFAULT 0`
-- `IsLocked BIT NOT NULL DEFAULT 0`
-- `AcceptedPostID UNIQUEIDENTIFIER NULL` (FK → `__mj_BizAppsCommunity.ForumPost(ID)`)
-- `ReplyCount INT NOT NULL DEFAULT 0`
-- `HighSignalReplyCount INT NOT NULL DEFAULT 0`
-- `ViewCount INT NOT NULL DEFAULT 0`
-- `LastActivityAt DATETIMEOFFSET NOT NULL DEFAULT SYSDATETIMEOFFSET()`
-- `LastPostID UNIQUEIDENTIFIER NULL`
-- `AISummary NVARCHAR(MAX) NULL` — Living markdown synthesis of the thread's consensus takeaways and open questions.
-- `AISummaryJSON NVARCHAR(MAX) NULL` — Structured JSON takeaways with cited `PostID`s, `AuthorPersonID`s, and `SpaceItemID`s.
-- `PromotedSpaceID UNIQUEIDENTIFIER NULL` (FK → `__mj_BizAppsCollaboration.Space(ID)`) — Populated when a thread graduates into a child Collaboration Working Space.
-- `PromotedGraphConceptID UNIQUEIDENTIFIER NULL` — Populated when a resolved thread is promoted to an `MJ: Graph Concept` in Canon.
-- `ExternalSourceID NVARCHAR(255) NULL`
-- `ExternalURL NVARCHAR(1000) NULL`
+### Canonical Entity Table Inventory
 
-#### 4. `ForumPost` (Posts & Replies)
-- `ID UNIQUEIDENTIFIER NOT NULL DEFAULT NEWSEQUENTIALID() PRIMARY KEY`
-- `ThreadID UNIQUEIDENTIFIER NOT NULL` (FK → `__mj_BizAppsCommunity.ForumThread(ID)`)
-- `SpaceID UNIQUEIDENTIFIER NOT NULL` (FK → `__mj_BizAppsCollaboration.Space(ID)`) — Denormalized for single-join RLS evaluation via `fnCollaborationAccess(@UserID)`.
-- `ParentPostID UNIQUEIDENTIFIER NULL` (FK → `__mj_BizAppsCommunity.ForumPost(ID)`)
-- `AuthorUserID UNIQUEIDENTIFIER NULL` (FK → `__mj.[User](ID)`)
-- `AuthorPersonID UNIQUEIDENTIFIER NULL` (FK → `__mj_BizAppsCommon.Person(ID)`)
-- `BodyHTML NVARCHAR(MAX) NOT NULL`
-- `BodyMarkdown NVARCHAR(MAX) NOT NULL`
-- `PlainText NVARCHAR(MAX) NOT NULL`
-- `IsLowSignalNoise BIT NOT NULL DEFAULT 0` — Automatically set for short acknowledgment replies (*"+1"*, *"Following"*, *"Thanks!"*) so the UI can collapse them into reaction strips by default.
-- `PostedVia NVARCHAR(20) NOT NULL DEFAULT N'Web'` (`CHECK (PostedVia IN (N'Web', N'Email', N'Agent', N'Import'))`)
-- `InboundMessageID NVARCHAR(255) NULL`
-- `Status NVARCHAR(30) NOT NULL DEFAULT N'Approved'` (`CHECK (Status IN (N'Approved', N'PendingModeration', N'Quarantined', N'Deleted'))`)
-- `ModerationReasonJSON NVARCHAR(MAX) NULL`
-- `HelpfulCount INT NOT NULL DEFAULT 0`
-- `ExternalSourceID NVARCHAR(255) NULL`
-
-#### 5. `ForumPostAttachment` & `ForumReaction`
-- `ForumPostAttachment`: Links `PostID` → `SpaceItemID` (`__mj_BizAppsCollaboration.SpaceItem(ID)`).
-- `ForumReaction`: `(PostID, UserID, PersonID, ReactionType)` where `ReactionType IN (N'Helpful', N'Like', N'Insightful', N'Agree', N'Endorse')`.
-
-#### 6. `ForumSubscription` & `ForumThreadFollow`
-- `ForumSubscription`: Per-member, per-space subscription settings (`SpaceID`, `UserID`, `PersonID`, `DeliveryChannel`, `DigestFrequency`, `IncludeSubSpaces`, `TopicInterestsJSON`).
-- `ForumThreadFollow`: Per-thread explicit `Follow` or `Mute` overrides.
+1. **`CommunitySpace`**: 1:1 `IsA` subtype of `__mj_BizAppsCollaboration.Space`. Declares `Slug`, `CommunityKind` (`Association Wide`, `Special Interest Group`, `Product Community`, `Working Group`, `Other`), `AnonymousReadMode` (`None`, `Teaser Only`, `Full Read`), `AskFirstEnabled`, `DefaultDigestCadence`, and default forum link.
+2. **`ForumType`**: Metadata container archetype registry (`Code`, `Name`, `ServerDriverClass`, `UIDriverClass`, `ExtensionEntity`, `Configuration`, `Sequence`, `IsActive`).
+3. **`PostType`**: Metadata post archetype registry (`Code`, `Name`, `PlacementRule` (`Root Only`, `Reply Only`, `Both`), `AllowsNestedReplies`, `TriggersThreadSynthesis`, `IndexedInCorpus`, `ServerDriverClass`, `UIDriverClass`, `ExtensionEntity`).
+4. **`ForumRoleType`**: Role capability matrix (`Code`, `Name`, `Level`, `CanConfigureForum`, `CanModerateQueue`, `CanPinOrLock`, `CanAcceptAnswers`, `CanVerifyCanon`, `CanPromoteToSpace`, `CanCreateRootPost`, `CanReply`, `CanCoEditDocs`, `VoteWeightMultiplier`).
+5. **`Forum`**: Channel entity scoped to `CommunitySpace`. Declares `VisibilityBand` (`Shared`, `Team`, `PrivateForum`), `PostingPolicy` (`Open`, `Moderated`, `ReadOnly`), `InheritsSpaceMembers`, `AnonymousReadMode`, and sub-forum hierarchy (`ParentForumID`).
+6. **`ForumIdeaCampaign`**: 1:1 `IsA` subtype of `Forum` configuring participatory budget allocations (`DefaultBudgetPoints`, `AllocationMode` (`Point Allocation`, `Quadratic`), `MaxPointsPerIdea`, `SubmissionsCloseAt`, `VotingClosesAt`).
+7. **`ForumMember`**: Explicit forum membership overrides for private/moderated channels (`ForumID`, `UserID`, `ForumRoleTypeID`, `Status`).
+8. **`ForumTopicTag`**: Space-scoped taxonomy tags optionally linked to core `__mj.Tag` (`SpaceID`, `Slug`, `Name`, `IsOfficial`, `PostCount`).
+9. **`ForumPost`**: Unified root thread and nested reply entity (`ForumID`, `PostTypeID`, `RootPostID`, `ParentPostID`, `ReplyDepth`, `AuthorUserID`, `AuthorPersonID`, `AuthorAgentID`, `Title`, `Slug`, `BodyMarkdown`, `SummaryMarkdown`, `VisibilityBand`, `Status`, `IsPinned`, `IsLocked`, `IsFeatured`, `ReplyCount`, `ReactionScore`, `ViewCount`, `LastActivityAt`, `PromotedToSpaceID`, `LinkedTaskID`, `LinkedEntityID`, `LinkedRecordID`, `ConversationID`).
+10. **`ForumQuestionPost`**: 1:1 `IsA` subtype of `ForumPost` (`AcceptedAnswerPostID`, `AICanonAnswerPostID`, `BountyPoints`, `ResolvedAt`, `DeflectionCount`).
+11. **`ForumAnswerPost`**: 1:1 `IsA` subtype of `ForumPost` (`QuestionPostID`, `IsAcceptedByAuthor`, `IsVerifiedByModerator`, `VerifiedByUserID`, `AIEpistemicStatus`, `AIConfidenceScore`, `AIRationaleMarkdown`, `FreshnessReviewDueAt`).
+12. **`ForumIdeaPost`**: 1:1 `IsA` subtype of `ForumPost` (`IdeaStatus` (`Under Consideration`, `Planned`, `In Progress`, `Shipped`, `Declined`), `TotalPointsAllocated`, `EffectiveQuadraticVotes`, `UniqueBackerCount`, `TargetReleaseOrQuarter`, `StatusRationaleMarkdown`).
+13. **`ForumFormPost`**: 1:1 `IsA` subtype of `ForumPost` linking to `__mj_BizAppsForms.Form` and `FormDistribution` (`FormID`, `FormDistributionID`, `ShowLiveResultsInline`, `RequirePostReplyOnSubmit`, `ClosesAt`).
+14. **`ForumArtifactPost`**: 1:1 `IsA` subtype of `ForumPost` for collaborative docs/sheets/slides (`ArtifactID`, `PinnedArtifactVersionID`, `SpaceItemID`, `ArtifactModality`, `CollaborationMode`, `ShowInlinePreview`).
+15. **`ForumCasePost`**: 1:1 `IsA` subtype of `ForumPost` for peer case reviews (`SituationMarkdown`, `ActionTakenMarkdown`, `OutcomeMarkdown`, `IsAnonymized`, `AnonymizedAuthorAlias`, `RedactionConfirmedByUserID`).
+16. **`ForumAMAPost`**: 1:1 `IsA` subtype of `ForumPost` for scheduled live events (`HostUserID`, `ScheduledStartAt`, `ScheduledEndAt`, `QuestionsOpenAt`, `IsLiveNow`, `RecordingURL`, `RecapMarkdown`).
+17. **`ForumInteractivePost`**: 1:1 `IsA` subtype of `ForumPost` backed by MJ Component Artifacts (`ComponentArtifactID`, `PinnedArtifactVersionID`, `SpaceItemID`, `ExperienceKind`, `ExperienceKindDetails`, `PromptUsed`, `ScoringMode`, `ShowLeaderboard`, `MaxAttemptsPerMember`, `PlayCount`, `ExpiresAt`).
+18. **`ForumInteractiveSession`**: Per-member interactive scores and state snapshots (`InteractivePostID`, `ArtifactVersionID`, `UserID`, `AttemptNumber`, `Score`, `DurationSeconds`, `Completed`, `OutcomeSummary`, `SessionStateJSON`).
+19. **`ForumPostTag`**, **`ForumPostReaction`**, **`ForumPostAttachment`**, **`ForumIdeaAllocation`**, **`CommunityMemberProfile`**, **`ForumSubscription`**, **`ForumPostFlag`**: High-performance supporting ledger and index tables.
 
 ---
 
-## 4. Core Engines & Workflows
+## 5. Security & Composable Access TVF (`fnCommunityForumAccess`)
 
-### 4.1 The "Collapsed Forum" & Living Synthesis Engine
-1. **Low-Signal Classification on Save (`MJForumPostEntityServer`):**
-   - When a reply is saved, a deterministic + lightweight classifier checks if the reply is a short acknowledgment (e.g., < 40 characters matching `+1`, `Following`, `Thanks`, etc. with no attachments or substantive claims) and marks `IsLowSignalNoise = 1`.
-2. **Living Thread Synthesis (`ThreadSynthesisService`):**
-   - Triggered asynchronously when `HighSignalReplyCount >= CommunitySpace.AutoCollapseThreshold` (default 5) or when `AcceptedPostID` is marked.
-   - Synthesizes key takeaways, cites the specific `ForumPost.ID` and author for each point, links any `SpaceItem` attachments shared in the thread, and writes `ForumThread.AISummary` + `AISummaryJSON`.
+Security is evaluated in SQL through an inline Table-Valued Function that combines Collaboration Space membership, Space status, and forum overrides without referencing non-existent properties:
 
-### 4.2 Collaboration Bridge: 1-Click "Spin Up Working Space"
-When a discussion in a broad community space needs structured execution (e.g., drafting a policy response, building a shared template, or running a task force):
-- The **`SpinUpWorkingSpaceFromThreadAction`** creates a child `Space` under the community space (or specified parent), links `ForumThread.PromotedSpaceID`, adds the thread's active contributors as `SpaceMember` seats, links the thread's `SpaceItem` attachments into the new Space's Library, pins the thread's `AISummary` as a `SpaceNote`, and optionally creates starter `BizApps Tasks`.
-
-### 4.3 Personalized Digest & Zero-Login Reply-by-Email Engine
-1. **Per-Member Relevance Scoring:**
-   $$\text{Score}(M, T) = 0.40 \cdot \text{TagSim}(\vec{V}_M, \vec{V}_T) + 0.25 \cdot \text{PeerAffinity}(M, T) + 0.20 \cdot \text{Velocity}(T) + 0.15 \cdot \text{UnansweredExpertiseMatch}(M, T)$$
-   - Each member receives a personalized daily or weekly brief containing their top-scoring active threads (rendered using each thread's concise `AISummary`), new library files, and 1–2 unanswered peer questions matching their expertise tags.
-2. **Inbound Reply-by-Email Server Extension:**
-   - Outbound digest and notification emails set `Reply-To: reply+<HMAC_Token>@<domain>` encoding `(SpaceID, ThreadID, ParentPostID, PersonID, IssuedAt)`.
-   - The inbound email webhook verifies the HMAC signature, strips quoted email history and signatures, verifies write reach via `fnCollaborationAccess`, creates the `ForumPost` (`PostedVia = 'Email'`), and saves any email attachments into `SpaceItem` (`MJ: Files`).
+```sql
+CREATE FUNCTION [${flyway:defaultSchema}].[fnCommunityForumAccess](@UserID UNIQUEIDENTIFIER)
+RETURNS TABLE
+AS
+RETURN (
+    SELECT
+        f.ID AS ForumID,
+        f.SpaceID,
+        sa.CanSeeTeam,
+        CAST(
+            CASE
+                WHEN f.Status = N'Locked' THEN 0
+                WHEN ss.ReadOnly = 1 THEN 0
+                WHEN sa.CanContribute = 0 THEN 0
+                WHEN fm.Status = N'Muted' THEN 0
+                WHEN fr.CanCreateRootPost = 0 AND fr.CanReply = 0 THEN 0
+                WHEN f.PostingPolicy = N'ReadOnly' AND ISNULL(fr.CanConfigureForum, 0) = 0 THEN 0
+                ELSE 1
+            END AS BIT
+        ) AS CanPost,
+        CAST(ISNULL(fr.CanModerateQueue, 0) AS BIT) AS CanModerate
+    FROM [${flyway:defaultSchema}].[Forum] AS f
+    INNER JOIN [__mj_BizAppsCollaboration].[fnCollaborationAccess](@UserID) AS sa
+        ON sa.SpaceID = f.SpaceID
+    INNER JOIN [__mj_BizAppsCollaboration].[fnCollaborationSpaceStatuses]() AS ss
+        ON ss.SpaceID = f.SpaceID AND ss.Visible = 1
+    LEFT JOIN [${flyway:defaultSchema}].[ForumMember] AS fm
+        ON fm.ForumID = f.ID AND fm.UserID = @UserID
+    LEFT JOIN [${flyway:defaultSchema}].[ForumRoleType] AS fr
+        ON fr.ID = fm.ForumRoleTypeID
+    WHERE
+        (
+            f.InheritsSpaceMembers = 1
+            AND (
+                f.VisibilityBand = N'Shared'
+                OR (f.VisibilityBand = N'Team' AND sa.CanSeeTeam = 1)
+            )
+            AND (fm.ID IS NULL OR fm.Status IN (N'Active', N'Muted'))
+        )
+        OR (
+            fm.Status = N'Active'
+        )
+);
+GO
+```
 
 ---
 
-## 5. Phased Implementation Plan
+## 6. Generic MemberJunction Community Hub UX Architecture
 
-| Phase | Scope | Deliverables |
+Extracted from UX prototyping into a 100% generic MemberJunction specification:
+
+1. **Knowledge Stream (Unified Community Feed):**
+   Fluid multi-channel activity feed with unread indicators, topic filter chips, sort order (`Latest Activity`, `Top Reactions`, `Unanswered Q&A`), and AI Living Thread Synthesis badges that collapse long conversations into concise takeaway cards.
+2. **Q&A Canon Workbench:**
+   Structured question view with author acceptance markers, bounty tracking, and dual verification badges:
+   - **Human Expert Verification**: Verified by Subject Matter Expert or Moderator.
+   - **AI Epistemic Status**: `Canon Verified`, `Novel Insight`, `Partially Outdated`, or `Conflicts With Canon`.
+3. **Ideation Wallets & Quadratic Allocation Board:**
+   Participatory roadmap board where members allocate points from their 100-point wallet or quadratic votes. Visualizes vote totals, unique backer counts, and lifecycle stages (`Under Consideration` $\to$ `Planned` $\to$ `In Progress` $\to$ `Shipped`).
+4. **Living Document Co-Authoring & Playbooks:**
+   Deep integration with MJ Artifacts (`@memberjunction/ng-artifacts`) allowing members to collaborate on living guides, spreadsheets, and slide decks directly inside forum posts with passage comments and redline suggestions.
+5. **Interactive Sandboxed Mini-Apps:**
+   Inline rendering of MJ Component Artifacts (`<mj-artifact-type-plugin-viewer>`) enabling AI-generated calculators, trivia games, compliance quizzes, and simulations with persistent attempt scoring and competitive leaderboards.
+6. **Digest & Notification Engine:**
+   Per-member subscription preferences (`Every Post`, `Daily Digest`, `Weekly Digest`, `Highlights Only`, `Muted`) respecting user settings stored in `MJ: User Settings` via `UserInfoEngine.Instance`.
+7. **Admin Policy Cascade Editor:**
+   Visual configuration panel for community owners to manage allowed post types, reply depth limits, AI deflection thresholds, and forum role permissions.
+
+---
+
+## 7. Software Factory Phased Execution Blueprint
+
+This 7-Wave blueprint governs execution by **BizApps Software Factory** to deliver a complete, production-grade build from `next`.
+
+```mermaid
+flowchart TD
+    W0["Wave 0: Baseline Topology & Package Infrastructure"]
+    W1["Wave 1: Database Schema, Dual-Dialect Migrations & Teardown"]
+    W2["Wave 2: Browser-Safe EngineBase & Generated Entities"]
+    W3["Wave 3: Server Drivers, Actions & AI Capabilities"]
+    W4["Wave 4: Angular 21 Components, Widgets & Hub Surface"]
+    W5["Wave 5: World Data Model Seeds & Multi-Domain Integration Tests"]
+    W6["Wave 6: Playwright WCAG 2.1 AA E2E, Documentation & Git SoT"]
+
+    W0 --> W1 --> W2 --> W3 --> W4 --> W5 --> W6
+```
+
+### Wave 0: Baseline Topology & Package Infrastructure
+- **Objective:** Establish repo configurations, package boundaries, standards, and build order.
+- **Required Packages:**
+  - `@mj-biz-apps/community-core` (`packages/Core`)
+  - `@mj-biz-apps/community-entities` (`packages/Entities`)
+  - `@mj-biz-apps/community-engine-base` (`packages/EngineBase`)
+  - `@mj-biz-apps/community-core-entities-server` (`packages/CoreEntitiesServer`)
+  - `@mj-biz-apps/community-actions` (`packages/Actions`)
+  - `@mj-biz-apps/community-server` (`packages/Server`)
+  - `@mj-biz-apps/community-ng-widgets` (`packages/AngularWidgets`)
+  - `@mj-biz-apps/community-ng` (`packages/Angular`)
+- **Key Artifacts:** `mj-app.json`, root `package.json`, `.mj-standards.json`, `pnpm-workspace.yaml`.
+- **Exit Gate:** `pnpm run test` executes TypeScript builds and base test suites with zero errors; `node scripts/check-downstream-names.mjs` passes with zero violations.
+
+### Wave 1: Database Schema, Dual-Dialect Migrations & Teardown
+- **Objective:** Finalize physical database schema, constraints, TVF, PostgreSQL parity, and teardowns.
+- **Key Artifacts:**
+  - `migrations/B202611060000__v0.1.x__Schema.sql`
+  - `migrations/V202611060001__v0.1.x__Baseline_Tables_And_Access.sql` (with 50 blank lines before future CodeGen block)
+  - `migrations-pg/B202611060000__v0.1.x__Schema.pg.sql`
+  - `migrations-pg/V202611060001__v0.1.x__Baseline_Tables_And_Access.pg.sql`
+  - `teardown/V1__Remove_Community_Schema.sql`
+  - `teardown-pg/V1__Remove_Community_Schema.pg.sql`
+- **Exit Gate:** Schema applies cleanly on blank SQL Server and PostgreSQL databases; all 25 tables carry `__mj_CreatedAt`, `__mj_UpdatedAt`, and string collations; `fnCommunityForumAccess` passes integration verification.
+
+### Wave 2: Browser-Safe EngineBase & Generated Entities
+- **Objective:** Run CodeGen to emit typed entity classes; wire `CommunityEngineBase` and subtype directories.
+- **Key Artifacts:**
+  - Generated entities in `@mj-biz-apps/community-entities`.
+  - `CommunityEngineBase` in `@mj-biz-apps/community-engine-base` providing O(1) lookups by ID/Code for `ForumType`, `PostType`, and `ForumRoleType`, plus `ResolveForumConfiguration()`.
+  - `ForumSubtypeDirectory` & `PostSubtypeDirectory` registering dynamic `IsA` entity resolution.
+  - Polymorphic foreign-key metadata in `metadata/entities/.polymorphic-fk-entity-fields.json`.
+- **Exit Gate:** Zero `any`, zero lazy `unknown`, zero `.Get()`/`.Set()` bypasses; all field unions derived from entity types (`SomeEntity['FieldName']`).
+
+### Wave 3: Server Drivers, Actions & AI Capabilities
+- **Objective:** Implement server-side driver registries, Ask-First deflection, epistemic answer grading, thread synthesis, and PDF exports.
+- **Key Artifacts:**
+  - `BaseForumServerDriver` and `BasePostServerDriver` hierarchies in `@mj-biz-apps/community-core-entities-server`.
+  - Actions in `@mj-biz-apps/community-actions`:
+    - `AskFirstDeflectionAction`: Vector search across posts and knowledge base before composing questions.
+    - `EpistemicAnswerGradingAction`: LLM rubric evaluator scoring answers for canon verification and freshness.
+    - `LivingThreadSynthesisAction`: Generates incremental executive summaries when reply count reaches watermark thresholds.
+    - `ExportCommunityDigestPDFAction`: Server-side PDF generation using `pdfkit` (strictly zero browser `window.print()`).
+  - `ThreadGraduationService` in `@mj-biz-apps/community-server`: Promotes high-momentum threads into child Collaboration Spaces.
+- **Exit Gate:** Server unit tests pass with >=80% branch coverage; actions registered via `@RegisterClass(BaseAction, ...)`.
+
+### Wave 4: Angular 21 Components, Widgets & Hub Surface
+- **Objective:** Build the complete interactive UI suite following modern Angular 21 standards.
+- **Key Requirements:**
+  - `ChangeDetectionStrategy.OnPush` on every component.
+  - Zero raw `#hex`, `rgb()`, `rgba()`, `hsl()` color literals; 100% `--mj-*` design tokens.
+  - Modern control flow (`@if`, `@for`, `@switch`) and `inject()` DI.
+  - `<mj-page-layout>` chrome on all dashboards and resource views.
+  - `CommunityHubResource` extending `BaseResourceComponent` with `@RegisterClass(BaseResourceComponent, 'CommunityHubResource')`, `NotifyLoadComplete()`, and `DefaultNavItems` entry.
+  - Dual Form Registration Parity: every entity in `metadata/entities/` retains an active `@RegisterClass(BaseFormComponent, ...)` class reachable from `mj-app.json` `startupExport`.
+  - User preferences persisted exclusively via `UserInfoEngine.Instance`.
+  - Inline forms rendered via `<mj-form>` from `BizApps Forms`.
+  - Sandboxed interactive mini-apps rendered via `<mj-artifact-type-plugin-viewer>` from `@memberjunction/ng-artifacts`.
+- **Exit Gate:** Component tests verify design tokens, dual form registration, and lifecycle hygiene (`pageErrors === 0`, `consoleErrors === 0`).
+
+### Wave 5: World Data Model Seeds & Multi-Domain Integration Tests
+- **Objective:** Provide rich multi-domain seed data and end-to-end integration test suites.
+- **Key Artifacts:**
+  - `scripts/seed-world.sql` & `scripts/seed-world.mjs` & `scripts/seed-world.pg.sql` (>=25 realistic records across 3 spaces, 7 forums, 4 tags, 11 posts, ideation allocations, and Q&A canon).
+  - Integration test suite (`packages/IntegrationTests/` or package integration suites) testing:
+    - User access filtering via `fnCommunityForumAccess`.
+    - Ask-First deflection flow.
+    - Question submission, answer verification, and epistemic status grading.
+    - Quadratic ideation point allocation math.
+    - Collaborative document embedding and redline suggestion capture.
+    - Thread-to-Space graduation.
+- **Exit Gate:** All integration workflows pass against real database instances in dual dialects.
+
+### Wave 6: Playwright WCAG 2.1 AA E2E Verification, Repository Documentation & Git SoT
+- **Objective:** Verify accessibility, browser runtime safety, and documentation parity.
+- **Key Artifacts:**
+  - Playwright test specs covering keyboard navigation, focus management, screen reader labels, and contrast audits.
+  - Zero WCAG 2.1 AA violations on all community views.
+  - Git repository documentation: `README.md`, developer guide, and `.mj/specs/community-hub/` specifications.
+  - Linked MemberJunction Artifacts for rich documentation presentation.
+- **Exit Gate:** Playwright test run reports 100% pass with `pageErrors === 0` and `consoleErrors === 0`; documentation verified against MemberJunction open-app standards.
+
+---
+
+## 8. Standards Compliance Matrix
+
+| Rule | Requirement | Implementation in `bizapps-community` |
 |---|---|---|
-| **Phase 1: Core Schema, Drivers & Collapsed Forum UX** | Baseline migration (`__mj_BizAppsCommunity`), RLS filters on `fnCollaborationAccess`, `CommunitySpaceServerDriver` & `CommunitySpaceUIDriver`, Ask-First Composer, Living Thread Synthesis card, and 1-Click "Spin Up Working Space". | Working AI-native forum inside any `Community`, `Committee`, or `Cohort` space. |
-| **Phase 2: Personalized Digest & Reply-by-Email** | `ForumSubscription` relevance scoring, scheduled Personalized Digest runner (`@memberjunction/scheduling-engine` + `@memberjunction/communication-engine`), and Inbound Reply-by-Email Server Extension. | Full inbox-first workflow with per-member AI personalization. |
-| **Phase 3: Moderation, Expert Directory & Canon Promotion** | AI-assisted moderation queue, Member & Expert Directory with expertise badges derived from accepted answers, and 1-Click "Promote Thread to Canon (`GraphConcept`)". | Complete community governance and Canon feedback loop. |
-| **Phase 4: Health Probes, Embeddable Widgets & Archive Import** | `BIZAPPS.COMMUNITY.*` health signals and rolled-back live verification probes, embeddable `<mj-community-space>` widget, and bulk archive import pipeline with verification reporting. | Fleet-ready observability and turnkey onboarding. |
+| **1. No `any` Types** | Zero `any`, lazy `unknown`, or `.Get()`/`.Set()` bypasses | Strict typing across all packages; entity fields accessed via generated typed properties. |
+| **2. Derived Unions** | Derive field unions from generated types | All DTOs, parameters, and view models derive types using `Entity['Field']`. |
+| **3. Migration DDL & Separation** | Plain DDL, 50 blank lines, CodeGen banner, dual dialect | Hand-written DDL separated from CodeGen blocks by 50 blank lines; full PG counterparts in `migrations-pg/`. |
+| **4. Dual Form Registration** | `@RegisterClass(BaseFormComponent, ...)` active | Every community entity registers a `BaseFormComponent` subclass in `startupExport`. |
+| **5. Navigation & Resource Parity** | `BaseResourceComponent` + `<mj-page-layout>` | `CommunityHubResource` registered, implements `NotifyLoadComplete()`, and wired in `DefaultNavItems`. |
+| **6. Strict `--mj-*` Tokens** | Zero raw color literals; server PDF actions | All component CSS uses `--mj-*` tokens; digest PDF generated via server action. |
+| **7. Runtime Safety** | Prototype safety & zero browser errors | Safe property access; Playwright verified with `pageErrors === 0`. |
+| **8. Rich Seed Data** | Multi-domain demo data >=20 records | `scripts/seed-world.mjs` provides 25 realistic multi-space, multi-forum records. |
+| **9. Angular `OnPush`** | `ChangeDetectionStrategy.OnPush` + `UserInfoEngine` | All Angular components use `OnPush`; preferences persisted to server-side user settings. |
+| **10. Documentation & Git SoT** | Canonical `README.md` and `.mj/specs/` | Full repository documentation aligned with MJ conventions. |
+| **11. Unit & Integration Tests** | High test coverage in dual dialects | Vitest unit tests + multi-domain integration test suite. |

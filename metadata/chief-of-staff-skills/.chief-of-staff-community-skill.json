@@ -1,0 +1,100 @@
+[
+  {
+    "fields": {
+      "Name": "Community",
+      "Description": "Navigate member discussions, Q&A forums, thread syntheses, epistemic answer grading, and personalized community digests in BizApps Community with space, forum, and team-band RLS scoping. Installed by the BizApps Community app.",
+      "Instructions": "@file:templates/community-chief-of-staff.skill.md",
+      "Status": "Active",
+      "ActivationMode": "Auto",
+      "Category": "Collaboration",
+      "IconClass": "fa-solid fa-comments",
+      "Color": "#0D9488",
+      "CreatedByUserID": "ECAFCCEC-6A37-EF11-86D4-000D3A4E707E"
+    },
+    "relatedEntities": {
+      "MJ: AI Agent Skills": [
+        {
+          "fields": {
+            "AgentID": "C05A8E01-4C11-4E8A-9B01-1A2B3C4D5E00",
+            "SkillID": "@parent:ID",
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "35AE0DBE-E049-46B1-A5DE-DD79654019F0"
+          }
+        }
+      ],
+      "MJ: AI Skill Actions": [
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "EE9A6630-CEF5-4996-8AB8-1CA68B2FF475",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "59EFC24A-1D68-4C1D-B6B7-883DA1709BEF"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "B40307E3-3337-47F0-96CC-25A27A56BBDC",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "350229FB-E480-4BE1-8C80-50DF1F218AB9"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "FE5FFFC8-2CB4-4DC4-862F-E38DF19FE88D",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "9593FD6C-E168-4430-A57B-C9FE74D94E62"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "6E7F8091-A2B3-44C5-D5D6-E7F8A9B0C1D2",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "5814FB0B-F748-4F7F-AFEC-12E905874B8A"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "B7AB6822-9C20-4B19-A6D5-24D7BA6247DD",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "E10F7A13-3C43-4A12-9B03-000000000301"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "49E30665-1A90-45CA-9129-C33959A51B4F",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "E10F7A13-3C43-4A12-9B03-000000000302"
+          }
+        }
+      ]
+    },
+    "primaryKey": {
+      "ID": "DB3BD041-28CB-46EF-A6F4-862CED28CC1F"
+    }
+  }
+]

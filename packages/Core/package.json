@@ -1,18 +1,32 @@
 {
   "name": "@mj-biz-apps/community-core",
-  "version": "0.1.0",
-  "description": "Pure domain rules for BizApps Community — low-signal reply auto-collapse, per-member personalized digest scoring, and thread-to-space graduation.",
-  "license": "BUSL-1.1",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
+  "version": "7.0.0",
+  "description": "Pure domain rules for BizApps Community: forum reach, band ceiling, quadratic & point-wallet ideation math, thread synthesis triggers, and anonymous read redaction.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
   },
+  "files": [
+    "/dist"
+  ],
   "scripts": {
-    "test": "node --experimental-strip-types --test src/rules.test.ts"
-  }
+    "build": "tsc",
+    "test": "node --experimental-strip-types --test src/rules.test.ts src/configuration.test.ts src/wave3-rules.test.ts src/sql-safety.test.ts src/personalization.test.ts src/__tests__/community-attachments.spec.ts"
+  },
+  "license": "BUSL-1.1",
+  "peerDependencies": {
+    "@memberjunction/global": ">=6.3.0-edge.4 <6.4.0"
+  },
+  "devDependencies": {
+    "@memberjunction/global": "6.3.0-edge.4",
+    "@types/node": "24.10.11",
+    "typescript": "5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MemberJunction/bizapps-community"
+  },
+  "mjUILayer": "runtime"
 }

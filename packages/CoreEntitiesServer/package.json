@@ -1,0 +1,45 @@
+{
+  "name": "@mj-biz-apps/community-core-entities-server",
+  "type": "module",
+  "version": "7.0.0",
+  "description": "Server drivers, registries, and CommunityEngine for BizApps Community.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "/dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "node --experimental-strip-types --test src/server-drivers.test.ts src/wave3-drivers.test.ts src/server-entities.test.ts src/forum-post-attachment-server-entity.test.ts"
+  },
+  "license": "BUSL-1.1",
+  "dependencies": {
+    "@mj-biz-apps/community-core": "7.0.0",
+    "@mj-biz-apps/community-engine-base": "7.0.0",
+    "@mj-biz-apps/community-entities": "7.0.0"
+  },
+  "peerDependencies": {
+    "@memberjunction/core": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/global": ">=6.3.0-edge.4 <6.4.0",
+    "@mj-biz-apps/collaboration-core": ">=7.0.0 <8.0.0",
+    "@mj-biz-apps/collaboration-core-entities-server": ">=7.0.0 <8.0.0",
+    "@mj-biz-apps/collaboration-entities": ">=7.0.0 <8.0.0"
+  },
+  "devDependencies": {
+    "@memberjunction/core": "6.3.0-edge.4",
+    "@memberjunction/global": "6.3.0-edge.4",
+    "@mj-biz-apps/collaboration-core": "7.0.0",
+    "@mj-biz-apps/collaboration-core-entities-server": "7.0.0",
+    "@mj-biz-apps/collaboration-entities": "7.0.0",
+    "@types/node": "24.10.11",
+    "typescript": "5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MemberJunction/bizapps-community"
+  },
+  "mjUILayer": "runtime"
+}

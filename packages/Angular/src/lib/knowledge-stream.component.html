@@ -1,0 +1,677 @@
+<mj-surface class="mjc-commons-wrapper" Level="bare" [Frameless]="true" Padding="none">
+<div class="mjc-commons">
+  <!-- LEFT NAVIGATION RAIL: Spaces Directory & Topic Filters -->
+  <aside class="mjc-commons__left-rail" aria-label="Spaces and topic filters">
+    <div class="mjc-sidebar-section">
+      <div class="mjc-rail-card__heading">Spaces &amp; Chapters</div>
+      <div class="mjc-rail-nav" role="navigation" aria-label="Community Spaces">
+        @for (space of spaces; track space.id; let idx = $index) {
+          <button
+            type="button"
+            class="mjc-rail-nav__item"
+            [class.mjc-rail-nav__item--active]="space.id === activeSpaceFilter"
+            [attr.aria-pressed]="space.id === activeSpaceFilter"
+            (click)="selectSpace(space.id)"
+          >
+            <span class="mjc-rail-nav__left">
+              @if (space.id === 'all') {
+                <i class="fa-solid fa-layer-group mjc-rail-nav__all-icon" aria-hidden="true"></i>
+              } @else if (hasRenderableAvatar(space)) {
+                <img
+                  class="mjc-space-avatar mjc-space-avatar--rail"
+                  [src]="space.imageUrl"
+                  alt=""
+                  width="24"
+                  height="24"
+                  loading="lazy"
+                  aria-hidden="true"
+                  (error)="onSpaceAvatarError(space.id)"
+                />
+              } @else {
+                <span
+                  class="mjc-space-avatar-fallback mjc-space-avatar-fallback--rail"
+                  [class.mjc-space-dot--brand]="!space.color && spaceDotTone(idx) === 'brand'"
+                  [class.mjc-space-dot--success]="!space.color && spaceDotTone(idx) === 'success'"
+                  [class.mjc-space-dot--violet]="!space.color && spaceDotTone(idx) === 'violet'"
+                  [class.mjc-space-dot--warning]="!space.color && spaceDotTone(idx) === 'warning'"
+                  [class.mjc-space-dot--info]="!space.color && spaceDotTone(idx) === 'info'"
+                  [style.--mjc-space-accent]="space.color || null"
+                  aria-hidden="true"
+                >
+                  <i [class]="spaceIconClass(space)"></i>
+                </span>
+              }
+              <span class="mjc-rail-nav__name">{{ space.name }}</span>
+            </span>
+            <span class="mjc-rail-nav__count">{{ countForSpace(space.id) }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="mjc-sidebar-section">
+      <div class="mjc-rail-card__header">
+        <span class="mjc-rail-card__heading">Topics</span>
+        @if (hasActiveFilters) {
+          <button
+            type="button"
+            id="mjc-commons-reset-filters-btn"
+            class="mjc-link-btn"
+            (click)="resetAllFilters()"
+          >
+            Reset
+          </button>
+        }
+      </div>
+      <div class="mjc-topic-list" role="group" aria-label="Topic filters">
+        @if (topics.length === 0) {
+          <p class="mjc-rail-card__sub">No topic tags configured yet.</p>
+        } @else {
+          @for (topic of visibleTopics; track topic) {
+            <button
+              type="button"
+              class="mjc-topic-pill"
+              [class.mjc-topic-pill--active]="topic === activeTopicFilter"
+              [attr.aria-pressed]="topic === activeTopicFilter"
+              (click)="selectTopic(topic)"
+            >
+              #{{ topic }}
+            </button>
+          }
+        }
+      </div>
+      @if (topics.length > 10) {
+        <button
+          type="button"
+          class="mjc-topics-toggle"
+          (click)="toggleShowAllTopics()"
+        >
+          {{ showAllTopics ? 'Show fewer topics' : '+ Show all ' + topics.length + ' topics' }}
+        </button>
+      }
+    </div>
+  </aside>
+
+  <!-- CENTER ACTIVITY STREAM -->
+  <section class="mjc-commons__stream" aria-label="Community Feed">
+    <!-- Quick Composer Prompt Bar -->
+    <mj-card class="mjc-quick-composer" Level="base" Elevation="sm" Padding="sm" Gap="sm">
+      <span class="mjc-composer-avatar" aria-hidden="true">
+        <i class="fa-solid fa-pen-to-square"></i>
+      </span>
+      <button
+        type="button"
+        id="mjc-quick-composer-btn"
+        class="mjc-quick-composer__trigger"
+        (click)="openComposer()"
+      >
+        <span>Ask a question or share an update with the community...</span>
+      </button>
+      <button
+        type="button"
+        id="mjc-feed-synthesize-btn"
+        class="mjc-btn mjc-ai-summary-btn"
+        [disabled]="isSynthesizing || !synthesizeTargetSourcePostId"
+        (click)="synthesizeActiveThread()"
+      >
+        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+        <span>{{ isSynthesizing ? 'Summarizing...' : 'AI Summary' }}</span>
+      </button>
+    </mj-card>
+
+    @if (actionError) {
+      <p id="mjc-stream-action-error" class="mjc-community-hub__error" role="alert">{{ actionError }}</p>
+    }
+    @if (threadSynthesisResult) {
+      <p class="mjc-community-hub__status" role="status">{{ threadSynthesisResult }}</p>
+    }
+
+    <!-- Stream Type Filter Pills -->
+    <div class="mjc-stream-filter-bar">
+      <div class="mjc-stream-filter-bar__pills" role="group" aria-label="Stream activity type filters">
+        @for (opt of streamTypeOptions; track opt.key) {
+          <button
+            type="button"
+            class="mjc-filter-pill"
+            [class.mjc-filter-pill--active]="opt.key === activeStreamTypeFilter"
+            [attr.aria-pressed]="opt.key === activeStreamTypeFilter"
+            (click)="selectStreamType(opt.key)"
+          >
+            <i [class]="opt.icon" aria-hidden="true"></i>
+            <span>{{ opt.label }}</span>
+          </button>
+        }
+      </div>
+      <span class="mjc-stream-count">{{ filteredItems.length }} {{ filteredItems.length === 1 ? 'thread' : 'threads' }}</span>
+    </div>
+
+    <!-- Active Space / Filter Context Banner -->
+    @if (activeSpaceInfo || activeTopicFilter || searchQuery.trim()) {
+      <mj-card class="mjc-active-filter-banner" Level="base" Elevation="none" Padding="sm" Gap="sm">
+        <div class="mjc-active-filter-banner__lead">
+          @if (activeSpaceInfo; as activeSpace) {
+            @if (hasRenderableAvatar(activeSpace)) {
+              <img
+                class="mjc-space-avatar mjc-space-avatar--banner"
+                [src]="activeSpace.imageUrl"
+                alt=""
+                width="64"
+                height="64"
+                aria-hidden="true"
+                (error)="onSpaceAvatarError(activeSpace.id)"
+              />
+            } @else {
+              <span
+                class="mjc-space-avatar-fallback mjc-space-avatar-fallback--banner"
+                [style.--mjc-space-accent]="activeSpace.color || null"
+                aria-hidden="true"
+              >
+                <i [class]="spaceIconClass(activeSpace)"></i>
+              </span>
+            }
+          }
+          <div class="mjc-active-filter-banner__copy">
+            <div class="mjc-active-filter-banner__kicker">
+              {{ activeSpaceInfo ? activeSpaceInfo.category : 'Filtered View' }}
+            </div>
+            <div class="mjc-active-filter-banner__title">
+              {{ activeSpaceInfo ? activeSpaceInfo.name : 'All Spaces' }}
+              @if (activeTopicFilter) {
+                <span> · #{{ activeTopicFilter }}</span>
+              }
+              @if (searchQuery.trim()) {
+                <span> · “{{ searchQuery.trim() }}”</span>
+              }
+            </div>
+            @if (activeSpaceInfo) {
+              <p class="mjc-active-filter-banner__desc">{{ activeSpaceInfo.description }}</p>
+            }
+          </div>
+        </div>
+        <button type="button" class="mjc-btn mjc-btn--ghost" (click)="resetAllFilters()">
+          Show All Spaces
+        </button>
+      </mj-card>
+    } @else if (featuredSpaces.length > 0) {
+      <!-- Featured Community Directory Tiles -->
+      <section class="mjc-space-directory" aria-label="Featured Communities">
+        <div class="mjc-space-directory__grid">
+          @for (space of featuredSpaces; track space.id; let idx = $index) {
+            <button
+              type="button"
+              class="mjc-space-tile"
+              [class.mjc-space-tile--active]="space.id === activeSpaceFilter"
+              [attr.aria-pressed]="space.id === activeSpaceFilter"
+              (click)="selectSpace(space.id)"
+            >
+              @if (hasRenderableAvatar(space)) {
+                <img
+                  class="mjc-space-avatar mjc-space-avatar--tile"
+                  [src]="space.imageUrl"
+                  alt=""
+                  width="64"
+                  height="64"
+                  loading="lazy"
+                  aria-hidden="true"
+                  (error)="onSpaceAvatarError(space.id)"
+                />
+              } @else {
+                <span
+                  class="mjc-space-avatar-fallback mjc-space-avatar-fallback--tile"
+                  [class.mjc-space-dot--brand]="!space.color && spaceDotTone(idx) === 'brand'"
+                  [class.mjc-space-dot--success]="!space.color && spaceDotTone(idx) === 'success'"
+                  [class.mjc-space-dot--violet]="!space.color && spaceDotTone(idx) === 'violet'"
+                  [class.mjc-space-dot--warning]="!space.color && spaceDotTone(idx) === 'warning'"
+                  [class.mjc-space-dot--info]="!space.color && spaceDotTone(idx) === 'info'"
+                  [style.--mjc-space-accent]="space.color || null"
+                  aria-hidden="true"
+                >
+                  <i [class]="spaceIconClass(space)"></i>
+                </span>
+              }
+              <span class="mjc-space-tile__body">
+                <span class="mjc-space-tile__head">
+                  <span class="mjc-space-tile__kicker">{{ space.category }}</span>
+                  <span class="mjc-space-tile__count">{{ countForSpace(space.id) }}</span>
+                </span>
+                <span class="mjc-space-tile__name">{{ space.name }}</span>
+                <span class="mjc-space-tile__desc">{{ space.description }}</span>
+              </span>
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- Stream Feed Cards -->
+    @if (filteredItems.length === 0) {
+      <mj-card class="mjc-empty-stream" Level="base" Elevation="none" Padding="lg" Gap="sm">
+        <div mjCardHeader class="mjc-empty-stream__head">
+          <mj-icon Name="info" Size="md" Tone="info" [Decorative]="true" />
+          <h3 class="mjc-empty-stream__title">No matching threads in this view</h3>
+        </div>
+        <p mjCardBody class="mjc-empty-stream__desc">
+          Try clearing active space or topic filters, or start a new post.
+        </p>
+        <div mjCardFooter class="mjc-empty-stream__actions">
+          <button type="button" class="mjc-btn mjc-btn--secondary" (click)="resetAllFilters()">
+            Reset Filters
+          </button>
+          <button type="button" class="mjc-btn mjc-btn--primary" (click)="openComposer()">
+            + New Post
+          </button>
+        </div>
+      </mj-card>
+    } @else {
+      <div class="mjc-stream-list">
+        @for (item of filteredItems; track item.id) {
+          <mj-card
+            class="mjc-stream-card"
+            [class.mjc-stream-card--selected]="item.id === selectedItemId"
+            [class.mjc-stream-card--expanded]="isItemExpanded(item.id)"
+            Level="base"
+            Elevation="sm"
+            Padding="none"
+            Gap="none"
+          >
+            <div class="mjc-stream-card__main" mjCardBody>
+              <!-- LEFT VERTICAL UPVOTE COLUMN (matches Modern Commons mockup) -->
+              <div class="mjc-stream-card__vote-col">
+                <button
+                  type="button"
+                  class="mjc-upvote-btn"
+                  [class.mjc-upvote-btn--active]="item.upvotedByMe"
+                  [attr.aria-pressed]="item.upvotedByMe"
+                  [attr.title]="'Upvote ' + item.title"
+                  (click)="upvoteItem($event, item.id)"
+                >
+                  <span class="mjc-upvote-btn__arrow" aria-hidden="true">▲</span>
+                  <span class="mjc-sr-only">Upvote </span>
+                  <span class="mjc-upvote-btn__count">{{ item.upvoteCount }}</span>
+                </button>
+              </div>
+
+              <!-- RIGHT CONTENT COLUMN -->
+              <div class="mjc-stream-card__content">
+                <div class="mjc-stream-card__meta" mjCardHeader>
+                  <div class="mjc-stream-card__badges">
+                    <mj-badge
+                      class="mjc-status-badge"
+                      [Tone]="primitiveTone(item.statusTone)"
+                      Variant="subtle"
+                      Size="xs"
+                      Pill
+                    >
+                      {{ item.statusBadge }}
+                    </mj-badge>
+                    <span class="mjc-space-chip">
+                      @if (spaceForItem(item); as itemSpace) {
+                        @if (hasRenderableAvatar(itemSpace)) {
+                          <img
+                            class="mjc-space-avatar mjc-space-avatar--chip"
+                            [src]="itemSpace.imageUrl"
+                            alt=""
+                            width="18"
+                            height="18"
+                            loading="lazy"
+                            aria-hidden="true"
+                            (error)="onSpaceAvatarError(itemSpace.id)"
+                          />
+                        } @else {
+                          <i
+                            [class]="'mjc-space-chip__icon ' + spaceIconClass(itemSpace)"
+                            [style.color]="itemSpace.color || null"
+                            aria-hidden="true"
+                          ></i>
+                        }
+                      }
+                      <span>{{ item.spaceLabel }}</span>
+                    </span>
+                    @if (item.promotedToSpaceId) {
+                      <mj-badge Tone="success" Variant="subtle" Size="xs" Pill title="Working Group Space ID">
+                        Space: {{ item.promotedToSpaceId }}
+                      </mj-badge>
+                    }
+                    <span class="mjc-entry-type">{{ item.entryTypeLabel }}</span>
+                  </div>
+                  @if (showTimestamp(item)) {
+                    <span class="mjc-timestamp">{{ item.timestampLabel }}</span>
+                  }
+                </div>
+
+                <h3 class="mjc-stream-card__title">
+                  <button type="button" class="mjc-stream-card__title-btn" (click)="inspectItem(item.id)">
+                    {{ item.title }}
+                  </button>
+                </h3>
+
+                @if (isItemExpanded(item.id)) {
+                  <div class="mjc-stream-card__body mjc-markdown" [innerHTML]="renderMarkdown(item.bodyMarkdown)"></div>
+                } @else {
+                  <p class="mjc-stream-card__excerpt">{{ item.excerpt }}</p>
+                }
+
+                @if (item.attachments && item.attachments.length > 0) {
+                  <mjc-attachment-gallery
+                    [attachments]="item.attachments"
+                    [mode]="isItemExpanded(item.id) ? 'full' : 'compact'"
+                    [ariaLabel]="'Attachments for ' + item.title"
+                  ></mjc-attachment-gallery>
+                }
+
+                @if (item.tags.length > 0) {
+                  <div class="mjc-tag-row">
+                    @for (tag of item.tags; track tag) {
+                      <button
+                        type="button"
+                        class="mjc-tag-chip"
+                        [class.mjc-tag-chip--active]="tag === activeTopicFilter"
+                        (click)="selectTopic(tag)"
+                      >
+                        #{{ tag }}
+                      </button>
+                    }
+                  </div>
+                }
+
+              </div>
+            </div>
+
+            <div class="mjc-stream-card__footer" mjCardFooter>
+              <div class="mjc-author">
+                <span class="mjc-avatar" aria-hidden="true">{{ item.authorInitials }}</span>
+                <div class="mjc-author__text">
+                  <span class="mjc-author__name">{{ item.authorName }}</span>
+                  <span class="mjc-author__role">{{ item.authorRole }}</span>
+                </div>
+              </div>
+              <div class="mjc-card-actions">
+                <button
+                  type="button"
+                  class="mjc-btn mjc-btn--ghost mjc-expand-btn"
+                  [class.mjc-expand-btn--active]="isItemExpanded(item.id)"
+                  [attr.aria-expanded]="isItemExpanded(item.id)"
+                  (click)="toggleItemExpanded(item.id)"
+                >
+                  <i [class]="isItemExpanded(item.id) ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" aria-hidden="true"></i>
+                  <span>{{ isItemExpanded(item.id) ? 'Collapse' : 'Expand' }}</span>
+                  <span class="mjc-reply-count">({{ item.replyCount }})</span>
+                </button>
+                <button
+                  type="button"
+                  class="mjc-btn mjc-btn--ghost mjc-ai-summary-btn"
+                  [disabled]="isSynthesizing"
+                  (click)="expandAndSynthesize(item)"
+                >
+                  <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                  <span>AI Summary</span>
+                </button>
+                @if (hasArtifactViewerTarget(item)) {
+                  <button
+                    type="button"
+                    class="mjc-btn mjc-btn--secondary mjc-view-artifact-btn"
+                    (click)="openArtifactViewer(item)"
+                  >
+                    <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+                    <span>View Artifact</span>
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="mjc-btn mjc-btn--ghost mjc-inspect-btn"
+                  (click)="inspectItem(item.id)"
+                >
+                  <i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i>
+                  <span>Full Page</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- INLINE EXPANDED THREAD PANEL -->
+            @if (isItemExpanded(item.id)) {
+              <div class="mjc-inline-thread">
+                <div class="mjc-inline-thread__toolbar">
+                  <span class="mjc-inline-thread__count">
+                    <i class="fa-solid fa-comments" aria-hidden="true"></i>
+                    {{ item.replies.length }} {{ item.replies.length === 1 ? 'Reply' : 'Replies' }}
+                  </span>
+                  <div class="mjc-inline-thread__actions">
+                    <button
+                      type="button"
+                      class="mjc-btn mjc-btn--secondary"
+                      [disabled]="item.graduatedToDeliverable"
+                      (click)="graduateItem(item.id)"
+                    >
+                      <i class="fa-solid fa-people-group" aria-hidden="true"></i>
+                      <span>{{ item.graduatedToDeliverable ? 'Working Group Active' : 'Start Working Group' }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="mjc-btn mjc-btn--ghost"
+                      (click)="inspectItem(item.id)"
+                    >
+                      <span>Open Full Page →</span>
+                    </button>
+                  </div>
+                </div>
+
+                @if (structuredThreadSynthesis; as synth) {
+                  @if (synth.rootPostId === item.sourcePostId) {
+                    <div class="mjc-inline-synthesis" aria-label="AI Thread Summary">
+                      <div class="mjc-inline-synthesis__head">
+                        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                        <strong>AI Summary</strong>
+                        <mj-badge Tone="info" Variant="subtle" Size="xs" Pill>{{ synth.consideredReplyCount }} replies</mj-badge>
+                        @if (synth.cacheHit) {
+                          <mj-badge Tone="success" Variant="subtle" Size="xs" Pill title="Served from cached summary (thread unchanged)">Cached</mj-badge>
+                        }
+                        @if (synth.modelUsed) {
+                          <mj-badge Tone="neutral" Variant="subtle" Size="xs" Pill>{{ synth.modelUsed }}</mj-badge>
+                        }
+                        <div class="mjc-inline-synthesis__actions">
+                          <button
+                            type="button"
+                            class="mjc-btn mjc-btn--ghost mjc-btn--xs mjc-inline-resynthesize-btn"
+                            [disabled]="isSynthesizing"
+                            (click)="regenerateSynthesis(item.sourcePostId)"
+                          >
+                            <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                            <span>Regenerate</span>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="mjc-inline-synthesis__body mjc-markdown" [innerHTML]="renderMarkdown(synth.executiveSummary)"></div>
+                      @if (synth.keyTakeaways.length > 0) {
+                        <ul class="mjc-inline-synthesis__list">
+                          @for (takeaway of synth.keyTakeaways; track takeaway) {
+                            <li [innerHTML]="renderMarkdown(takeaway)"></li>
+                          }
+                        </ul>
+                      }
+                    </div>
+                  }
+                }
+
+                @if (item.replies.length === 0) {
+                  <p class="mjc-rail-card__sub">No replies yet — add the first response below.</p>
+                } @else {
+                  <div class="mjc-inline-replies">
+                    @for (reply of item.replies; track reply.id) {
+                      <div class="mjc-inline-reply" [class.mjc-inline-reply--accepted]="reply.isAccepted">
+                        <div class="mjc-inline-reply__head">
+                          <span class="mjc-avatar mjc-avatar--sm" aria-hidden="true">{{ reply.authorInitials }}</span>
+                          <strong>{{ reply.authorName }}</strong>
+                          <span>{{ reply.authorRole }}</span>
+                          @if (reply.isAccepted) {
+                            <mj-badge Tone="success" Variant="subtle" Size="xs" Pill>✓ Verified Answer</mj-badge>
+                          }
+                        </div>
+                        <div class="mjc-inline-reply__body mjc-markdown" [innerHTML]="renderMarkdown(reply.bodyMarkdown)"></div>
+                        @if (reply.attachments && reply.attachments.length > 0) {
+                          <mjc-attachment-gallery
+                            [attachments]="reply.attachments"
+                            mode="compact"
+                            [ariaLabel]="'Attachments for reply by ' + reply.authorName"
+                          ></mjc-attachment-gallery>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+
+                <form class="mjc-inline-reply-composer" (ngSubmit)="submitInlineReply(item.id)">
+                  <div class="mjc-inline-reply-form">
+                    <label class="mjc-sr-only" [for]="'mjc-inline-reply-' + item.id">Quick reply</label>
+                    <input
+                      [id]="'mjc-inline-reply-' + item.id"
+                      [name]="'inlineReply_' + item.id"
+                      type="text"
+                      class="mjc-input"
+                      placeholder="Write a quick reply..."
+                      [ngModel]="getInlineReplyDraft(item.id)"
+                      (ngModelChange)="setInlineReplyDraft(item.id, $event)"
+                    />
+                    <button
+                      type="submit"
+                      class="mjc-btn mjc-btn--primary"
+                      [disabled]="!getInlineReplyDraft(item.id).trim() || !!getInlineReplyAttachmentError(item.id)"
+                    >
+                      Reply
+                    </button>
+                  </div>
+                  <mjc-attachment-picker
+                    [spaceId]="item.spaceId"
+                    (artifactLink)="setInlineReplyDraft(item.id, getInlineReplyDraft(item.id) + $event)"
+                    [compact]="true"
+                    entryType="reply"
+                    pickerLabel="Quick reply attachments"
+                    [accessibleArtifacts]="accessibleArtifacts"
+                    [catalogState]="catalogState"
+                    (catalogRequested)="catalogRequested.emit()"
+                    [drafts]="getInlineReplyAttachments(item.id)"
+                    (draftsChange)="setInlineReplyAttachments(item.id, $event)"
+                    (validationError)="setInlineReplyAttachmentError(item.id, $event)"
+                  ></mjc-attachment-picker>
+                </form>
+              </div>
+            }
+          </mj-card>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- RIGHT CONTEXT RAIL -->
+  <aside class="mjc-commons__right-rail" aria-label="Instant answers, digest, and open voting">
+    <!-- Instant Answers Lookup Card (single unified search) -->
+    <mj-card class="mjc-rail-card mjc-rail-card--elevated" Level="elevated" Elevation="sm" Padding="md" Gap="sm">
+      <div mjCardHeader class="mjc-rail-card__header">
+        <span class="mjc-rail-card__heading">
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+          Instant Answers
+        </span>
+      </div>
+      <div mjCardBody class="mjc-rail-card__body">
+        <p class="mjc-rail-card__sub">Check verified community answers before starting a new post.</p>
+        <div class="mjc-ask-first-embed">
+          <mjc-ask-first-deflection-widget
+            [allowedForumIDs]="allowedForumIDs"
+            [candidateItems]="items"
+            (matchSelected)="inspectItem($event)"
+          ></mjc-ask-first-deflection-widget>
+        </div>
+      </div>
+    </mj-card>
+
+    <!-- My Digest Brief Card -->
+    <mj-card id="mjc-rail-digest-card" class="mjc-rail-card" Level="base" Elevation="sm" Padding="md" Gap="sm">
+      <div mjCardHeader class="mjc-rail-card__header">
+        <span class="mjc-rail-card__heading">Picked For You</span>
+        <mj-badge Tone="info" Variant="subtle" Size="xs" Pill>{{ digestCadence | titlecase }}</mj-badge>
+      </div>
+      <div mjCardBody class="mjc-rail-card__body">
+        <p class="mjc-rail-card__sub">
+          Personalized email digest with Reply-by-Email and PDF export.
+        </p>
+        @if (topDigestMatchTitle) {
+          <mj-row class="mjc-wallet-preview-item" Density="xs">
+            <span mjRowContent class="mjc-wallet-preview-item__title">{{ topDigestMatchTitle }}</span>
+            @if (topDigestMatchScorePct > 0) {
+              <span mjRowTrailing class="mjc-wallet-preview-item__pts">{{ topDigestMatchScorePct }}% match</span>
+            }
+          </mj-row>
+        }
+      </div>
+      <div mjCardFooter class="mjc-rail-card__footer">
+        <button
+          type="button"
+          id="mjc-rail-open-digest-btn"
+          class="mjc-btn mjc-btn--secondary mjc-btn--full"
+          (click)="openDigestPreview()"
+        >
+          <i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i>
+          <span>Preview My Digest →</span>
+        </button>
+      </div>
+    </mj-card>
+
+    <!-- Open Voting Summary Card -->
+    <mj-card class="mjc-rail-card" Level="base" Elevation="sm" Padding="md" Gap="sm">
+      <div mjCardHeader class="mjc-rail-card__header">
+        <span class="mjc-rail-card__heading">Open Voting</span>
+        <mj-badge Tone="success" Variant="subtle" Size="xs" Pill>{{ remainingWalletPoints }} / {{ totalWalletPoints }} pts</mj-badge>
+      </div>
+      <div mjCardBody class="mjc-rail-card__body">
+        <p class="mjc-rail-card__sub">{{ activeCampaignName }} · Weighted member voting</p>
+        @if (walletSummaryIdeas.length > 0) {
+          <div class="mjc-wallet-preview-list">
+            @for (idea of walletSummaryIdeas.slice(0, 3); track idea.id) {
+              <mj-row class="mjc-wallet-preview-item" Density="xs">
+                <span mjRowContent class="mjc-wallet-preview-item__title">{{ idea.title }}</span>
+                <span mjRowTrailing class="mjc-wallet-preview-item__pts">{{ idea.myPointsAllocated }} pts</span>
+              </mj-row>
+            }
+          </div>
+        }
+      </div>
+      <div mjCardFooter class="mjc-rail-card__footer">
+        <button
+          type="button"
+          id="mjc-rail-open-ideation-btn"
+          class="mjc-btn mjc-btn--secondary mjc-btn--full"
+          (click)="openIdeationTab()"
+        >
+          Vote on Ideas →
+        </button>
+      </div>
+    </mj-card>
+
+    <!-- Upcoming Sessions (only shown when sessions exist) -->
+    @if (sessions.length > 0) {
+      <mj-card class="mjc-rail-card" Level="base" Elevation="sm" Padding="md" Gap="sm">
+        <div mjCardHeader class="mjc-rail-card__heading">Upcoming Sessions</div>
+        <div mjCardBody class="mjc-sessions-list">
+          @for (session of sessions; track session.id) {
+            <mj-row class="mjc-session-item" Density="sm">
+              <div mjRowContent class="mjc-session-item__info">
+                <div class="mjc-session-item__title">{{ session.title }}</div>
+                <div class="mjc-session-item__meta">{{ session.scheduleLabel }} · {{ session.groupLabel }}</div>
+              </div>
+              <button
+                mjRowTrailing
+                type="button"
+                class="mjc-rsvp-btn"
+                [class.mjc-rsvp-btn--active]="session.rsvped"
+                [attr.aria-pressed]="session.rsvped"
+                (click)="toggleRsvp(session.id)"
+              >
+                {{ session.rsvped ? 'Going' : 'RSVP' }}
+              </button>
+            </mj-row>
+          }
+        </div>
+      </mj-card>
+    }
+  </aside>
+</div>
+</mj-surface>

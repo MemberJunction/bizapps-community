@@ -1,0 +1,14 @@
+{
+  "fields": {
+    "Name": "__mj_BizAppsCommunity",
+    "Status": "Disabled",
+    "DefaultForNewUser": false
+  },
+  "primaryKey": {
+    "ID": "@lookup:MJ: Applications.Name=__mj_BizAppsCommunity"
+  },
+  "sync": {
+    "lastModified": "2026-12-15T21:39:53.061Z",
+    "checksum": "3c4b344565773ebdf70c605fb1d12eb50bde458f7464197d4dd70e34dfdd5ab9"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "push": {
+    "autoCreateMissingRecords": true
+  },
+  "directoryOrder": [
+    "schema-info",
+    "applications",
+    "application-settings",
+    "entities",
+    "entity-access-policies",
+    "row-level-security-filters",
+    "entity-permissions",
+    "space-types",
+    "forum-types",
+    "post-types",
+    "forum-role-types",
+    "prompt-categories",
+    "prompts",
+    "actions",
+    "chief-of-staff-skills"
+  ],
+  "emitSyncNotes": false,
+  "sqlLogging": {
+    "enabled": true,
+    "outputDirectory": "./sql_logging",
+    "formatAsMigration": true
+  }
+}

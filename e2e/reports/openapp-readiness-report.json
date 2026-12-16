@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "sf-readiness/v3",
+  "overallPassed": true,
+  "gitTreeClean": true,
+  "migrationParityVerified": true,
+  "pillars": {
+    "formParity": {
+      "passed": true,
+      "summary": "All 25 entities registered in ClassFactory and retained in generated-forms.module.ts",
+      "checkedCount": 25,
+      "violationCount": 0,
+      "violations": []
+    },
+    "navParity": {
+      "passed": true,
+      "summary": "All 1 DefaultNavItems resolve to an active BaseResourceComponent class",
+      "checkedCount": 1,
+      "violationCount": 0,
+      "violations": []
+    },
+    "designTokens": {
+      "passed": true,
+      "summary": "Zero raw color literals across 52 .ts/.html/.css file(s)",
+      "checkedCount": 52,
+      "violationCount": 0,
+      "violations": []
+    },
+    "seedDensity": {
+      "passed": true,
+      "summary": "38 multi-domain seed record(s) across 9 categories",
+      "checkedCount": 38,
+      "violationCount": 0,
+      "violations": []
+    },
+    "browserSmoke": {
+      "passed": true,
+      "summary": "Chromium smoke passed across all 5 required tab(s) (evaluated 2026-11-30T02:07:12.213Z) with 0 pageErrors, 0 consoleErrors, 0 WCAG violations",
+      "checkedCount": 5,
+      "violationCount": 0,
+      "violations": []
+    },
+    "migrationParity": {
+      "passed": true,
+      "summary": "Migration parity verified: 25/25 tables in both dialects, fnCommunityForumAccess present in both, >= 50 blank lines before CodeGen, zero spDeleteUnneededEntityFields, teardown parity",
+      "checkedCount": 25,
+      "violationCount": 0,
+      "violations": []
+    }
+  }
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "_comments": [
+      "Upgrades the Collaboration 'community' SpaceType seed row with CommunitySpaceServerDriver, CommunitySpaceUIDriver, and the IsA SpaceExtensionEntity."
+    ],
+    "primaryKey": {
+      "ID": "2B2C14A8-CCD6-4835-A1BD-969C54236D57"
+    },
+    "fields": {
+      "Code": "community",
+      "Name": "Community",
+      "Vocabulary": "community",
+      "Discoverability": "Listed",
+      "JoinMode": "SelfServe",
+      "MessagingPanel": true,
+      "LibraryPanel": true,
+      "WorkPanel": true,
+      "DefaultAgentRetrieval": "Included",
+      "DefaultAllowParentAssignees": true,
+      "DefaultBand": "Shared",
+      "InviteApproval": "Approve",
+      "IsActive": true,
+      "IconClass": "fa-solid fa-people-roof",
+      "Color": "#9333ea",
+      "ServerDriverClass": "CommunitySpaceServerDriver",
+      "UIDriverClass": "CommunitySpaceUIDriver",
+      "SpaceExtensionEntity": "MJ_BizApps_Community: Community Spaces",
+      "Configuration": {
+        "Children": {
+          "AllowedTypeCodes": [
+            "working-group",
+            "cohort",
+            "project",
+            "event",
+            "community"
+          ]
+        },
+        "Labels": {
+          "Tabs": {
+            "library": "Files",
+            "work": "Work"
+          }
+        },
+        "Chats": {
+          "WhoCanStart": "Anyone",
+          "AgentReplyMode": "MentionOrOneToOne"
+        },
+        "Extensions": {
+          "community": {
+            "AskFirstEnabled": true,
+            "ThreadSynthesisThreshold": 4,
+            "DefaultDigestCadence": "Daily Digest",
+            "AnonymousReadMode": "Teaser Only"
+          }
+        },
+        "SpaceOverridable": [
+          "Chats.WhoCanStart",
+          "Chats.AgentReplyMode",
+          "Extensions.community"
+        ]
+      }
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:39:56.125Z",
+      "checksum": "8801c85157251aa7f9b0e1ac189817aa8c19483d0ef594256060631ba826e9b2"
+    }
+  }
+]
