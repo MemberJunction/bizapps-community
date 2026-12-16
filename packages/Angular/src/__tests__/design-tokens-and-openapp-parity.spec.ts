@@ -41,13 +41,13 @@ function stripComments(source: string): string {
 }
 
 describe('AC-1 & AC-3 — Dependency Pinning, --mj-* Design Tokens & Zero window.print()/localStorage', () => {
-  it('declares @memberjunction/ng-artifacts matching exact @memberjunction/*@6.3.0-edge.1 peer/dev caret-pinning rules', () => {
+  it('declares @memberjunction/ng-artifacts with the 6.3 line peer range and the exact 6.3.0-edge.4 dev pin', () => {
     const pkg = JSON.parse(readFileSync(join(ANGULAR_ROOT, 'package.json'), 'utf8')) as {
       peerDependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
     };
-    assert.equal(pkg.peerDependencies?.['@memberjunction/ng-artifacts'], '^6.3.0-edge.1');
-    assert.equal(pkg.devDependencies?.['@memberjunction/ng-artifacts'], '6.3.0-edge.1');
+    assert.equal(pkg.peerDependencies?.['@memberjunction/ng-artifacts'], '>=6.3.0-edge.4 <6.4.0');
+    assert.equal(pkg.devDependencies?.['@memberjunction/ng-artifacts'], '6.3.0-edge.4');
   });
 
   const RAW_COLOR_PATTERN = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g;

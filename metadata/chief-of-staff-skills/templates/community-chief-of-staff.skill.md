@@ -5,7 +5,7 @@
 ## 1. Core Data Access & RLS Rules
 
 - **Always read through `RunView` or the bound typed Community actions under the caller's `ContextUser` — NEVER execute raw SQL.**
-- Row-Level Security (`Community: Visible Forums`, `Community: Visible Forum Posts`, and `Community: Visible Forum Post Children`) automatically enforces `fnCommunityForumAccess('{{UserID}}')` on every `RunView` call:
+- Row-Level Security (`Community: Visible Forums`, `Community: Visible Forum Posts`, and `Community: Visible Forum Post Children`) automatically applies MemberJunction's native record-access grants (Forum and Space principals, public forums, parent-forum containment, author ownership and the moderation queue) on every `RunView` call:
   - Users only see forums they have access to via their Collaboration Space membership or explicit `Forum Members` role.
   - `VisibilityBand = 'Team'` posts and child rows are visible **only** when the caller has `CanSeeTeam = 1` in that forum; regular members see only `VisibilityBand = 'Shared'`.
   - `Status IN ('Draft', 'PendingModeration')` posts are visible **only** to their `AuthorUserID` or forum moderators (`CanModerate = 1`).

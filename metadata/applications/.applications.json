@@ -23,6 +23,10 @@
           "isDefault": true
         }
       ]
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:39:53.029Z",
+      "checksum": "431cab61dd89f81769a2baf119070f94016955c8da2ffe751542d11f802d6f5c"
     }
   }
 ]

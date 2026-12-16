@@ -58,7 +58,12 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const PG_DIR = join(HERE, '..', 'migrations-pg');
+// PG_FINALIZE_DIR lets the test run this on a copy (scripts/pg-finalize.test.mjs).
+const PG_DIR = process.env.PG_FINALIZE_DIR ?? join(HERE, '..', 'migrations-pg');
+// A file baked natively by `mj migrate convert --split --bake-codegen` / `mj migrate rebake` is not
+// converter output and is already valid PostgreSQL. Patch 1 would break it: its views define FK-join
+// aliases unquoted, so quoting only the references fails with 42P01 "missing FROM-clause entry".
+const NATIVELY_BAKED = 'INLINE NATIVE CodeGen baking';
 
 const APP_SCHEMA = '__mj_BizAppsCommunity';
 
@@ -263,6 +268,7 @@ function main() {
   for (const f of files) {
     const p = join(PG_DIR, f);
     const before = readFileSync(p, 'utf8');
+    if (before.includes(NATIVELY_BAKED)) continue;
     let after = before;
     for (const [, fn] of PATCHES) after = fn(after);
     if (after !== before) {

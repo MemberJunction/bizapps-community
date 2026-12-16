@@ -164,14 +164,9 @@ describe('BizApps Community — Record Access Slice 6A', () => {
     const perms = JSON.parse(readFileSync(PERMS_PATH, 'utf8')) as PermEntry[];
     const interactivePerm = perms.find((p) => p.primaryKey.ID === 'C8A17500-4E12-4B8F-9A10-100000000013');
     const ideaAllocPerm = perms.find((p) => p.primaryKey.ID === 'C8A17500-4E12-4B8F-9A10-100000000017');
-    assert.equal(
-      interactivePerm?.fields.ReadRLSFilterID,
-      '@lookup:MJ: Row Level Security Filters.Name=Community: Visible Forum Interactive Sessions',
-    );
-    assert.equal(
-      ideaAllocPerm?.fields.ReadRLSFilterID,
-      '@lookup:MJ: Row Level Security Filters.Name=Community: Visible Forum Idea Allocations',
-    );
+    // Pinned by ID: RLS filter names are not unique in MJ (scripts/metadata-sync-lookups.test.mjs).
+    assert.equal(interactivePerm?.fields.ReadRLSFilterID, 'C8A17400-4E12-4B8F-9A10-100000000004'); // Community: Visible Forum Interactive Sessions
+    assert.equal(ideaAllocPerm?.fields.ReadRLSFilterID, 'C8A17400-4E12-4B8F-9A10-100000000005'); // Community: Visible Forum Idea Allocations
   });
 
   it('maintains dual-DB migration parity with backfill-before-flip AND RLS cutover strictly BEFORE dropping fnCommunityForumAccess', () => {

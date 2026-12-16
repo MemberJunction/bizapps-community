@@ -21,7 +21,7 @@
             "CanCreate": 1,
             "CanUpdate": 1,
             "CanDelete": 0,
-            "ReadRLSFilterID": "@lookup:MJ: Row Level Security Filters.Name=Collaboration: Visible Spaces"
+            "ReadRLSFilterID": "58B6738B-13FA-4DE7-9F89-DF300C916C27"
           }
         }
       ]

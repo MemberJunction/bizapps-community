@@ -9,6 +9,12 @@ import { CommunityEmbeddingPersonalizationService } from '@mj-biz-apps/community
 import { COMMUNITY_ENTITY_NAMES } from '@mj-biz-apps/community-entities';
 import { AskFirstDeflectionAction } from '../dist/index.js';
 
+// IDs MJ seeds (the same on SQL Server and PostgreSQL installs of MJ 6.3.0-edge.4).
+const MJ_SYSTEM_USER_ID = 'ECAFCCEC-6A37-EF11-86D4-000D3A4E707E';
+const MJ_CHIEF_OF_STAFF_AGENT_ID = 'C05A8E01-4C11-4E8A-9B01-1A2B3C4D5E00';
+const MJ_GET_RECORDS_ACTION_ID = 'B7AB6822-9C20-4B19-A6D5-24D7BA6247DD';
+const MJ_GET_RECORD_ACTION_ID = '49E30665-1A90-45CA-9129-C33959A51B4F';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, '../../..');
@@ -56,6 +62,7 @@ interface ActionMetadataRecord {
     Name: string;
     DriverClass: string;
   };
+  primaryKey: { ID: string };
 }
 
 interface AgentRecord {
@@ -183,7 +190,9 @@ describe('Chief of Staff Community Skill — Metadata & Auto-Install Integrity',
     assert.equal(skill.fields.Name, 'Community');
     assert.equal(skill.fields.Status, 'Active');
     assert.equal(skill.fields.ActivationMode, 'Auto');
-    assert.equal(skill.fields.CreatedByUserID, '@lookup:MJ: Users.Name=System');
+    // MJ lookups are pinned by the IDs MJ seeds: these names are not unique in MJ
+    // (scripts/metadata-sync-lookups.test.mjs).
+    assert.equal(skill.fields.CreatedByUserID, MJ_SYSTEM_USER_ID);
     assert.ok(skill.fields.Instructions.startsWith('@file:'));
 
     const templateRelPath = skill.fields.Instructions.slice('@file:'.length);
@@ -199,7 +208,7 @@ describe('Chief of Staff Community Skill — Metadata & Auto-Install Integrity',
     const agentGrants = skill.relatedEntities?.['MJ: AI Agent Skills'] ?? [];
     assert.equal(agentGrants.length, 1);
     assert.match(agentGrants[0].primaryKey.ID, UUID_V4_UPPER_RE);
-    assert.equal(agentGrants[0].fields.AgentID, '@lookup:MJ: AI Agents.Name=Chief of Staff');
+    assert.equal(agentGrants[0].fields.AgentID, MJ_CHIEF_OF_STAFF_AGENT_ID);
     assert.equal(agentGrants[0].fields.SkillID, '@parent:ID');
     assert.equal(agentGrants[0].fields.Status, 'Active');
 
@@ -208,7 +217,7 @@ describe('Chief of Staff Community Skill — Metadata & Auto-Install Integrity',
     const pepper: AgentRecord = { ID: 'PEPPER-PERSONAL', Name: 'Pepper', BaseAgentID: cosTemplate.ID };
     const inherited = resolveInheritedSkillsForAgent(pepper, [cosTemplate, pepper], [
       {
-        AgentName: agentGrants[0].fields.AgentID.replace('@lookup:MJ: AI Agents.Name=', ''),
+        AgentName: agentGrants[0].fields.AgentID === MJ_CHIEF_OF_STAFF_AGENT_ID ? 'Chief of Staff' : agentGrants[0].fields.AgentID,
         SkillName: skill.fields.Name,
         Status: agentGrants[0].fields.Status,
       },
@@ -219,18 +228,17 @@ describe('Chief of Staff Community Skill — Metadata & Auto-Install Integrity',
     const actionsMetadata = JSON.parse(
       readFileSync(join(METADATA_ROOT, 'actions', '.community-actions.json'), 'utf8'),
     ) as ActionMetadataRecord[];
-    const knownActionNames = new Set([
-      ...actionsMetadata.map((a) => a.fields.Name),
-      'Get Records',
-      'Get Record',
+    const knownActionIds = new Set([
+      ...actionsMetadata.map((a) => a.primaryKey.ID),
+      MJ_GET_RECORDS_ACTION_ID,
+      MJ_GET_RECORD_ACTION_ID,
     ]);
     const boundActions = skill.relatedEntities?.['MJ: AI Skill Actions'] ?? [];
     assert.ok(boundActions.length >= 1, 'Community skill should bind its typed actions');
     for (const bound of boundActions) {
       assert.match(bound.primaryKey.ID, UUID_V4_UPPER_RE);
       assert.equal(bound.fields.SkillID, '@parent:ID');
-      const actionName = bound.fields.ActionID.replace('@lookup:MJ: Actions.Name=', '');
-      assert.ok(knownActionNames.has(actionName), `bound action must exist in metadata/actions: ${actionName}`);
+      assert.ok(knownActionIds.has(bound.fields.ActionID), `bound action must exist in metadata/actions or MJ: ${bound.fields.ActionID}`);
     }
 
     // Verify zero raw SQL in all bound action source files

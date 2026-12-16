@@ -3,8 +3,8 @@
     "fields": {
       "Name": "Community: Living Thread Synthesis",
       "Description": "Synthesizes a community discussion thread and its replies into a concise executive summary, key takeaways with contributor citations, and open questions.",
-      "TypeID": "@lookup:MJ: AI Prompt Types.Name=Chat",
-      "CategoryID": "@lookup:MJ: AI Prompt Categories.Name=Community?create&Description=AI Prompts for BizApps Community",
+      "TypeID": "A6DA423E-F36B-1410-8DAC-00021F8B792E",
+      "CategoryID": "C67A5167-AB47-400F-90A1-9493F7F364AB",
       "TemplateText": "@file:templates/living-thread-synthesis.template.md",
       "Status": "Active",
       "ResponseFormat": "JSON",
@@ -22,7 +22,7 @@
         {
           "fields": {
             "PromptID": "@parent:ID",
-            "ModelID": "@lookup:MJ: AI Models.Name=Gemini 3.5 Flash-Lite",
+            "ModelID": "CA2A5DA9-E471-44E2-A712-48A2C9145DDB",
             "VendorID": "@lookup:MJ: AI Vendors.Name=Google",
             "Priority": 12,
             "Status": "Active"
@@ -31,14 +31,14 @@
             "ID": "A00BE6A7-E183-4B81-AE84-0C78E9B1DA85"
           },
           "sync": {
-            "lastModified": "2026-11-20T21:17:59.077Z",
-            "checksum": "1e2ef886622736afb9665fd6b711b9a247edf80294f0b79b0bccb5830adb78be"
+            "lastModified": "2026-12-16T03:40:15.594Z",
+            "checksum": "8ee18836776da4af7c5d3b745d96a83512376f53ce97374382723f4c74a352d9"
           }
         },
         {
           "fields": {
             "PromptID": "@parent:ID",
-            "ModelID": "@lookup:MJ: AI Models.Name=Gemini 3.5 Flash-Lite",
+            "ModelID": "CA2A5DA9-E471-44E2-A712-48A2C9145DDB",
             "VendorID": "@lookup:MJ: AI Vendors.Name=Vertex AI",
             "Priority": 11,
             "Status": "Active"
@@ -47,14 +47,14 @@
             "ID": "4783F07D-9187-44BB-B41A-5BFDC77DFB8D"
           },
           "sync": {
-            "lastModified": "2026-11-20T21:17:59.100Z",
-            "checksum": "f7476f90a85f6f97bb755da6719b1f56a6514bcbf5b54ab69edd12bf45f6dd12"
+            "lastModified": "2026-12-16T03:40:15.601Z",
+            "checksum": "37df6c8b3f94bdd304f85bdf0e34e24536498bc4a9e71b956dbdec99979cc642"
           }
         },
         {
           "fields": {
             "PromptID": "@parent:ID",
-            "ModelID": "@lookup:MJ: AI Models.Name=Gemini 3.5 Flash-Lite",
+            "ModelID": "CA2A5DA9-E471-44E2-A712-48A2C9145DDB",
             "VendorID": "@lookup:MJ: AI Vendors.Name=OpenRouter",
             "Priority": 10,
             "Status": "Active"
@@ -63,14 +63,14 @@
             "ID": "E9326F2A-CDAE-4FBB-A235-C3399A53A931"
           },
           "sync": {
-            "lastModified": "2026-11-20T21:17:59.120Z",
-            "checksum": "5c45842e0ae1351c7b8836652f2c6246947152cdfa55360347a0d88be5e79b05"
+            "lastModified": "2026-12-16T03:40:15.609Z",
+            "checksum": "21634a87ed07693dafa796bffd785c9b9b2124d1c3cc3bc0cc2037baa1da2c7c"
           }
         },
         {
           "fields": {
             "PromptID": "@parent:ID",
-            "ModelID": "@lookup:MJ: AI Models.Name=GPT 5.4-mini",
+            "ModelID": "461042D2-3E2D-4978-B618-978C1B0C6D43",
             "VendorID": "@lookup:MJ: AI Vendors.Name=OpenAI",
             "Priority": 5,
             "Status": "Active"
@@ -79,8 +79,8 @@
             "ID": "573A6E3C-7D66-4911-AF55-0ACA569BDD32"
           },
           "sync": {
-            "lastModified": "2026-11-20T21:17:59.144Z",
-            "checksum": "28cb2c7ec27b55b9fb69549d8dfd4079bc5dca4e467d148491f4df82d642c85b"
+            "lastModified": "2026-12-15T21:39:57.209Z",
+            "checksum": "d8e1fc40a2c5c218591370b468fe2ba20216bf9d1e72685bfc2a4715ee1803ac"
           }
         }
       ]
@@ -89,8 +89,8 @@
       "ID": "268C3B8F-9284-4DA2-84A8-40FEF21AB5ED"
     },
     "sync": {
-      "lastModified": "2026-11-20T21:17:59.008Z",
-      "checksum": "26dd5ba4497890514c5100c350b684cd1d1eadc831bf149beca059c6b865599d"
+      "lastModified": "2026-12-16T03:40:15.587Z",
+      "checksum": "2e798e8aefea571f6a94ab266794dbb20b8dc2e01aa2693b14b5fc3d4139beb4"
     }
   }
 ]

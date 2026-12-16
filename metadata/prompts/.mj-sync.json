@@ -5,7 +5,7 @@
     "templates"
   ],
   "defaults": {
-    "CategoryID": "@lookup:MJ: AI Prompt Categories.Name=Community?create&Description=AI Prompts for BizApps Community",
-    "TypeID": "@lookup:MJ: AI Prompt Types.Name=Chat"
+    "CategoryID": "C67A5167-AB47-400F-90A1-9493F7F364AB",
+    "TypeID": "A6DA423E-F36B-1410-8DAC-00021F8B792E"
   }
 }
