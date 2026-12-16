@@ -30,118 +30,26 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Checkout upstream bizapps-collaboration
-        # Published mode only: on next, ci-install brings bizapps-collaboration's next (and MJ next) into
-        # the workspace itself, so this repo's own joined-workspace setup would only collide with it.
-        if: ${{ github.base_ref != 'next' && github.ref != 'refs/heads/next' }}
-        uses: actions/checkout@v4
-        with:
-          repository: MemberJunction/bizapps-collaboration
-          ref: next
-          path: .ci/bizapps-collaboration
-
+      # No `version:` here: pnpm/action-setup reads `packageManager` (pnpm@10.33.0) from package.json,
+      # and refuses to run when both are set and differ. A floating `version: 10` pulled pnpm 10.34.10
+      # in bizapps-collaboration and broke its frozen install.
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 10
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
 
-      - name: Configure joined CI workspace for upstream dependencies
-        # Published mode only: on next, ci-install brings bizapps-collaboration's next (and MJ next) into
-        # the workspace itself, so this repo's own joined-workspace setup would only collide with it.
-        if: ${{ github.base_ref != 'next' && github.ref != 'refs/heads/next' }}
-        run: |
-          node - <<'NODE'
-          const fs = require('node:fs');
-
-          const rootPkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-          const mjVersion =
-            rootPkg.devDependencies?.['@memberjunction/core'] || '6.3.0-edge.1';
-          const pkgOverrides = rootPkg.pnpm?.overrides || {};
-          const mergedOverrides = {
-            '@types/node': '24.10.11',
-            '@angular/animations': '21.2.22',
-            '@angular/common': '21.2.22',
-            '@angular/compiler': '21.2.22',
-            '@angular/compiler-cli': '21.2.22',
-            '@angular/core': '21.2.22',
-            '@angular/forms': '21.2.22',
-            '@angular/platform-browser': '21.2.22',
-            '@angular/router': '21.2.22',
-            '@angular/cdk': '21.2.14',
-            ...pkgOverrides,
-            '@memberjunction/*': mjVersion,
-            vite: '7.3.6',
-          };
-
-          const lines = [
-            'packages:',
-            "  - 'packages/*'",
-            "  - 'packages/Example*/*'",
-            "  - 'e2e'",
-            "  - '.ci/bizapps-collaboration'",
-            "  - '.ci/bizapps-collaboration/packages/*'",
-            "  - '.ci/bizapps-collaboration/packages/ExampleSpaceTypes/*'",
-            'linkWorkspacePackages: true',
-            'minimumReleaseAge: 0',
-            'publicHoistPattern:',
-            "  - '@memberjunction/*'",
-            'overrides:',
-            ...Object.entries(mergedOverrides).map(
-              ([k, v]) => `  '${k}': '${v}'`,
-            ),
-            'allowBuilds:',
-            '  esbuild: true',
-            "  '@apollo/protobufjs': false",
-            "  '@google/genai': false",
-            '  isolated-vm: false',
-            '  oracledb: false',
-            '  protobufjs: false',
-            '  sharp: false',
-            '  tesseract.js: false',
-            '',
-          ];
-
-          const collabServerPkgPath = '.ci/bizapps-collaboration/packages/CoreEntitiesServer/package.json';
-          if (fs.existsSync(collabServerPkgPath)) {
-            const collabServerPkg = JSON.parse(fs.readFileSync(collabServerPkgPath, 'utf8'));
-            collabServerPkg.devDependencies = collabServerPkg.devDependencies || {};
-            if (!collabServerPkg.devDependencies['@memberjunction/generic-database-provider']) {
-              collabServerPkg.devDependencies['@memberjunction/generic-database-provider'] = mjVersion;
-              fs.writeFileSync(collabServerPkgPath, `${JSON.stringify(collabServerPkg, null, 2)}\n`, 'utf8');
-            }
-          }
-
-          fs.writeFileSync('pnpm-workspace.yaml', lines.join('\n'), 'utf8');
-          console.log(
-            `Configured CI workspace with .ci/bizapps-collaboration and @memberjunction/*=${mjVersion}`,
-          );
-          NODE
-
       # PRs into next (and next itself) build against MJ next and the sibling apps' next, from
-      # source, in one generated pnpm workspace; release PRs and lts/* lines install the committed
-      # lockfile, i.e. the published versions. See .github/actions/ci-install/action.yml.
+      # source, in one generated pnpm workspace. See .github/actions/ci-install/action.yml.
+      # Published mode (PRs into main, lts/*) has no committed lockfile yet: one cannot resolve
+      # until @mj-biz-apps/collaboration-* is on npm at a version the package ranges accept. The
+      # v7.0.0 release prep adds the lockfile and replaces this workflow with the shared build.yml.
       - name: Install dependencies
         uses: ./.github/actions/ci-install
         with:
           published-install: pnpm install --no-frozen-lockfile
-
-      - name: Build upstream bizapps-collaboration libraries
-        # Published mode only: on next, ci-install brings bizapps-collaboration's next (and MJ next) into
-        # the workspace itself, so this repo's own joined-workspace setup would only collide with it.
-        if: ${{ github.base_ref != 'next' && github.ref != 'refs/heads/next' }}
-        run: |
-          pnpm \
-            --filter @mj-biz-apps/collaboration-core... \
-            --filter @mj-biz-apps/collaboration-entities... \
-            --filter @mj-biz-apps/collaboration-engine-base... \
-            --filter @mj-biz-apps/collaboration-core-entities-server... \
-            --filter @mj-biz-apps/collaboration-ng-widgets... \
-            run build
 
       - name: Check downstream naming boundary
         run: node scripts/check-downstream-names.mjs

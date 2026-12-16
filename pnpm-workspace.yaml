@@ -1,10 +1,9 @@
 packages:
   - 'packages/*'
-  - 'packages/ExampleSpaceTypes/*'
-  - 'e2e'
 linkWorkspacePackages: true
 
-# Settings live here, not under package.json's "pnpm" key: pnpm 11 no longer reads that key, and pnpm 10 reads both.
+# Settings live here only. pnpm 11 no longer reads package.json's "pnpm" key, and pnpm 10 ignores these overrides
+# as soon as package.json has a pnpm.overrides block (scripts/workspace-settings.test.mjs keeps that key out).
 # Every @memberjunction package resolves to the one pinned version, so bizapps-common's and bizapps-tasks' published entities
 # (which ask for 6.1.x) share it instead of pulling a second MJ in.
 overrides:
