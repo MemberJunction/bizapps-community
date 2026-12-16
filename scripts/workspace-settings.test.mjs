@@ -56,6 +56,22 @@ test("the '@memberjunction/*' override is the open line's exact mjVersion", () =
   assert.equal(m[1], open.mjVersion);
 });
 
+// pnpm 10 does not apply the '@memberjunction/*' override to dependencies of published packages: Collaboration's and
+// Tasks' 7.0.0 packages ask for '>=6.3.0-edge.4 <6.4.0' and got 6.3.0-edge.5, a second MJ copy beside the pinned one.
+// .pnpmfile.cjs enforces the pin; this test reads the result pnpm actually wrote.
+test("pnpm-lock.yaml resolves every @memberjunction package to the '@memberjunction/*' pin", () => {
+  const pinned = /^\s+'@memberjunction\/\*':\s*'([^']+)'/m.exec(workspaceYaml)?.[1];
+  assert.ok(pinned, "pnpm-workspace.yaml has no '@memberjunction/*' override");
+  const lock = readFileSync(join(ROOT, 'pnpm-lock.yaml'), 'utf8');
+  const packagesBlock = /^packages:\n([\s\S]*?)^snapshots:/m.exec(lock);
+  assert.ok(packagesBlock, 'pnpm-lock.yaml has no packages: block');
+  // Lockstep packages carry MJ's major version; Skyway ('@memberjunction/skyway-*' 0.9.x) keeps its own line.
+  const major = pinned.split('.')[0];
+  const mj = [...packagesBlock[1].matchAll(/^ {2}'(@memberjunction\/[^@']+)@([^'(]+)':/gm)].filter(([, , v]) => v.split('.')[0] === major);
+  assert.ok(mj.length > 0, 'pnpm-lock.yaml lists no @memberjunction package on the pinned major');
+  assert.deepEqual(mj.filter(([, , v]) => v !== pinned).map(([, n, v]) => `${n}@${v}`), []);
+});
+
 test('no minimumReleaseAgeExclude entry names an MJ version the workspace does not pin', () => {
   const pinned = /^\s+'@memberjunction\/\*':\s*'([^']+)'/m.exec(workspaceYaml)?.[1];
   const stale = [...workspaceYaml.matchAll(/^\s+-\s*'(@memberjunction\/[^@']+)@([^']+)'/gm)].filter(([, , v]) => v !== pinned);
