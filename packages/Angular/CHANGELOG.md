@@ -1,5 +1,18 @@
 # @mj-biz-apps/community-ng
 
+## 7.1.0
+
+### Minor Changes
+
+- 1139f4d: Expose 8 compiled BizApps Community widgets for Home and dashboards (`AskFirstDeflectionWidget`, `KnowledgeStreamWidget`, `QaCanonWidget`, `IdeationWalletWidget`, `LivingDocsWidget`, `CommunityDigestWidget`, `CommunityPulseWidget`, and `ModerationQueueWidget`), add their `MJ: Components` metadata to `metadata/applications/.applications.json`, and export the `LoadCommunityDashboardWidgetParts()` retention helper from `@mj-biz-apps/community-ng` (invoked by `LoadBizAppsCommunityClient()`).
+
+### Patch Changes
+
+- @mj-biz-apps/community-ng-widgets@7.1.0
+- @mj-biz-apps/community-core@7.1.0
+- @mj-biz-apps/community-engine-base@7.1.0
+- @mj-biz-apps/community-entities@7.1.0
+
 ## 7.0.0
 
 ### Major Changes

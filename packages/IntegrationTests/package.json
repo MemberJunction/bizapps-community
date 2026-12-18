@@ -2,7 +2,7 @@
   "name": "@mj-biz-apps/community-integration-tests",
   "private": true,
   "type": "module",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "Real-world seeded cross-stack integration tests, adversarial boundary checks, and multi-viewport Playwright verification for BizApps Community.",
   "license": "BUSL-1.1",
   "scripts": {
