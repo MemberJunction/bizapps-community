@@ -22,6 +22,7 @@ export * from './lib/living-co-authoring.component.ts';
 export * from './lib/widgets/ask-first-deflection-widget.component.ts';
 export * from './lib/widgets/quadratic-voting-slider.component.ts';
 export * from './lib/widgets/digest-export-button.component.ts';
+export * from './lib/widgets/index.ts';
 export * from './lib/generated/generated-forms.module.ts';
 export { mjBizAppsCommunityCommunityMemberProfileFormComponent } from './lib/generated/Entities/mjBizAppsCommunityCommunityMemberProfile/mjbizappscommunitycommunitymemberprofile.form.component.ts';
 export { mjBizAppsCommunityCommunitySpaceFormComponent } from './lib/generated/Entities/mjBizAppsCommunityCommunitySpace/mjbizappscommunitycommunityspace.form.component.ts';
