@@ -4,7 +4,7 @@
   "name": "mj-bizapps-community",
   "displayName": "BizApps Community",
   "description": "AI-native member discussions, self-collapsing thread syntheses, personalized digests, and reply-by-email built on BizApps Collaboration spaces — where every conversation stays in your database and enriches your organization's AI context.",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "license": "BUSL-1.1",
   "icon": "fa-solid fa-comments",
   "color": "#0D9488",
