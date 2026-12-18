@@ -116,7 +116,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    include: ['src/lib/**/*.spec.ts'],
+    include: ['src/lib/**/*.spec.ts', 'src/client-bootstrap.test.ts', 'src/community-dashboard-widgets.test.ts'],
     server: {
       deps: {
         inline: [/@memberjunction\/ng-/, /@memberjunction\/ui-primitives-core/, /@angular\//],
