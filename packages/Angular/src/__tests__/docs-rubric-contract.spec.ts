@@ -150,12 +150,18 @@ describe('AC-7 — Docs vs. Notes Rubric, Living Documentation, Spec, Changeset 
 
     assert.match(caretPinsYml, /pull_request:/);
     assert.match(caretPinsYml, /branches:\s*\[[^\]]*next[^\]]*\]/);
-    assert.match(caretPinsYml, /node \.github\/scripts\/check-caret-pins\.mjs/);
+    assert.match(
+      caretPinsYml,
+      /(?:node \.github\/scripts\/check-caret-pins\.mjs|MemberJunction\/mj-ci\/\.github\/workflows\/reusable-caret-pins\.yml)/,
+    );
 
     assert.match(repoChecksYml, /pull_request:/);
     assert.match(repoChecksYml, /branches:\s*\[[^\]]*next[^\]]*\]/);
     assert.match(repoChecksYml, /validate-metadata-directory-order\.sh/);
-    assert.match(repoChecksYml, /check-dependency-model\.mjs/);
+    assert.match(
+      repoChecksYml,
+      /(?:check-dependency-model\.mjs|MemberJunction\/mj-ci\/\.github\/workflows\/reusable-repo-checks\.yml)/,
+    );
     assert.match(repoChecksYml, /pnpm run test:browser/);
   });
 });
