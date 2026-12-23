@@ -7,9 +7,12 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   ARCH_ANSWER_POSTS,
+  ARCH_COMMUNITY_SPACES,
   ARCH_FORUM_ROLE_TYPES,
   ARCH_INTERACTIVE_POSTS,
+  ARCH_MEMBERS,
   ARCH_POSTS,
+  ARCH_SPACE_MEMBERS,
 } from '../../../scripts/world/arch-world-data.mjs';
 import {
   ARCH_INTERACTIVE_ARTIFACT_ID,
@@ -723,5 +726,75 @@ describe('bizapps-community WorldManifest emitter', () => {
       gitignore.split(/\r?\n/).includes('/world-manifest.*.json'),
       'Root .gitignore must anchor /world-manifest.*.json',
     );
+  });
+
+  it('binds REG-COMMUNITY-0002 to the quiz Artifact owner with active membership in all 3 open spaces', () => {
+    const manifest = buildCommunityWorldManifest({
+      generatedAt: FIXED_GENERATED_AT,
+      gitSha: FIXED_GIT_SHA,
+    });
+    const reg2Path = join(REPO_ROOT, 'metadata-optional', 'regression-test', 'tests', 'REG-COMMUNITY-0002.json');
+    const reg2 = JSON.parse(readFileSync(reg2Path, 'utf8'));
+    const bindings = reg2?.fields?.InputDefinition?.auth?.bindings ?? [];
+    assert.equal(bindings.length, 1, 'REG-COMMUNITY-0002 must declare exactly one auth binding');
+    assert.equal(bindings[0]?.method?.Type, 'APIKey');
+    assert.equal(bindings[0]?.method?.HeaderName, 'X-MJ-Dev-User');
+
+    const boundEmail = String(bindings[0]?.method?.Key ?? '').trim();
+    assert.equal(boundEmail, 'rachel.goldstein@agpa-guild.org');
+
+    const memberIndex = ARCH_MEMBERS.findIndex(
+      (m) => String(m.Email).trim().toLowerCase() === boundEmail.toLowerCase(),
+    );
+    assert.equal(memberIndex, 21, 'REG-COMMUNITY-0002 bound identity must resolve to ARCH_MEMBERS[21]');
+    const boundMember = ARCH_MEMBERS[memberIndex];
+
+    // Verify REG-COMMUNITY-0002 references the seeded quiz artifact
+    const serializedReg2 = JSON.stringify(reg2);
+    assert.match(
+      serializedReg2,
+      /world\.records\.bizapps-community\.artifacts\.ibc-2027-mass-timber-readiness-challenge/,
+      'REG-COMMUNITY-0002 must reference the seeded quiz artifact',
+    );
+    const quizArtifact = manifest.Records['bizapps-community.artifacts.ibc-2027-mass-timber-readiness-challenge'];
+    assert.equal(quizArtifact?.Entity, 'MJ: Artifacts');
+    assert.equal(quizArtifact?.Id, ARCH_INTERACTIVE_ARTIFACT_ID);
+
+    // Verify arch-world-loader.mjs assigns Artifact & ArtifactVersion ownership to dataset.Members[memberIndex]
+    const loaderSource = readFileSync(
+      join(REPO_ROOT, 'scripts', 'world', 'arch-world-loader.mjs'),
+      'utf8',
+    );
+    const ownerMatches = [...loaderSource.matchAll(/const ownerId = dataset\.Members\[(\d+)\]\.ID;/g)];
+    assert.ok(ownerMatches.length >= 3, 'Expected SQL Server, Postgres, and SQLite ownerId assignments');
+    for (const match of ownerMatches) {
+      assert.equal(
+        Number(match[1]),
+        memberIndex,
+        `arch-world-loader.mjs ownerId index ${match[1]} must match REG-COMMUNITY-0002 bound member index ${memberIndex}`,
+      );
+    }
+
+    const artifactOwnerInserts = [
+      ...loaderSource.matchAll(/VALUES\s*\([^)]*ARCH_INTERACTIVE_ARTIFACT_ID[^)]*'\$\{ownerId\}'[^)]*\)/g),
+    ];
+    assert.equal(
+      artifactOwnerInserts.length,
+      6,
+      'Expected 6 Artifact/ArtifactVersion INSERT statements (3 dialects x 2 tables) owned by ${ownerId}',
+    );
+
+    // Verify the bound identity is an Active member of all 3 open ARCH-WORLD spaces
+    const openSpaces = ARCH_COMMUNITY_SPACES.filter((s) => s.Visibility === 'Open');
+    assert.equal(openSpaces.length, 3, 'Expected exactly 3 open ARCH-WORLD spaces');
+    for (const space of openSpaces) {
+      const membership = ARCH_SPACE_MEMBERS.find(
+        (sm) => sm.SpaceID === space.ID && sm.UserID === boundMember.ID && sm.Status === 'Active',
+      );
+      assert.ok(
+        membership,
+        `REG-COMMUNITY-0002 bound identity "${boundEmail}" must be an Active member of open space "${space.Slug}"`,
+      );
+    }
   });
 });

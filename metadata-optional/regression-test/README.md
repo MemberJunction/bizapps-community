@@ -29,9 +29,17 @@ mj sync push --dir=metadata-optional/regression-test
 
    > **Note:** `--dialect sqlite` writes `.local-storage/arch-world.sqlite` for offline/local CI harnesses only and **cannot** back live MJ Explorer `REG-COMMUNITY-*` runs.
 
-3. **Grant required `__mj.UserRole` & verify run identity**:
-   - `scripts/world/arch-world-loader.mjs` seeds `__mj.User` rows but does **not** insert `__mj.UserRole` rows. Grant the real MJ role **`Space Participant`** (`Identities[].RoleNames`) in `__mj.UserRole` to the canonical ARCH-WORLD personas in live databases before executing RLS-checked flows (do **not** grant unfiltered `UI`/`Developer` bypass roles when testing RLS).
-   - **Required `REG-COMMUNITY-*` run identity**: **`samuel-okafor`** (`samuel.okafor@agpa-guild.org`), who is an active member of all 3 open ARCH-WORLD spaces (`national-practice-commons`, `mass-timber-sustainable-guild`, `licensure-emerging-professionals`), holding the **`Space Participant`** MJ role — **or** a user holding a non-RLS MJ role. Both `REG-COMMUNITY-0001.json` and `REG-COMMUNITY-0002.json` declare `InputDefinition.auth.bindings` using MJ's dev-auth-proxy `APIKey` header format (`HeaderName: "X-MJ-Dev-User"`, `Key: "samuel.okafor@agpa-guild.org"`, `domains: ["localhost"]`).
+3. **Grant required `__mj.UserRole` & verify run identities**:
+   - `scripts/world/arch-world-loader.mjs` seeds `__mj.User` rows but does **not** insert `__mj.UserRole` rows. Grant the real MJ role **`Space Participant`** (`Identities[].RoleNames`) in `__mj.UserRole` to the canonical ARCH-WORLD personas in live databases before executing RLS-checked flows (do **not** grant unfiltered `UI`/`Developer` bypass roles when testing RLS isolation).
+   - **Entity read permission for Hub load (`Forum Topic Tags`)**: The `REG-COMMUNITY-*` run identity also requires a role with **read access to `MJ_BizApps_Community: Forum Topic Tags`** (e.g., granting **`UI`** alongside **`Space Participant`**) so Hub load queries do not fail with denied-permission errors or console errors.
+   - **Required `REG-COMMUNITY-*` run identities**:
+     - **`REG-COMMUNITY-0001.json`**: **`samuel-okafor`** (`samuel.okafor@agpa-guild.org`), an active member of all 3 open ARCH-WORLD spaces (`national-practice-commons`, `mass-timber-sustainable-guild`, `licensure-emerging-professionals`).
+     - **`REG-COMMUNITY-0002.json`**: **`rachel-goldstein`** (`rachel.goldstein@agpa-guild.org`, `ARCH_MEMBERS[21]`), who owns the seeded interactive quiz `Artifact` and `ArtifactVersion` (`IBC 2027 Mass Timber Readiness Challenge`) **and** is an active member of all 3 open ARCH-WORLD spaces.
+     - Both tests declare `InputDefinition.auth.bindings` using MJ's dev-auth-proxy `APIKey` header format (`HeaderName: "X-MJ-Dev-User"`, `domains: ["localhost"]`).
+   - **Dev-auth proxy requirement (`DEV_AUTH_EMAIL_SUFFIX`)**: `docker/regression/scripts/dev-auth-proxy.cjs` defaults `DEV_AUTH_EMAIL_SUFFIX` to `@regression.test`. Running against `@agpa-guild.org` personas requires:
+     - `MJ_DEV_AUTH_ENABLED=1`
+     - `DEV_AUTH_EMAIL_SUFFIX=@agpa-guild.org`
+     - The `X-MJ-Dev-User` header binding applies **only** when Explorer is reached through `docker/regression/scripts/dev-auth-proxy.cjs`.
 
 4. **Emit `world-manifest.community.json`** (until the declarative `community-world` descriptor in `IT-COMMUNITY-0001` is bound to a registered `IntegrationTestDriver` bundle):
    - The bare command below emits a **community-only** manifest (1 layer: `bizapps-community`):
