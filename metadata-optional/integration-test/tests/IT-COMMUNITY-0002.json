@@ -2,7 +2,7 @@
   "fields": {
     "TypeID": "@lookup:MJ: Test Types.Name=Integration Test",
     "Name": "IT-COMMUNITY-0002 - Artifact Viewer, Adversarial RLS & Boundary Checks",
-    "Description": "Declares the functional artifact viewer and adversarial RLS/boundary verification suite executed offline via the isolated community-artifact-world.mjs fixture (which intentionally includes dangling/revoked artifact references that cannot be stored under strict database FK constraints). Disclosure: Configuration.checks entries 'community-artifact-viewer' and 'community-adversarial-boundaries' are declarative MJ: Tests descriptors pending registered IntegrationTestDriver bundles; their executable implementations currently live in packages/IntegrationTests/checks/forum-artifact-post-viewer.check.mjs, packages/IntegrationTests/checks/forum-artifact-adversarial-boundaries.check.mjs, and test-harnesses/integration.mjs.",
+    "Description": "Executes the functional artifact viewer and adversarial RLS/boundary verification suite against the isolated community-artifact-world.mjs fixture (which intentionally includes dangling/revoked artifact references that cannot be stored under strict database FK constraints) together with live database entity and permission/RLS filter parity checks. Check bundles 'community-artifact-viewer' (AV1-AV2) and 'community-adversarial-boundaries' (AB1-AB3) are registered in packages/IntegrationTests/index.mjs and loaded via mj.config.cjs testing.checkModules, wrapping packages/IntegrationTests/checks/forum-artifact-post-viewer.check.mjs and packages/IntegrationTests/checks/forum-artifact-adversarial-boundaries.check.mjs.",
     "InputDefinition": {
       "worldSource": "packages/IntegrationTests/world/community-artifact-world.mjs",
       "harnessScript": "test-harnesses/integration.mjs",
@@ -24,7 +24,7 @@
         "IT-COMMUNITY-0001"
       ],
       "harnessScript": "test-harnesses/integration.mjs",
-      "bundleRegistrationStatus": "declarative-descriptor-pending-driver-bundle",
+      "bundleRegistrationStatus": "registered",
       "checks": [
         {
           "type": "community-artifact-viewer",

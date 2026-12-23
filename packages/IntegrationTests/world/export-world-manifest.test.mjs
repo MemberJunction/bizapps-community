@@ -700,7 +700,7 @@ describe('mj-bizapps-community WorldManifest emitter', () => {
     assert.equal(it1.fields.Configuration.noTeardown, true);
     assert.equal(
       it1.fields.Configuration.bundleRegistrationStatus,
-      'declarative-descriptor-pending-driver-bundle',
+      'registered',
     );
     assert.equal(it1.fields.Configuration.checks[0].type, 'community-world');
     assert.equal(it1.fields.Configuration.checks[0].config.worldCode, 'ARCH-WORLD');
@@ -724,7 +724,7 @@ describe('mj-bizapps-community WorldManifest emitter', () => {
     assert.equal(it2.fields.Status, 'Active');
     assert.equal(
       it2.fields.Configuration.bundleRegistrationStatus,
-      'declarative-descriptor-pending-driver-bundle',
+      'registered',
     );
 
     const gitignore = readFileSync(join(REPO_ROOT, '.gitignore'), 'utf8');

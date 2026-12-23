@@ -1,0 +1,362 @@
+/**
+ * Verifies repo-root `mj.config.cjs`, `testing.checkModules` loading, and full
+ * `IntegrationCheckRegistry` registration parity for every `IT-COMMUNITY-*.json` test.
+ * Also executes `community-world` (CW1–CW4), `community-artifact-viewer` (AV2), and
+ * `community-adversarial-boundaries` (AB2, AB3) against realistic mock providers & temp manifests.
+ */
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  ARCH_COMMUNITY_SPACES,
+  ARCH_FORUM_MEMBERS,
+  ARCH_FORUM_ROLE_TYPES,
+  ARCH_FORUMS,
+  ARCH_IDEA_CAMPAIGNS,
+  ARCH_INTERACTIVE_POSTS,
+  ARCH_MEMBERS,
+  ARCH_POSTS,
+  ARCH_TOPIC_TAGS,
+} from '../../../scripts/world/arch-world-data.mjs';
+import {
+  ARCH_INTERACTIVE_ARTIFACT_ID,
+  ARCH_INTERACTIVE_ARTIFACT_VERSION_ID,
+  buildCommunityWorldManifest,
+  serializeWorldManifest,
+} from '../world/export-world-manifest.mjs';
+import {
+  COMMUNITY_INTEGRATION_BUNDLES,
+  COMMUNITY_WORLD_CHECKS,
+  COMMUNITY_ARTIFACT_VIEWER_CHECKS,
+  COMMUNITY_ADVERSARIAL_BOUNDARIES_CHECKS,
+  RegisterAllCommunityIntegrationChecks,
+  ResolveIntegrationCheckRegistry,
+} from '../index.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(HERE, '..', '..', '..');
+const IT_TESTS_DIR = join(REPO_ROOT, 'metadata-optional', 'integration-test', 'tests');
+const MJ_CONFIG_PATH = join(REPO_ROOT, 'mj.config.cjs');
+const FIXED_GIT_SHA = '0000000000000000000000000000000000000000';
+const FIXED_GENERATED_AT = '2026-12-22T00:00:00.000Z';
+
+function loadFreshMjConfig(envOverrides = {}) {
+  const req = createRequire(import.meta.url);
+  const savedEnv = {};
+  for (const [k, v] of Object.entries(envOverrides)) {
+    savedEnv[k] = process.env[k];
+    if (v === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = v;
+    }
+  }
+  try {
+    delete req.cache[req.resolve(MJ_CONFIG_PATH)];
+    return req(MJ_CONFIG_PATH);
+  } finally {
+    for (const [k, prev] of Object.entries(savedEnv)) {
+      if (prev === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = prev;
+      }
+    }
+    delete req.cache[req.resolve(MJ_CONFIG_PATH)];
+  }
+}
+
+function buildArchWorldRowsByEntity() {
+  return new Map([
+    ['MJ: Users', ARCH_MEMBERS.map((m) => ({ ID: m.ID, Email: m.Email }))],
+    ['MJ_BizApps_Community: Community Spaces', ARCH_COMMUNITY_SPACES.map((s) => ({ ID: s.ID, Slug: s.Slug }))],
+    ['MJ_BizApps_Community: Forum Role Types', ARCH_FORUM_ROLE_TYPES.map((r) => ({ ID: r.ID, Code: r.Code }))],
+    ['MJ_BizApps_Community: Forums', ARCH_FORUMS.map((f) => ({ ID: f.ID }))],
+    ['MJ_BizApps_Community: Forum Topic Tags', ARCH_TOPIC_TAGS.map((t) => ({ ID: t.ID }))],
+    ['MJ_BizApps_Community: Forum Idea Campaigns', ARCH_IDEA_CAMPAIGNS.map((c) => ({ ID: c.ID }))],
+    ['MJ_BizApps_Community: Forum Members', ARCH_FORUM_MEMBERS.map((fm) => ({ ID: fm.ID }))],
+    ['MJ_BizApps_Community: Forum Posts', ARCH_POSTS.map((p) => ({ ID: p.ID }))],
+    ['MJ_BizApps_Community: Forum Interactive Posts', ARCH_INTERACTIVE_POSTS.map((ip) => ({ ID: ip.ID }))],
+    ['MJ: Artifacts', [{ ID: ARCH_INTERACTIVE_ARTIFACT_ID, Name: 'IBC 2027 Mass Timber Readiness Challenge' }]],
+    [
+      'MJ: Artifact Versions',
+      [{ ID: ARCH_INTERACTIVE_ARTIFACT_VERSION_ID, ArtifactID: ARCH_INTERACTIVE_ARTIFACT_ID, VersionNumber: 1 }],
+    ],
+    ['MJ_BizApps_Community: Forum Artifact Posts', []],
+    [
+      'MJ: Entity Permissions',
+      [
+        {
+          ID: 'C8A17500-4E12-4B8F-9A10-100000000002',
+          Entity: 'MJ_BizApps_Community: Forums',
+          Role: 'Space Participant',
+          CanRead: true,
+          CanDelete: false,
+          ReadRLSFilterID: 'C8A17400-4E12-4B8F-9A10-100000000001',
+        },
+        {
+          ID: 'C8A17500-4E12-4B8F-9A10-100000000004',
+          Entity: 'MJ_BizApps_Community: Forum Posts',
+          Role: 'Space Participant',
+          CanRead: true,
+          CanDelete: false,
+          ReadRLSFilterID: 'C8A17400-4E12-4B8F-9A10-100000000002',
+        },
+      ],
+    ],
+  ]);
+}
+
+function makeMockProvider(rowsByEntity, recordedBatches = []) {
+  return {
+    async RunViews(paramsArray) {
+      recordedBatches.push(paramsArray);
+      return paramsArray.map((params) => {
+        const allRows = rowsByEntity.get(params.EntityName) ?? [];
+        const filter = String(params.ExtraFilter ?? '');
+        const inMatch = filter.match(/^ID IN \(([^)]+)\)$/i);
+        let filtered = allRows;
+        if (inMatch) {
+          const wanted = new Set(
+            inMatch[1]
+              .split(',')
+              .map((token) => token.trim().replace(/^'+|'+$/g, '').toUpperCase()),
+          );
+          filtered = allRows.filter((row) => wanted.has(String(row.ID).trim().toUpperCase()));
+        }
+        const maxRows = typeof params.MaxRows === 'number' ? params.MaxRows : filtered.length;
+        return {
+          Success: true,
+          Results: filtered.slice(0, maxRows),
+          TotalRowCount: filtered.length,
+        };
+      });
+    },
+  };
+}
+
+describe('Integration check bundles & mj.config.cjs registration parity', () => {
+  it('exposes valid mj.config.cjs with testing.checkModules, DB env wiring, and no outOfOrder: true', async () => {
+    assert.equal(existsSync(MJ_CONFIG_PATH), true, 'Repo-root mj.config.cjs must exist.');
+    const rawText = readFileSync(MJ_CONFIG_PATH, 'utf8');
+    assert.doesNotMatch(
+      rawText,
+      /^\s*[^/]*outOfOrder\s*:\s*true/m,
+      'mj.config.cjs must not enable outOfOrder: true.',
+    );
+
+    const cfgDefault = loadFreshMjConfig({
+      DB_PLATFORM: undefined,
+      DB_HOST: 'db.cert.internal',
+      DB_PORT: '1434',
+      DB_DATABASE: 'mj_community_cert',
+      DB_USERNAME: 'mj_runner',
+      DB_PASSWORD: 'test-password',
+      MJ_CORE_SCHEMA: '__mj',
+    });
+    assert.equal(cfgDefault.dbPlatform, undefined);
+    assert.equal(cfgDefault.dbHost, 'db.cert.internal');
+    assert.equal(cfgDefault.dbPort, 1434);
+    assert.equal(cfgDefault.dbDatabase, 'mj_community_cert');
+    assert.equal(cfgDefault.dbUsername, 'mj_runner');
+    assert.equal(cfgDefault.dbPassword, 'test-password');
+    assert.equal(cfgDefault.coreSchema, '__mj');
+    assert.equal(cfgDefault.entityPackageName, '@mj-biz-apps/community-entities');
+
+    const cfgPg = loadFreshMjConfig({
+      DB_PLATFORM: 'postgres',
+      DB_PORT: undefined,
+      PG_HOST: 'pg.cert.internal',
+      PG_PORT: '5433',
+      PG_DATABASE: 'mj_pg_cert',
+      PG_USER: 'pg_runner',
+      PG_PASSWORD: 'test-password',
+      DB_HOST: undefined,
+      DB_DATABASE: undefined,
+      DB_USERNAME: undefined,
+      DB_PASSWORD: undefined,
+    });
+    assert.equal(cfgPg.dbPlatform, 'postgresql');
+    assert.equal(cfgPg.dbHost, 'pg.cert.internal');
+    assert.equal(cfgPg.dbPort, 5433);
+    assert.equal(cfgPg.dbDatabase, 'mj_pg_cert');
+    assert.equal(cfgPg.dbUsername, 'pg_runner');
+    assert.equal(cfgPg.dbPassword, 'test-password');
+
+    const checkModules = cfgDefault?.testing?.checkModules;
+    assert.ok(Array.isArray(checkModules) && checkModules.length > 0, 'testing.checkModules must be non-empty.');
+    for (const specifier of checkModules) {
+      assert.equal(isAbsolute(specifier), true, `checkModules entry should be absolute: ${specifier}`);
+      assert.equal(existsSync(specifier), true, `checkModules target missing on disk: ${specifier}`);
+      await import(pathToFileURL(specifier).href);
+    }
+  });
+
+  it('registers every Configuration.checks[].type from IT-COMMUNITY-*.json as a non-empty bundle', async () => {
+    const registry = await ResolveIntegrationCheckRegistry();
+    const registeredBundles = new Set(registry.GetBundleNames());
+
+    for (const expectedBundle of COMMUNITY_INTEGRATION_BUNDLES) {
+      assert.equal(
+        registeredBundles.has(expectedBundle),
+        true,
+        `Expected bundle "${expectedBundle}" to be registered on IntegrationCheckRegistry.`,
+      );
+      const bundle = registry.GetBundle(expectedBundle);
+      assert.ok(bundle.length > 0, `Registered bundle "${expectedBundle}" must contain at least one check.`);
+      for (const check of bundle) {
+        assert.ok(check.Id.startsWith(`${expectedBundle}.`), `Bad check Id prefix: ${check.Id}`);
+        assert.ok(typeof check.Name === 'string' && check.Name.trim().length > 0, `Missing Name on ${check.Id}`);
+        assert.equal(typeof check.Fn, 'function', `Fn must be a function on ${check.Id}`);
+      }
+    }
+
+    const itFiles = readdirSync(IT_TESTS_DIR)
+      .filter((f) => f.startsWith('IT-COMMUNITY-') && f.endsWith('.json'))
+      .sort();
+    assert.ok(itFiles.length >= 2, 'Expected IT-COMMUNITY-*.json files.');
+
+    for (const filename of itFiles) {
+      const parsed = JSON.parse(readFileSync(join(IT_TESTS_DIR, filename), 'utf8'));
+      const config = parsed?.fields?.Configuration;
+      assert.equal(
+        config?.bundleRegistrationStatus,
+        'registered',
+        `${filename} must declare bundleRegistrationStatus: "registered".`,
+      );
+      const checks = config?.checks ?? [];
+      assert.ok(checks.length > 0, `${filename} must declare at least one check bundle.`);
+      for (const sel of checks) {
+        const bundle = registry.GetBundle(sel.type);
+        assert.ok(
+          Array.isArray(bundle) && bundle.length > 0,
+          `${filename} references unregistered or empty bundle "${sel.type}".`,
+        );
+      }
+    }
+
+    // Lifecycle & idempotency check
+    const lifecycle = registry.GetLifecycle('community-world');
+    assert.ok(lifecycle, 'community-world must register a BundleLifecycle.');
+    assert.equal(lifecycle.SupportsPreserveData, true, 'community-world lifecycle must support noTeardown preservation.');
+
+    // Calling registration a second time must be idempotent (zero duplicate-check throw)
+    await RegisterAllCommunityIntegrationChecks(registry);
+  });
+
+  it('loads checkModules cleanly via @memberjunction/testing-cli LoadCheckModules', async () => {
+    const reqFromHere = createRequire(import.meta.url);
+    const cliPkg = reqFromHere.resolve('@memberjunction/cli/package.json');
+    const reqFromCli = createRequire(cliPkg);
+    const testingCliPkg = reqFromCli.resolve('@memberjunction/testing-cli/package.json');
+    const reqFromTestingCli = createRequire(testingCliPkg);
+    const loaderPath = reqFromTestingCli.resolve('@memberjunction/testing-cli/dist/utils/check-module-loader.js');
+    const { LoadCheckModules } = await import(pathToFileURL(loaderPath).href);
+
+    const cfg = loadFreshMjConfig({});
+    const summary = await LoadCheckModules(cfg.testing.checkModules, REPO_ROOT);
+    assert.deepEqual(summary.Failed, [], `LoadCheckModules reported failures: ${JSON.stringify(summary.Failed)}`);
+    assert.deepEqual(summary.Loaded, cfg.testing.checkModules);
+  });
+
+  it('executes community-world CW1-CW4 with batched Simple RunViews and fails loudly on missing IDs or manifest', async () => {
+    const fullRows = buildArchWorldRowsByEntity();
+    const batches = [];
+    const ctx = {
+      User: { ID: ARCH_MEMBERS[0].ID, Name: ARCH_MEMBERS[0].Name },
+      Provider: makeMockProvider(fullRows, batches),
+      Config: {},
+    };
+
+    const cw1 = COMMUNITY_WORLD_CHECKS.find((c) => c.Id === 'community-world.CW1');
+    const cw2 = COMMUNITY_WORLD_CHECKS.find((c) => c.Id === 'community-world.CW2');
+    const cw3 = COMMUNITY_WORLD_CHECKS.find((c) => c.Id === 'community-world.CW3');
+    const cw4 = COMMUNITY_WORLD_CHECKS.find((c) => c.Id === 'community-world.CW4');
+
+    await cw1.Fn(ctx);
+    await cw2.Fn(ctx);
+    await cw3.Fn(ctx);
+
+    assert.equal(batches.length, 3, 'CW1, CW2, and CW3 must each issue exactly one RunViews batch.');
+    for (const batch of batches) {
+      for (const query of batch) {
+        assert.equal(query.ResultType, 'simple', `Expected ResultType 'simple' on ${query.EntityName}`);
+        assert.equal(query.CacheLocal, false, `Expected CacheLocal: false on ${query.EntityName}`);
+        assert.match(query.ExtraFilter, /^ID IN \(/, `Expected validated ID IN (...) on ${query.EntityName}`);
+      }
+    }
+
+    // Negative check: drop one canonical Forum and ensure CW2 fails loudly
+    const incompleteRows = buildArchWorldRowsByEntity();
+    incompleteRows.set('MJ_BizApps_Community: Forums', ARCH_FORUMS.slice(1).map((f) => ({ ID: f.ID })));
+    await assert.rejects(
+      () => cw2.Fn({ ...ctx, Provider: makeMockProvider(incompleteRows) }),
+      /Missing 1 canonical ARCH-WORLD row\(s\) in "MJ_BizApps_Community: Forums"/,
+    );
+
+    // CW4: pass with valid emitted manifest, fail with missing file
+    const tempDir = mkdtempSync(join(tmpdir(), 'mj-community-world-check-'));
+    try {
+      const manifestPath = join(tempDir, 'world-manifest.community.json');
+      const manifest = buildCommunityWorldManifest({
+        generatedAt: FIXED_GENERATED_AT,
+        gitSha: FIXED_GIT_SHA,
+      });
+      writeFileSync(manifestPath, serializeWorldManifest(manifest), 'utf8');
+      await cw4.Fn({ ...ctx, Config: { worldManifestPath: manifestPath } });
+
+      await assert.rejects(
+        () => cw4.Fn({ ...ctx, Config: { worldManifestPath: join(tempDir, 'missing.json') } }),
+        /WorldManifest not found/,
+      );
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('executes community-artifact-viewer.AV2 and community-adversarial-boundaries.AB2/AB3 accurately', async () => {
+    const fullRows = buildArchWorldRowsByEntity();
+    const ctx = {
+      User: { ID: ARCH_MEMBERS[0].ID, Name: ARCH_MEMBERS[0].Name },
+      Provider: makeMockProvider(fullRows),
+      Config: {},
+    };
+
+    const av2 = COMMUNITY_ARTIFACT_VIEWER_CHECKS.find((c) => c.Id === 'community-artifact-viewer.AV2');
+    const ab2 = COMMUNITY_ADVERSARIAL_BOUNDARIES_CHECKS.find((c) => c.Id === 'community-adversarial-boundaries.AB2');
+    const ab3 = COMMUNITY_ADVERSARIAL_BOUNDARIES_CHECKS.find((c) => c.Id === 'community-adversarial-boundaries.AB3');
+
+    await av2.Fn(ctx);
+    await ab2.Fn(ctx);
+    await ab3.Fn(ctx);
+
+    // Negative check: AB3 must fail if CanDelete flips to true on Forums
+    const badPerms = buildArchWorldRowsByEntity();
+    badPerms.set('MJ: Entity Permissions', [
+      {
+        ID: 'C8A17500-4E12-4B8F-9A10-100000000002',
+        Entity: 'MJ_BizApps_Community: Forums',
+        Role: 'Space Participant',
+        CanRead: true,
+        CanDelete: true,
+        ReadRLSFilterID: 'C8A17400-4E12-4B8F-9A10-100000000001',
+      },
+      {
+        ID: 'C8A17500-4E12-4B8F-9A10-100000000004',
+        Entity: 'MJ_BizApps_Community: Forum Posts',
+        Role: 'Space Participant',
+        CanRead: true,
+        CanDelete: false,
+        ReadRLSFilterID: 'C8A17400-4E12-4B8F-9A10-100000000002',
+      },
+    ]);
+    await assert.rejects(
+      () => ab3.Fn({ ...ctx, Provider: makeMockProvider(badPerms) }),
+      /must not have CanDelete on Forums/,
+    );
+  });
+});
