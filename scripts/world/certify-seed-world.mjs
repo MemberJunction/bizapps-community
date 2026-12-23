@@ -21,6 +21,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  CANONICAL_IDENTITY_EMAIL_SLUGS,
   DEFAULT_WORLD_MANIFEST_FILENAME,
   buildCommunityWorldManifest,
   exportWorldManifest,
@@ -211,6 +212,29 @@ export function resolveCertifyManifestOutputPath(options = {}, env = process.env
     readEnvTrimmed(env, 'MJ_WORLD_MANIFEST_PATH', 'WORLD_MANIFEST_OUTPUT') ??
     join(REPO_ROOT, DEFAULT_WORLD_MANIFEST_FILENAME)
   );
+}
+
+/**
+ * Selects strictly the 7 canonical community identities (`CANONICAL_IDENTITY_EMAIL_SLUGS`)
+ * from a possibly-merged `manifest.Identities` map so upstream app users are never granted
+ * `'Space Participant'` or `'UI'` in a shared `noTeardown` database.
+ *
+ * Intentionally does NOT filter by `AppSlug`: manifest merges may retain a shared canonical
+ * identity under an upstream `AppSlug`. Throws if any canonical slug is missing.
+ */
+export function selectCanonicalCommunityIdentities(identities) {
+  if (typeof identities !== 'object' || identities === null || Array.isArray(identities)) {
+    throw new Error('Cannot select canonical community identities: identities map must be an object.');
+  }
+  const selected = {};
+  for (const slug of CANONICAL_IDENTITY_EMAIL_SLUGS) {
+    const entry = Object.hasOwn(identities, slug) ? identities[slug] : undefined;
+    if (!entry || typeof entry !== 'object') {
+      throw new Error(`Missing canonical community identity "${slug}" in manifest.Identities.`);
+    }
+    selected[slug] = entry;
+  }
+  return selected;
 }
 
 /**
@@ -410,7 +434,8 @@ export async function runCertifySeed(options = {}) {
     throw new Error(`Invalid WorldManifest before seeding:\n${preCheck.errors.map((e) => `  - ${e}`).join('\n')}`);
   }
 
-  const roleGrantSql = buildCanonicalUserRoleGrantSql(dialect, manifest.Identities, { mjSchema });
+  const canonicalIdentities = selectCanonicalCommunityIdentities(manifest.Identities);
+  const roleGrantSql = buildCanonicalUserRoleGrantSql(dialect, canonicalIdentities, { mjSchema });
 
   const hasSeedStub = typeof options.executeSeed === 'function';
   const hasGrantStub = typeof options.executeRoleGrants === 'function';

@@ -19,6 +19,7 @@ import {
   ARCH_INTERACTIVE_ARTIFACT_ID,
   ARCH_INTERACTIVE_ARTIFACT_VERSION_ID,
   buildCommunityWorldManifest,
+  CANONICAL_IDENTITY_EMAIL_SLUGS,
   COMMUNITY_APP_SLUG,
   COMMUNITY_DEPENDS_ON,
   COMMUNITY_MJ_ROLE_NAMES,
@@ -1277,5 +1278,138 @@ describe('mj-bizapps-community WorldManifest emitter', () => {
     });
     assert.notEqual(sqliteRun.status, 0, 'worldSeedScript must refuse DB_PLATFORM=sqlite');
     assert.match(sqliteRun.stderr, /SQLite and in-memory fallbacks are disabled/);
+  });
+
+  it('scopes runCertifySeed role-grant SQL strictly to the 7 canonical community identities when upstream manifests are merged', async () => {
+    const {
+      CERTIFY_REG_UI_IDENTITY_SLUGS,
+      selectCanonicalCommunityIdentities,
+      runCertifySeed,
+    } = await import('../../../scripts/world/certify-seed-world.mjs');
+
+    const baseManifest = buildCommunityWorldManifest({
+      generatedAt: FIXED_GENERATED_AT,
+      gitSha: FIXED_GIT_SHA,
+    });
+    const sharedSlug = 'rachel-goldstein';
+    const sharedIdentity = baseManifest.Identities[sharedSlug];
+
+    const formsExtraId = 'D4000001-0000-4000-8000-000000000099';
+    const upstreamNonRfcId = '10000000-0000-0000-0000-000000000001';
+    assert.equal(isValidUuid(upstreamNonRfcId), true);
+    assert.equal(isValidRfc4122Uuid(upstreamNonRfcId), false);
+
+    // Missing canonical slug must throw explicitly
+    const incomplete = { ...baseManifest.Identities };
+    delete incomplete['victor-kroll'];
+    assert.throws(
+      () => selectCanonicalCommunityIdentities(incomplete),
+      /Missing canonical community identity "victor-kroll"/,
+    );
+
+    const upstreamCollab = makeUpstreamManifest({
+      appSlug: 'mj-bizapps-collaboration',
+      version: '7.2.0',
+      gitSha: '4444444444444444444444444444444444444444',
+      dependsOn: ['core-mj', 'mj-bizapps-common', 'mj-bizapps-tasks'],
+      identities: {
+        // (c) shared canonical identity owned by an upstream AppSlug
+        [sharedSlug]: {
+          UserId: sharedIdentity.UserId,
+          Email: sharedIdentity.Email,
+          AppSlug: 'mj-bizapps-collaboration',
+          RoleNames: ['Collaboration User'],
+        },
+        // (b) extra upstream-only identity with a non-RFC-4122 UUID
+        'collab-legacy-user': {
+          UserId: upstreamNonRfcId,
+          Email: 'legacy@collab.example',
+          AppSlug: 'mj-bizapps-collaboration',
+          RoleNames: ['Collaboration User'],
+        },
+      },
+    });
+    const upstreamForms = makeUpstreamManifest({
+      appSlug: 'mj-bizapps-forms',
+      version: '7.0.0',
+      gitSha: '5555555555555555555555555555555555555555',
+      dependsOn: ['core-mj', 'mj-bizapps-common', 'mj-bizapps-tasks', 'mj-bizapps-collaboration'],
+      identities: {
+        // (a) extra upstream-only identity without 'Space Participant'
+        'forms-only-reviewer': {
+          UserId: formsExtraId,
+          Email: 'reviewer@forms.example',
+          AppSlug: 'mj-bizapps-forms',
+          RoleNames: ['Forms Reviewer'],
+        },
+      },
+    });
+
+    const tempDir = mkdtempSync(join(tmpdir(), 'mj-community-cert-isolation-'));
+    try {
+      const collabPath = join(tempDir, 'world-manifest.collaboration.json');
+      const formsPath = join(tempDir, 'world-manifest.forms.json');
+      const manifestOut = join(tempDir, 'world-manifest.community.json');
+      writeFileSync(collabPath, JSON.stringify(upstreamCollab, null, 2));
+      writeFileSync(formsPath, JSON.stringify(upstreamForms, null, 2));
+
+      for (const dialect of ['sqlserver', 'postgres']) {
+        let capturedSql = '';
+        const result = await runCertifySeed({
+          env: {
+            DB_PLATFORM: dialect,
+            DB_HOST: 'db.internal',
+            DB_DATABASE: 'mj_cert',
+            DB_USERNAME: 'mj',
+            DB_PASSWORD: 'test-password',
+            MJ_WORLD_MANIFEST_PATH: manifestOut,
+          },
+          gitSha: FIXED_GIT_SHA,
+          generatedAt: FIXED_GENERATED_AT,
+          upstreamManifestPaths: [collabPath, formsPath],
+          executeSeed: async () => {},
+          executeRoleGrants: async ({ sql }) => {
+            capturedSql = sql;
+          },
+        });
+
+        // Merged manifest retains all 9 identities and keeps upstream AppSlug on the shared entry
+        assert.equal(result.identityCount, 9);
+        assert.equal(result.manifest.Identities[sharedSlug].AppSlug, 'mj-bizapps-collaboration');
+        assert.equal(result.manifest.Identities['forms-only-reviewer'].UserId, formsExtraId);
+        assert.equal(result.manifest.Identities['collab-legacy-user'].UserId, upstreamNonRfcId);
+
+        // Role-grant SQL strictly grants the 7 canonical community identities (including shared upstream-owned slug)
+        assert.equal(CANONICAL_IDENTITY_EMAIL_SLUGS.length, 7);
+        for (const slug of CANONICAL_IDENTITY_EMAIL_SLUGS) {
+          const userId = baseManifest.Identities[slug].UserId;
+          assert.ok(
+            capturedSql.includes(userId),
+            `Expected ${dialect} role-grant SQL to include canonical identity "${slug}" (${userId})`,
+          );
+        }
+        for (const uiSlug of CERTIFY_REG_UI_IDENTITY_SLUGS) {
+          const uiUserId = baseManifest.Identities[uiSlug].UserId;
+          assert.match(
+            capturedSql,
+            new RegExp(`${uiUserId}[\\s\\S]{0,220}ui_role_id|${uiUserId}[\\s\\S]{0,220}@uiRoleId`),
+          );
+        }
+
+        // Upstream-only UserIds MUST NOT appear in the role-grant SQL
+        assert.equal(
+          capturedSql.includes(formsExtraId),
+          false,
+          `${dialect} role-grant SQL must not grant roles to upstream-only forms user`,
+        );
+        assert.equal(
+          capturedSql.includes(upstreamNonRfcId),
+          false,
+          `${dialect} role-grant SQL must not grant roles to upstream-only non-RFC-4122 user`,
+        );
+      }
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
   });
 });
