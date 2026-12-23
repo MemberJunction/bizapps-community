@@ -1,6 +1,6 @@
 # BizApps Community — Optional Integration Tests (`metadata-optional/integration-test`)
 
-Native MemberJunction `MJ: Tests` metadata for Release Fortress Stage B Level 4 (`bizapps-community`).
+Native MemberJunction `MJ: Tests` metadata for Release Fortress Stage B Level 4 (`mj-bizapps-community`).
 
 Push manually when needed:
 
@@ -10,7 +10,7 @@ mj sync push --dir=metadata-optional/integration-test
 
 ## Included Tests
 
-- **`IT-COMMUNITY-0001`**: Declarative descriptor (`bundleRegistrationStatus: "declarative-descriptor-pending-driver-bundle"`) for verifying the database-backed **`ARCH-WORLD`** (American Guild of Practicing Architects) dataset (`noTeardown: true`) defined in [`scripts/world/arch-world-data.mjs`](../../scripts/world/arch-world-data.mjs) and idempotently loaded into SQL Server, PostgreSQL, or offline SQLite via [`scripts/world/arch-world-loader.mjs`](../../scripts/world/arch-world-loader.mjs) (`--apply-db`, 27 FK-safe tables including 26 real `MJ: Users` rows, 4 spaces, 13 forums, 22 topic tags, 68 posts, and the interactive quiz `Artifact`/`ArtifactVersion`). Emits PascalCase `world-manifest.community.json` (`Configuration.checks[0].config.worldManifestPath`, 115 canonical records, 7 personas) via [`packages/IntegrationTests/world/export-world-manifest.mjs`](../../packages/IntegrationTests/world/export-world-manifest.mjs), merging all 4 upstream manifests (`bizapps-common`, `bizapps-tasks`, `bizapps-collaboration`, `bizapps-forms`) plus optional `core-mj`.
+- **`IT-COMMUNITY-0001`**: Declarative descriptor (`bundleRegistrationStatus: "declarative-descriptor-pending-driver-bundle"`) for verifying the database-backed **`ARCH-WORLD`** (American Guild of Practicing Architects) dataset (`noTeardown: true`) defined in [`scripts/world/arch-world-data.mjs`](../../scripts/world/arch-world-data.mjs) and idempotently loaded into SQL Server, PostgreSQL, or offline SQLite via [`scripts/world/arch-world-loader.mjs`](../../scripts/world/arch-world-loader.mjs) (`--apply-db`, 27 FK-safe tables including 26 real `MJ: Users` rows, 4 spaces, 13 forums, 22 topic tags, 68 posts, and the interactive quiz `Artifact`/`ArtifactVersion`). Emits PascalCase `world-manifest.community.json` (`Configuration.checks[0].config.worldManifestPath`, 115 canonical records, 7 personas) via [`packages/IntegrationTests/world/export-world-manifest.mjs`](../../packages/IntegrationTests/world/export-world-manifest.mjs), merging all 4 upstream manifests (`mj-bizapps-common`, `mj-bizapps-tasks`, `mj-bizapps-collaboration`, `mj-bizapps-forms`) plus optional `core-mj`.
 - **`IT-COMMUNITY-0002`**: Declarative descriptor for offline functional artifact viewer and adversarial RLS/boundary verification (`bundleRegistrationStatus: "declarative-descriptor-pending-driver-bundle"`), backed by the isolated [`packages/IntegrationTests/world/community-artifact-world.mjs`](../../packages/IntegrationTests/world/community-artifact-world.mjs) fixture (kept separate from `ARCH-WORLD` because it intentionally models dangling/revoked artifact references that strict DB foreign keys forbid). Executable checks currently run via:
   - [`packages/IntegrationTests/checks/forum-artifact-post-viewer.check.mjs`](../../packages/IntegrationTests/checks/forum-artifact-post-viewer.check.mjs)
   - [`packages/IntegrationTests/checks/forum-artifact-adversarial-boundaries.check.mjs`](../../packages/IntegrationTests/checks/forum-artifact-adversarial-boundaries.check.mjs)
@@ -47,7 +47,7 @@ mj sync push --dir=metadata-optional/integration-test
     - The run identity also needs a role with read access to **`MJ_BizApps_Community: Forum Topic Tags`** (e.g., granting **`UI`** alongside **`Space Participant`**) so Hub load queries do not fail with permission or console errors.
     - When reaching Explorer via `docker/regression/scripts/dev-auth-proxy.cjs`, set `MJ_DEV_AUTH_ENABLED=1` and **`DEV_AUTH_EMAIL_SUFFIX=@agpa-guild.org`** (the proxy defaults to `@regression.test`).
 - **Emit `world-manifest.community.json` (prerequisite for `REG-COMMUNITY-*`)**:
-  - The bare command below emits a **community-only** manifest (1 layer: `bizapps-community`):
+  - The bare command below emits a **community-only** manifest (1 layer: `mj-bizapps-community`, resolving `Layer.GitSha` via `git rev-parse HEAD` when `GIT_SHA` / `--git-sha` is unset):
     ```bash
     node packages/IntegrationTests/world/export-world-manifest.mjs
     ```
@@ -61,7 +61,7 @@ mj sync push --dir=metadata-optional/integration-test
     FORMS_WORLD_MANIFEST_PATH=../bizapps-forms/world-manifest.forms.json \
     node packages/IntegrationTests/world/export-world-manifest.mjs --require-upstreams --git-sha "$(git rev-parse HEAD)"
     ```
-    (`--require-upstreams` exits non-zero unless all 4 required layers—`bizapps-common`, `bizapps-tasks`, `bizapps-collaboration`, and `bizapps-forms`—are present in the merged `Layers` array.)
+    (`--require-upstreams` exits non-zero unless all 4 required layers—`mj-bizapps-common`, `mj-bizapps-tasks`, `mj-bizapps-collaboration`, and `mj-bizapps-forms`—are present in the merged `Layers` array; `GitSha` is strictly validated against `/^[0-9a-fA-F]{40}$/`.)
 - **Declarative descriptor status**: Both `IT-COMMUNITY-0001` and `IT-COMMUNITY-0002` declare `Configuration.bundleRegistrationStatus: "declarative-descriptor-pending-driver-bundle"` because their `Configuration.checks` types (`community-world`, `community-artifact-viewer`, `community-adversarial-boundaries`) are pending registered `IntegrationTestDriver` bundles and are executed via the scripts listed above.
 - **`noTeardown` semantics**: `IT-COMMUNITY-0001` sets `Configuration.noTeardown: true` so the emitted `world-manifest.community.json` and the persisted `ARCH-WORLD` database rows remain available to `REG-COMMUNITY-*` runs.
 - **Status values**: `Status` must satisfy `CK_Test_Status` (`Pending | Active | Disabled`).

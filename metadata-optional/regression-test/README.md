@@ -42,7 +42,7 @@ mj sync push --dir=metadata-optional/regression-test
      - The `X-MJ-Dev-User` header binding applies **only** when Explorer is reached through `docker/regression/scripts/dev-auth-proxy.cjs`.
 
 4. **Emit `world-manifest.community.json`** (until the declarative `community-world` descriptor in `IT-COMMUNITY-0001` is bound to a registered `IntegrationTestDriver` bundle):
-   - The bare command below emits a **community-only** manifest (1 layer: `bizapps-community`):
+   - The bare command below emits a **community-only** manifest (1 layer: `mj-bizapps-community`, resolving `Layer.GitSha` via `git rev-parse HEAD` when `GIT_SHA` / `--git-sha` is unset):
 
      ```bash
      node packages/IntegrationTests/world/export-world-manifest.mjs
@@ -58,12 +58,12 @@ mj sync push --dir=metadata-optional/regression-test
      node packages/IntegrationTests/world/export-world-manifest.mjs --require-upstreams --git-sha "$(git rev-parse HEAD)"
      ```
 
-     `--require-upstreams` throws and exits non-zero unless all 4 required upstream layers (`bizapps-common`, `bizapps-tasks`, `bizapps-collaboration`, `bizapps-forms`) are present in the merged `Layers` array.
+     `--require-upstreams` throws and exits non-zero unless all 4 required upstream layers (`mj-bizapps-common`, `mj-bizapps-tasks`, `mj-bizapps-collaboration`, `mj-bizapps-forms`) are present in the merged `Layers` array, and `GitSha` is strictly validated against `/^[0-9a-fA-F]{40}$/`.
 
 All regression test definitions consume the persisted PascalCase `world-manifest.community.json` (`Configuration.checks[0].config.worldManifestPath` in `IT-COMMUNITY-0001`, `noTeardown: true`) using MemberJunction's `ResolveWorldVariables` grammar:
 
-- Record ID (URLs / lookups): `{{world.records.bizapps-community.<bucket>.<slug>}}`
-- Record Name (ALL human-visible assertions and `judgeValidationCriteria`): `{{world.records.bizapps-community.<bucket>.<slug>.KeyFields.Name}}`
+- Record ID (URLs / lookups): `{{world.records.mj-bizapps-community.<bucket>.<slug>}}`
+- Record Name (ALL human-visible assertions and `judgeValidationCriteria`): `{{world.records.mj-bizapps-community.<bucket>.<slug>.KeyFields.Name}}`
 
 ## Playwright Bridge Target
 

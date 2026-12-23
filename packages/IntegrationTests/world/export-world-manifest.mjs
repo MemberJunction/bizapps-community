@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Canonical PascalCase `WorldManifest` emitter, validator, and 4-way upstream DAG
- * merger for `bizapps-community` (Release Fortress Stage B Level 4).
+ * merger for `mj-bizapps-community` (Release Fortress Stage B Level 4).
  *
  * Strictly conforms to MemberJunction's locked PascalCase `WorldManifest` contract
  * (`RF-MJ-1b`, `RF-COMMON-1`, `RF-TASKS-1`, `RF-COLLAB-1`, `RF-FORMS-1`):
@@ -17,7 +17,7 @@
  * Usage:
  *   node packages/IntegrationTests/world/export-world-manifest.mjs [options]
  *     --out <path>
- *     --git-sha <sha>
+ *     --git-sha <40-hex-sha>
  *     --generated-at <iso>
  *     --core-manifest <path>
  *     --common-manifest <path>
@@ -29,7 +29,7 @@
  *
  * Environment variables:
  *   WORLD_MANIFEST_OUTPUT
- *   GIT_SHA
+ *   GIT_SHA (must be a 40-hex commit SHA; defaults to `git rev-parse HEAD` when unset)
  *   CORE_MJ_WORLD_MANIFEST_PATH (optional)
  *   COMMON_WORLD_MANIFEST_PATH
  *   TASKS_WORLD_MANIFEST_PATH
@@ -37,9 +37,10 @@
  *   FORMS_WORLD_MANIFEST_PATH
  *
  * Note: Running without upstream flags or *_WORLD_MANIFEST_PATH env vars emits
- * a community-only manifest (1 layer: bizapps-community). Pass --require-upstreams
+ * a community-only manifest (1 layer: mj-bizapps-community). Pass --require-upstreams
  * to fail unless all 4 required upstream layers are merged.
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,19 +56,19 @@ import {
   ARCH_TOPIC_TAGS,
 } from '../../../scripts/world/arch-world-data.mjs';
 
-export const COMMUNITY_APP_SLUG = 'bizapps-community';
+export const COMMUNITY_APP_SLUG = 'mj-bizapps-community';
 export const COMMUNITY_DEPENDS_ON = Object.freeze([
   'core-mj',
-  'bizapps-common',
-  'bizapps-tasks',
-  'bizapps-collaboration',
-  'bizapps-forms',
+  'mj-bizapps-common',
+  'mj-bizapps-tasks',
+  'mj-bizapps-collaboration',
+  'mj-bizapps-forms',
 ]);
 export const REQUIRED_UPSTREAM_APP_SLUGS = Object.freeze([
-  'bizapps-common',
-  'bizapps-tasks',
-  'bizapps-collaboration',
-  'bizapps-forms',
+  'mj-bizapps-common',
+  'mj-bizapps-tasks',
+  'mj-bizapps-collaboration',
+  'mj-bizapps-forms',
 ]);
 export const COMMUNITY_MJ_ROLE_NAMES = Object.freeze(['Space Participant']);
 export const DEFAULT_WORLD_MANIFEST_FILENAME = 'world-manifest.community.json';
@@ -104,6 +105,7 @@ function memberSlug(member) {
   return slugify(String(member.Email ?? member.Name).split('@')[0].replace(/\./g, '-'));
 }
 
+export const FULL_GIT_SHA_RE = /^[0-9a-fA-F]{40}$/;
 const RFC4122_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const GENERAL_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NIL_UUID = '00000000-0000-0000-0000-000000000000';
@@ -112,10 +114,10 @@ const VALID_OPERATIONS = new Set(['read', 'create', 'update', 'delete', 'execute
 
 const UPSTREAM_ENV_SPECS = Object.freeze([
   { key: 'coreMjManifestPath', envVar: 'CORE_MJ_WORLD_MANIFEST_PATH', label: 'core-mj' },
-  { key: 'commonManifestPath', envVar: 'COMMON_WORLD_MANIFEST_PATH', label: 'bizapps-common' },
-  { key: 'tasksManifestPath', envVar: 'TASKS_WORLD_MANIFEST_PATH', label: 'bizapps-tasks' },
-  { key: 'collaborationManifestPath', envVar: 'COLLABORATION_WORLD_MANIFEST_PATH', label: 'bizapps-collaboration' },
-  { key: 'formsManifestPath', envVar: 'FORMS_WORLD_MANIFEST_PATH', label: 'bizapps-forms' },
+  { key: 'commonManifestPath', envVar: 'COMMON_WORLD_MANIFEST_PATH', label: 'mj-bizapps-common' },
+  { key: 'tasksManifestPath', envVar: 'TASKS_WORLD_MANIFEST_PATH', label: 'mj-bizapps-tasks' },
+  { key: 'collaborationManifestPath', envVar: 'COLLABORATION_WORLD_MANIFEST_PATH', label: 'mj-bizapps-collaboration' },
+  { key: 'formsManifestPath', envVar: 'FORMS_WORLD_MANIFEST_PATH', label: 'mj-bizapps-forms' },
 ]);
 
 function isPlainObject(value) {
@@ -214,15 +216,50 @@ export function readAppVersion(repoRoot) {
   return version;
 }
 
-function resolveGitSha(explicitGitSha) {
-  const candidate =
-    (typeof explicitGitSha === 'string' ? explicitGitSha.trim() : '') ||
-    (process.env.GIT_SHA?.trim() ?? '');
-  if (!candidate) {
-    console.warn('[export-world-manifest] GIT_SHA is not set; using "unknown" for Layer.GitSha.');
-    return 'unknown';
+/** Validates a strict 40-character hexadecimal Git commit SHA (`/^[0-9a-fA-F]{40}$/`). */
+export function isValidGitSha(value) {
+  return typeof value === 'string' && FULL_GIT_SHA_RE.test(value.trim());
+}
+
+function resolveGitSha(explicitGitSha, repoRoot) {
+  if (explicitGitSha !== undefined) {
+    const trimmed = typeof explicitGitSha === 'string' ? explicitGitSha.trim() : '';
+    if (!FULL_GIT_SHA_RE.test(trimmed)) {
+      throw new Error(
+        `Invalid GitSha "${String(explicitGitSha)}": expected a strict 40-hex commit SHA (/^[0-9a-fA-F]{40}$/).`,
+      );
+    }
+    return trimmed;
   }
-  return candidate;
+
+  const envCandidate = process.env.GIT_SHA;
+  if (envCandidate !== undefined && envCandidate.trim() !== '') {
+    const trimmed = envCandidate.trim();
+    if (!FULL_GIT_SHA_RE.test(trimmed)) {
+      throw new Error(
+        `Invalid GIT_SHA "${envCandidate}": expected a strict 40-hex commit SHA (/^[0-9a-fA-F]{40}$/).`,
+      );
+    }
+    return trimmed;
+  }
+
+  const cwd = repoRoot ?? resolveRepoRoot();
+  let headSha = '';
+  try {
+    headSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8' }).trim();
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `GIT_SHA is not set and "git rev-parse HEAD" failed in ${cwd}: ${detail}. ` +
+      'Provide a 40-hex commit SHA via --git-sha or GIT_SHA.',
+    );
+  }
+  if (!FULL_GIT_SHA_RE.test(headSha)) {
+    throw new Error(
+      `Resolved git HEAD "${headSha}" is not a valid 40-hex commit SHA (/^[0-9a-fA-F]{40}$/).`,
+    );
+  }
+  return headSha;
 }
 
 function parseLayer(raw, label, errors) {
@@ -237,8 +274,10 @@ function parseLayer(raw, label, errors) {
   if (typeof Version !== 'string' || !Version.trim()) {
     errors.push(`${label}.Version must be a non-empty string.`);
   }
-  if (typeof GitSha !== 'string' || !GitSha.trim()) {
-    errors.push(`${label}.GitSha must be a non-empty string.`);
+  if (typeof GitSha !== 'string' || !FULL_GIT_SHA_RE.test(GitSha.trim())) {
+    errors.push(
+      `${label}.GitSha must be a strict 40-hex commit SHA (/^[0-9a-fA-F]{40}$/), received "${String(GitSha)}".`,
+    );
   }
   if (typeof HasNewCommitsSincePriorEdge !== 'boolean') {
     errors.push(`${label}.HasNewCommitsSincePriorEdge must be a boolean.`);
@@ -249,7 +288,7 @@ function parseLayer(raw, label, errors) {
   if (
     typeof AppSlug !== 'string' || !AppSlug.trim() ||
     typeof Version !== 'string' || !Version.trim() ||
-    typeof GitSha !== 'string' || !GitSha.trim() ||
+    typeof GitSha !== 'string' || !FULL_GIT_SHA_RE.test(GitSha.trim()) ||
     typeof HasNewCommitsSincePriorEdge !== 'boolean' ||
     !Array.isArray(DependsOn) || !DependsOn.every((d) => typeof d === 'string')
   ) {
@@ -936,8 +975,9 @@ export function mergeManifests(upstreams, self) {
 }
 
 export function buildCommunityWorldManifest(options = {}) {
-  const version = options.version ?? readAppVersion();
-  const gitSha = resolveGitSha(options.gitSha);
+  const repoRoot = resolveRepoRoot();
+  const version = options.version ?? readAppVersion(repoRoot);
+  const gitSha = resolveGitSha(options.gitSha, repoRoot);
   const generatedAt = options.generatedAt ?? new Date().toISOString();
   const hasNewCommitsSincePriorEdge = options.hasNewCommitsSincePriorEdge ?? true;
 

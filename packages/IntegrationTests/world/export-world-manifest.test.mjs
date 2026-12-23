@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -23,6 +23,8 @@ import {
   COMMUNITY_DEPENDS_ON,
   COMMUNITY_MJ_ROLE_NAMES,
   DEFAULT_WORLD_MANIFEST_FILENAME,
+  FULL_GIT_SHA_RE,
+  isValidGitSha,
   isValidRfc4122Uuid,
   isValidUuid,
   mergeManifests,
@@ -72,7 +74,7 @@ function makeUpstreamManifest({
   };
 }
 
-describe('bizapps-community WorldManifest emitter', () => {
+describe('mj-bizapps-community WorldManifest emitter', () => {
   it('matches the locked byte-for-byte snapshot fixture', () => {
     const manifest = buildCommunityWorldManifest({
       version: '7.0.0',
@@ -93,11 +95,14 @@ describe('bizapps-community WorldManifest emitter', () => {
 
     assert.equal(manifest.SchemaVersion, 1);
     assert.equal(manifest.GeneratedAt, FIXED_GENERATED_AT);
+    assert.equal(manifest.Layer.AppSlug, 'mj-bizapps-community');
     assert.equal(manifest.Layer.AppSlug, COMMUNITY_APP_SLUG);
     assert.equal(manifest.Layer.Version, expectedVersion);
+    assert.match(manifest.Layer.GitSha, FULL_GIT_SHA_RE);
     assert.equal(manifest.Layer.HasNewCommitsSincePriorEdge, true);
     assert.deepEqual(manifest.Layer.DependsOn, [...COMMUNITY_DEPENDS_ON]);
     assert.equal(manifest.Layers.length, 1);
+    assert.equal(manifest.Layers[0].AppSlug, 'mj-bizapps-community');
     assert.equal(Object.keys(manifest.Identities).length, 7);
     assert.equal(Object.keys(manifest.Records).length, 115);
 
@@ -108,7 +113,7 @@ describe('bizapps-community WorldManifest emitter', () => {
     }
 
     const peopleRecords = Object.entries(manifest.Records).filter(([k]) =>
-      k.startsWith('bizapps-community.people.'),
+      k.startsWith('mj-bizapps-community.people.'),
     );
     assert.equal(peopleRecords.length, 26, 'All 26 ARCH-WORLD MJ: Users members must remain in Records');
     for (const [key, record] of peopleRecords) {
@@ -131,7 +136,7 @@ describe('bizapps-community WorldManifest emitter', () => {
     );
 
     for (const [key, record] of Object.entries(manifest.Records)) {
-      assert.ok(key.startsWith('bizapps-community.'), `Unexpected record key: ${key}`);
+      assert.ok(key.startsWith('mj-bizapps-community.'), `Unexpected record key: ${key}`);
       assert.equal(record.AppSlug, COMMUNITY_APP_SLUG);
       assert.equal(isValidRfc4122Uuid(record.Id), true, `Record ${key} must be RFC-4122 UUID`);
       assert.equal(typeof record.KeyFields.Name, 'string');
@@ -183,16 +188,16 @@ describe('bizapps-community WorldManifest emitter', () => {
 
     const partial = [
       makeUpstreamManifest({
-        appSlug: 'bizapps-common',
+        appSlug: 'mj-bizapps-common',
         version: '7.1.0',
         gitSha: '2222222222222222222222222222222222222222',
         dependsOn: ['core-mj'],
       }),
       makeUpstreamManifest({
-        appSlug: 'bizapps-tasks',
+        appSlug: 'mj-bizapps-tasks',
         version: '7.0.0',
         gitSha: '3333333333333333333333333333333333333333',
-        dependsOn: ['core-mj', 'bizapps-common'],
+        dependsOn: ['core-mj', 'mj-bizapps-common'],
       }),
     ];
     assert.throws(
@@ -203,22 +208,22 @@ describe('bizapps-community WorldManifest emitter', () => {
           upstreamManifests: partial,
           requireUpstreamManifests: true,
         }),
-      /bizapps-collaboration, bizapps-forms/,
+      /mj-bizapps-collaboration, mj-bizapps-forms/,
     );
 
     const allFour = [
       ...partial,
       makeUpstreamManifest({
-        appSlug: 'bizapps-collaboration',
+        appSlug: 'mj-bizapps-collaboration',
         version: '7.2.0',
         gitSha: '4444444444444444444444444444444444444444',
-        dependsOn: ['core-mj', 'bizapps-common', 'bizapps-tasks'],
+        dependsOn: ['core-mj', 'mj-bizapps-common', 'mj-bizapps-tasks'],
       }),
       makeUpstreamManifest({
-        appSlug: 'bizapps-forms',
+        appSlug: 'mj-bizapps-forms',
         version: '7.0.0',
         gitSha: '5555555555555555555555555555555555555555',
-        dependsOn: ['core-mj', 'bizapps-common', 'bizapps-tasks', 'bizapps-collaboration'],
+        dependsOn: ['core-mj', 'mj-bizapps-common', 'mj-bizapps-tasks', 'mj-bizapps-collaboration'],
       }),
     ];
     const merged = buildCommunityWorldManifest({
@@ -231,7 +236,7 @@ describe('bizapps-community WorldManifest emitter', () => {
 
     const cliResult = spawnSync(
       process.execPath,
-      [join(HERE, 'export-world-manifest.mjs'), '--require-upstreams'],
+      [join(HERE, 'export-world-manifest.mjs'), '--require-upstreams', '--git-sha', FIXED_GIT_SHA],
       {
         encoding: 'utf8',
         env: {
@@ -245,7 +250,7 @@ describe('bizapps-community WorldManifest emitter', () => {
       },
     );
     assert.notEqual(cliResult.status, 0, 'CLI must exit non-zero when --require-upstreams is missing layers');
-    assert.match(cliResult.stderr, /bizapps-common, bizapps-tasks, bizapps-collaboration, bizapps-forms/);
+    assert.match(cliResult.stderr, /mj-bizapps-common, mj-bizapps-tasks, mj-bizapps-collaboration, mj-bizapps-forms/);
   });
 
   it('ignores empty or whitespace-only WORLD_MANIFEST_OUTPUT and falls back to default path', () => {
@@ -290,50 +295,50 @@ describe('bizapps-community WorldManifest emitter', () => {
       },
     });
     const common = makeUpstreamManifest({
-      appSlug: 'bizapps-common',
+      appSlug: 'mj-bizapps-common',
       version: '7.1.0',
       gitSha: '2222222222222222222222222222222222222222',
       dependsOn: ['core-mj'],
       records: {
-        'bizapps-common.organizations.bcp': {
+        'mj-bizapps-common.organizations.bcp': {
           Entity: 'MJ_BizApps_Common: Organizations',
           Id: '20000000-0000-4000-8000-000000000001',
-          AppSlug: 'bizapps-common',
+          AppSlug: 'mj-bizapps-common',
           KeyFields: { Name: 'Blue Cloud Partners' },
         },
       },
     });
     const tasks = makeUpstreamManifest({
-      appSlug: 'bizapps-tasks',
+      appSlug: 'mj-bizapps-tasks',
       version: '7.0.0',
       gitSha: '3333333333333333333333333333333333333333',
-      dependsOn: ['core-mj', 'bizapps-common'],
+      dependsOn: ['core-mj', 'mj-bizapps-common'],
       records: {
-        'bizapps-tasks.tasks.alpha': {
+        'mj-bizapps-tasks.tasks.alpha': {
           Entity: 'MJ_BizApps_Tasks: Tasks',
           Id: 'TASK|COMPOSITE|001',
-          AppSlug: 'bizapps-tasks',
+          AppSlug: 'mj-bizapps-tasks',
           KeyFields: { Name: 'Alpha Task' },
         },
       },
     });
     const collab = makeUpstreamManifest({
-      appSlug: 'bizapps-collaboration',
+      appSlug: 'mj-bizapps-collaboration',
       version: '7.2.0',
       gitSha: '4444444444444444444444444444444444444444',
-      dependsOn: ['core-mj', 'bizapps-common', 'bizapps-tasks'],
+      dependsOn: ['core-mj', 'mj-bizapps-common', 'mj-bizapps-tasks'],
       identities: {
         ada: {
           UserId: 'D2000001-0000-4000-8000-000000000001',
           Email: 'ada.owner@collab-world.example',
-          AppSlug: 'bizapps-collaboration',
+          AppSlug: 'mj-bizapps-collaboration',
         },
       },
       records: {
-        'bizapps-collaboration.spaces.northwind': {
+        'mj-bizapps-collaboration.spaces.northwind': {
           Entity: 'MJ_BizApps_Collaboration: Spaces',
           Id: '40000000-0000-4000-8000-000000000001',
-          AppSlug: 'bizapps-collaboration',
+          AppSlug: 'mj-bizapps-collaboration',
           KeyFields: { Name: 'Northwind' },
         },
       },
@@ -346,15 +351,15 @@ describe('bizapps-community WorldManifest emitter', () => {
       ],
     });
     const forms = makeUpstreamManifest({
-      appSlug: 'bizapps-forms',
+      appSlug: 'mj-bizapps-forms',
       version: '7.0.0',
       gitSha: '5555555555555555555555555555555555555555',
-      dependsOn: ['core-mj', 'bizapps-common', 'bizapps-tasks', 'bizapps-collaboration'],
+      dependsOn: ['core-mj', 'mj-bizapps-common', 'mj-bizapps-tasks', 'mj-bizapps-collaboration'],
       records: {
-        'bizapps-forms.forms.intake': {
+        'mj-bizapps-forms.forms.intake': {
           Entity: 'MJ_BizApps_Forms: Forms',
           Id: '50000000-0000-4000-8000-000000000001',
-          AppSlug: 'bizapps-forms',
+          AppSlug: 'mj-bizapps-forms',
           KeyFields: { Name: 'Partner Intake Form' },
         },
       },
@@ -368,12 +373,12 @@ describe('bizapps-community WorldManifest emitter', () => {
 
     assert.deepEqual(
       merged.Layers.map((l) => l.AppSlug),
-      ['core-mj', 'bizapps-common', 'bizapps-tasks', 'bizapps-collaboration', 'bizapps-forms', 'bizapps-community'],
+      ['core-mj', 'mj-bizapps-common', 'mj-bizapps-tasks', 'mj-bizapps-collaboration', 'mj-bizapps-forms', 'mj-bizapps-community'],
     );
     assert.equal(merged.Identities['core-admin'].UserId, '10000000-0000-0000-0000-000000000001');
     assert.equal(merged.Records['core-mj.roles.admin'].Id, 'core-role-composite|admin');
-    assert.equal(merged.Records['bizapps-tasks.tasks.alpha'].Id, 'TASK|COMPOSITE|001');
-    assert.equal(merged.Records['bizapps-forms.forms.intake'].Id, '50000000-0000-4000-8000-000000000001');
+    assert.equal(merged.Records['mj-bizapps-tasks.tasks.alpha'].Id, 'TASK|COMPOSITE|001');
+    assert.equal(merged.Records['mj-bizapps-forms.forms.intake'].Id, '50000000-0000-4000-8000-000000000001');
     assert.equal(Object.keys(merged.Records).length, 115 + 5);
     assert.equal(Object.keys(merged.Identities).length, 7 + 2);
   });
@@ -387,7 +392,7 @@ describe('bizapps-community WorldManifest emitter', () => {
     const badUpstream = makeUpstreamManifest({
       appSlug: 'core-mj',
       version: '6.3.0',
-      gitSha: 'aaaa',
+      gitSha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       dependsOn: [],
       identities: {
         bad: {
@@ -404,10 +409,10 @@ describe('bizapps-community WorldManifest emitter', () => {
     const badCommunity = makeUpstreamManifest({
       appSlug: COMMUNITY_APP_SLUG,
       version: '7.0.0',
-      gitSha: 'bbbb',
+      gitSha: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
       dependsOn: [...COMMUNITY_DEPENDS_ON],
       records: {
-        'bizapps-community.forums.bad': {
+        'mj-bizapps-community.forums.bad': {
           Entity: 'MJ_BizApps_Community: Forums',
           Id: 'composite-not-allowed-for-self',
           AppSlug: COMMUNITY_APP_SLUG,
@@ -441,9 +446,9 @@ describe('bizapps-community WorldManifest emitter', () => {
         existingPath,
         JSON.stringify(
           makeUpstreamManifest({
-            appSlug: 'bizapps-common',
+            appSlug: 'mj-bizapps-common',
             version: '7.1.0',
-            gitSha: '2222',
+            gitSha: '2222222222222222222222222222222222222222',
             dependsOn: ['core-mj'],
           }),
         ),
@@ -472,21 +477,21 @@ describe('bizapps-community WorldManifest emitter', () => {
     const conflictingLayer = makeUpstreamManifest({
       appSlug: COMMUNITY_APP_SLUG,
       version: '9.9.9',
-      gitSha: 'ffff',
+      gitSha: 'ffffffffffffffffffffffffffffffffffffffff',
       dependsOn: [...COMMUNITY_DEPENDS_ON],
     });
     assert.throws(() => mergeManifests([conflictingLayer], self), /Conflicting layer metadata/);
 
     const conflictingIdentity = makeUpstreamManifest({
-      appSlug: 'bizapps-common',
+      appSlug: 'mj-bizapps-common',
       version: '7.1.0',
-      gitSha: 'aaaa',
+      gitSha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       dependsOn: ['core-mj'],
       identities: {
         'rachel-goldstein': {
           UserId: '99999999-9999-4999-8999-999999999999',
           Email: 'rachel@other.example',
-          AppSlug: 'bizapps-common',
+          AppSlug: 'mj-bizapps-common',
         },
       },
     });
@@ -561,7 +566,7 @@ describe('bizapps-community WorldManifest emitter', () => {
 
     // Confirm unknown placeholder fails loudly
     assert.throws(
-      () => resolveWorldVariables('{{world.records.bizapps-community.forums.does-not-exist}}', manifest),
+      () => resolveWorldVariables('{{world.records.mj-bizapps-community.forums.does-not-exist}}', manifest),
       /Unknown WorldManifest record placeholder/,
     );
 
@@ -581,7 +586,7 @@ describe('bizapps-community WorldManifest emitter', () => {
 
       // Every posts.<slug> referenced in REG-* must be a Published root post with a non-null Title
       // (matching CommunityHubResource's Feed query) or an IdeaProposal with a non-null Title.
-      for (const match of JSON.stringify(parsed).matchAll(/world\.records\.bizapps-community\.posts\.([a-z0-9-]+)/g)) {
+      for (const match of JSON.stringify(parsed).matchAll(/world\.records\.mj-bizapps-community\.posts\.([a-z0-9-]+)/g)) {
         const slug = match[1];
         const post = postBySlug.get(slug);
         assert.ok(post, `${filename} references unknown ARCH-WORLD post slug "${slug}"`);
@@ -607,7 +612,7 @@ describe('bizapps-community WorldManifest emitter', () => {
       }
 
       if (testId === 'REG-COMMUNITY-0001') {
-        assert.match(goal, /world\.records\.bizapps-community\.spaces\./, 'REG-COMMUNITY-0001 must assert actual Feed spaces');
+        assert.match(goal, /world\.records\.mj-bizapps-community\.spaces\./, 'REG-COMMUNITY-0001 must assert actual Feed spaces');
         assert.match(goal, /\+ New Post.*Publication Forum/i, 'REG-COMMUNITY-0001 must scope forum names to + New Post dropdown');
       }
 
@@ -624,12 +629,12 @@ describe('bizapps-community WorldManifest emitter', () => {
         assert.ok(playbookClauses.length >= 2, 'REG-COMMUNITY-0002 must include Playbooks tab assertions');
         for (const text of playbookClauses) {
           assert.equal(
-            /world\.records\.bizapps-community\.posts\./.test(text),
+            /world\.records\.mj-bizapps-community\.posts\./.test(text),
             false,
             `REG-COMMUNITY-0002 Playbooks tab must not assert plain ForumPost records: ${text}`,
           );
           const interactiveRefs = [
-            ...text.matchAll(/world\.records\.bizapps-community\.interactive-posts\.([a-z0-9-]+)/g),
+            ...text.matchAll(/world\.records\.mj-bizapps-community\.interactive-posts\.([a-z0-9-]+)/g),
           ];
           assert.ok(
             interactiveRefs.length >= 1,
@@ -648,7 +653,7 @@ describe('bizapps-community WorldManifest emitter', () => {
         assert.ok(qaSentences.length > 0, 'REG-COMMUNITY-0002 must include Q&A tab assertions');
         for (const text of qaSentences) {
           assert.equal(
-            /world\.records\.bizapps-community\.posts\./.test(text),
+            /world\.records\.mj-bizapps-community\.posts\./.test(text),
             false,
             `REG-COMMUNITY-0002 Q&A tab must not assert parent question post titles: ${text}`,
           );
@@ -754,10 +759,10 @@ describe('bizapps-community WorldManifest emitter', () => {
     const serializedReg2 = JSON.stringify(reg2);
     assert.match(
       serializedReg2,
-      /world\.records\.bizapps-community\.artifacts\.ibc-2027-mass-timber-readiness-challenge/,
+      /world\.records\.mj-bizapps-community\.artifacts\.ibc-2027-mass-timber-readiness-challenge/,
       'REG-COMMUNITY-0002 must reference the seeded quiz artifact',
     );
-    const quizArtifact = manifest.Records['bizapps-community.artifacts.ibc-2027-mass-timber-readiness-challenge'];
+    const quizArtifact = manifest.Records['mj-bizapps-community.artifacts.ibc-2027-mass-timber-readiness-challenge'];
     assert.equal(quizArtifact?.Entity, 'MJ: Artifacts');
     assert.equal(quizArtifact?.Id, ARCH_INTERACTIVE_ARTIFACT_ID);
 
@@ -921,6 +926,101 @@ describe('bizapps-community WorldManifest emitter', () => {
         seenAllowListedKeys.has(key),
         `Stale SERVER_SIDE_ENFORCED_DENIES allow-list entry: "${key}"`,
       );
+    }
+  });
+
+  it('enforces strict 40-hex GitSha in validator, builder, env, and CLI', () => {
+    const invalidShas = [
+      '',
+      '   ',
+      'unknown',
+      'abc123',
+      'a'.repeat(39),
+      'a'.repeat(41),
+      'g'.repeat(40),
+    ];
+
+    assert.equal(isValidGitSha('0123456789abcdef0123456789abcdef01234567'), true);
+    assert.equal(isValidGitSha('0123456789ABCDEF0123456789ABCDEF01234567'), true);
+
+    for (const bad of invalidShas) {
+      assert.equal(isValidGitSha(bad), false, `Expected isValidGitSha("${bad}") to be false`);
+      const badManifest = makeUpstreamManifest({
+        appSlug: COMMUNITY_APP_SLUG,
+        version: '7.0.0',
+        gitSha: bad,
+        dependsOn: [...COMMUNITY_DEPENDS_ON],
+      });
+      const res = validateWorldManifest(badManifest);
+      assert.equal(res.valid, false, `Expected validateWorldManifest to reject GitSha "${bad}"`);
+      assert.ok(
+        res.errors.some((e) => e.includes('40-hex')),
+        `Expected 40-hex error message for "${bad}", got: ${res.errors.join('; ')}`,
+      );
+      assert.throws(
+        () =>
+          buildCommunityWorldManifest({
+            generatedAt: FIXED_GENERATED_AT,
+            gitSha: bad,
+          }),
+        /40-hex/,
+      );
+    }
+
+    const savedGitSha = process.env.GIT_SHA;
+    try {
+      process.env.GIT_SHA = 'not-a-valid-sha';
+      assert.throws(
+        () => buildCommunityWorldManifest({ generatedAt: FIXED_GENERATED_AT }),
+        /40-hex/,
+      );
+
+      delete process.env.GIT_SHA;
+      const fromGitHead = buildCommunityWorldManifest({ generatedAt: FIXED_GENERATED_AT });
+      assert.match(fromGitHead.Layer.GitSha, FULL_GIT_SHA_RE);
+    } finally {
+      if (savedGitSha === undefined) {
+        delete process.env.GIT_SHA;
+      } else {
+        process.env.GIT_SHA = savedGitSha;
+      }
+    }
+
+    const badCli = spawnSync(
+      process.execPath,
+      [join(HERE, 'export-world-manifest.mjs'), '--git-sha', 'unknown'],
+      { encoding: 'utf8' },
+    );
+    assert.notEqual(badCli.status, 0, 'CLI must exit non-zero for non-40-hex --git-sha');
+    assert.match(badCli.stderr, /40-hex/);
+  });
+
+  it('declares canonical AppSlug and certification metadata in mj-app.json', () => {
+    const mjApp = JSON.parse(readFileSync(join(REPO_ROOT, 'mj-app.json'), 'utf8'));
+    assert.equal(mjApp.name, COMMUNITY_APP_SLUG);
+    assert.equal(mjApp.name, 'mj-bizapps-community');
+
+    const depKeys = Object.keys(mjApp.dependencies ?? {}).sort();
+    assert.deepEqual(depKeys, [...REQUIRED_UPSTREAM_APP_SLUGS].sort());
+
+    const cert = mjApp.certification;
+    assert.ok(cert && typeof cert === 'object', 'mj-app.json must include a certification block');
+    assert.ok(
+      Array.isArray(cert.suiteNames) && cert.suiteNames.length > 0 && cert.suiteNames.every((s) => typeof s === 'string' && s.trim().length > 0),
+      'certification.suiteNames must be a non-empty string array',
+    );
+    assert.equal(typeof cert.worldSeedScript, 'string');
+    assert.equal(existsSync(join(REPO_ROOT, cert.worldSeedScript)), true, 'certification.worldSeedScript must exist');
+    assert.equal(cert.worldManifestPath, DEFAULT_WORLD_MANIFEST_FILENAME);
+    assert.equal(typeof cert.regressionSuiteName, 'string');
+    assert.ok(cert.regressionSuiteName.trim().length > 0);
+    assert.equal(cert.uiRegressionEnabled, true);
+    assert.ok(
+      Array.isArray(cert.testMetadataDirs) && cert.testMetadataDirs.length > 0,
+      'certification.testMetadataDirs must list optional test metadata directories',
+    );
+    for (const dir of cert.testMetadataDirs) {
+      assert.equal(existsSync(join(REPO_ROOT, dir)), true, `certification.testMetadataDirs entry must exist: ${dir}`);
     }
   });
 });
