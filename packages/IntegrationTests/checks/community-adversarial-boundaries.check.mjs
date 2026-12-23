@@ -62,8 +62,8 @@ export const COMMUNITY_ADVERSARIAL_BOUNDARIES_CHECKS = Object.freeze([
           {
             EntityName: 'MJ: Entity Permissions',
             ExtraFilter:
-              "Entity IN ('MJ_BizApps_Community: Forums','MJ_BizApps_Community: Forum Posts') AND Role = 'Space Participant'",
-            Fields: ['ID', 'Entity', 'Role', 'CanRead', 'CanDelete', 'ReadRLSFilterID'],
+              "Entity IN ('MJ_BizApps_Community: Forums','MJ_BizApps_Community: Forum Posts') AND RoleName = 'Space Participant'",
+            Fields: ['ID', 'Entity', 'RoleName', 'CanRead', 'CanDelete', 'ReadRLSFilterID'],
             ResultType: 'simple',
             CacheLocal: false,
             MaxRows: 10,

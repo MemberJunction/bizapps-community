@@ -70,6 +70,34 @@ function loadFreshMjConfig(envOverrides = {}) {
   }
 }
 
+const ENTITY_PERMISSIONS_FIELDS = new Set([
+  'ID',
+  'EntityID',
+  'RoleID',
+  'CanCreate',
+  'CanRead',
+  'CanUpdate',
+  'CanDelete',
+  'ReadRLSFilterID',
+  'CreateRLSFilterID',
+  'UpdateRLSFilterID',
+  'DeleteRLSFilterID',
+  '__mj_CreatedAt',
+  '__mj_UpdatedAt',
+  'Type',
+  'Entity',
+  'RoleName',
+  'RoleSQLName',
+  'CreateRLSFilter',
+  'ReadRLSFilter',
+  'UpdateRLSFilter',
+  'DeleteRLSFilter',
+]);
+
+const ENTITY_FIELD_ALLOW_LISTS = new Map([
+  ['MJ: Entity Permissions', ENTITY_PERMISSIONS_FIELDS],
+]);
+
 function buildArchWorldRowsByEntity() {
   return new Map([
     ['MJ: Users', ARCH_MEMBERS.map((m) => ({ ID: m.ID, Email: m.Email }))],
@@ -93,7 +121,7 @@ function buildArchWorldRowsByEntity() {
         {
           ID: 'C8A17500-4E12-4B8F-9A10-100000000002',
           Entity: 'MJ_BizApps_Community: Forums',
-          Role: 'Space Participant',
+          RoleName: 'Space Participant',
           CanRead: true,
           CanDelete: false,
           ReadRLSFilterID: 'C8A17400-4E12-4B8F-9A10-100000000001',
@@ -101,14 +129,36 @@ function buildArchWorldRowsByEntity() {
         {
           ID: 'C8A17500-4E12-4B8F-9A10-100000000004',
           Entity: 'MJ_BizApps_Community: Forum Posts',
-          Role: 'Space Participant',
+          RoleName: 'Space Participant',
           CanRead: true,
           CanDelete: false,
           ReadRLSFilterID: 'C8A17400-4E12-4B8F-9A10-100000000002',
         },
+        {
+          ID: 'C8A17500-4E12-4B8F-9A10-100000000091',
+          Entity: 'MJ_BizApps_Community: Forums',
+          RoleName: 'Developer',
+          CanRead: true,
+          CanDelete: true,
+          ReadRLSFilterID: null,
+        },
+        {
+          ID: 'C8A17500-4E12-4B8F-9A10-100000000092',
+          Entity: 'MJ_BizApps_Community: Forum Posts',
+          RoleName: 'Developer',
+          CanRead: true,
+          CanDelete: true,
+          ReadRLSFilterID: null,
+        },
       ],
     ],
   ]);
+}
+
+function assertAllowedField(entityName, column, allowList, context) {
+  if (allowList && !allowList.has(column)) {
+    throw new Error(`Invalid ${context} column "${column}" for entity "${entityName}".`);
+  }
 }
 
 function makeMockProvider(rowsByEntity, recordedBatches = []) {
@@ -116,22 +166,56 @@ function makeMockProvider(rowsByEntity, recordedBatches = []) {
     async RunViews(paramsArray) {
       recordedBatches.push(paramsArray);
       return paramsArray.map((params) => {
-        const allRows = rowsByEntity.get(params.EntityName) ?? [];
-        const filter = String(params.ExtraFilter ?? '');
-        const inMatch = filter.match(/^ID IN \(([^)]+)\)$/i);
-        let filtered = allRows;
-        if (inMatch) {
-          const wanted = new Set(
-            inMatch[1]
-              .split(',')
-              .map((token) => token.trim().replace(/^'+|'+$/g, '').toUpperCase()),
-          );
-          filtered = allRows.filter((row) => wanted.has(String(row.ID).trim().toUpperCase()));
+        const allowList = ENTITY_FIELD_ALLOW_LISTS.get(params.EntityName);
+        if (allowList && Array.isArray(params.Fields)) {
+          for (const field of params.Fields) {
+            assertAllowedField(params.EntityName, field, allowList, 'Fields');
+          }
         }
+
+        const allRows = rowsByEntity.get(params.EntityName) ?? [];
+        const filter = String(params.ExtraFilter ?? '').trim();
+        let filtered = allRows;
+        if (filter.length > 0) {
+          const clauses = filter.split(/\s+AND\s+/i);
+          for (const clause of clauses) {
+            const trimmed = clause.trim();
+            const inMatch = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s+IN\s*\(([^)]+)\)$/i);
+            const eqMatch = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*'((?:''|[^'])*)'$/i);
+            if (inMatch) {
+              const column = inMatch[1];
+              assertAllowedField(params.EntityName, column, allowList, 'ExtraFilter');
+              const wanted = new Set(
+                inMatch[2]
+                  .split(',')
+                  .map((token) => token.trim().replace(/^'+|'+$/g, '').replace(/''/g, "'").toUpperCase()),
+              );
+              filtered = filtered.filter((row) => wanted.has(String(row[column] ?? '').trim().toUpperCase()));
+            } else if (eqMatch) {
+              const column = eqMatch[1];
+              assertAllowedField(params.EntityName, column, allowList, 'ExtraFilter');
+              const wanted = eqMatch[2].replace(/''/g, "'");
+              filtered = filtered.filter((row) => String(row[column] ?? '') === wanted);
+            } else if (allowList) {
+              throw new Error(`Unsupported ExtraFilter clause "${trimmed}" for entity "${params.EntityName}".`);
+            }
+          }
+        }
+
         const maxRows = typeof params.MaxRows === 'number' ? params.MaxRows : filtered.length;
+        const sliced = filtered.slice(0, maxRows);
+        const projected = Array.isArray(params.Fields)
+          ? sliced.map((row) => {
+              const out = {};
+              for (const field of params.Fields) {
+                out[field] = row[field];
+              }
+              return out;
+            })
+          : sliced;
         return {
           Success: true,
-          Results: filtered.slice(0, maxRows),
+          Results: projected,
           TotalRowCount: filtered.length,
         };
       });
@@ -340,7 +424,7 @@ describe('Integration check bundles & mj.config.cjs registration parity', () => 
       {
         ID: 'C8A17500-4E12-4B8F-9A10-100000000002',
         Entity: 'MJ_BizApps_Community: Forums',
-        Role: 'Space Participant',
+        RoleName: 'Space Participant',
         CanRead: true,
         CanDelete: true,
         ReadRLSFilterID: 'C8A17400-4E12-4B8F-9A10-100000000001',
@@ -348,15 +432,86 @@ describe('Integration check bundles & mj.config.cjs registration parity', () => 
       {
         ID: 'C8A17500-4E12-4B8F-9A10-100000000004',
         Entity: 'MJ_BizApps_Community: Forum Posts',
-        Role: 'Space Participant',
+        RoleName: 'Space Participant',
+        CanRead: true,
+        CanDelete: false,
+        ReadRLSFilterID: 'C8A17400-4E12-4B8F-9A10-100000000002',
+      },
+      {
+        ID: 'C8A17500-4E12-4B8F-9A10-100000000091',
+        Entity: 'MJ_BizApps_Community: Forums',
+        RoleName: 'Developer',
+        CanRead: true,
+        CanDelete: false,
+        ReadRLSFilterID: 'C8A17400-4E12-4B8F-9A10-100000000001',
+      },
+    ]);
+    await assert.rejects(
+      () => ab3.Fn({ ...ctx, Provider: makeMockProvider(badPerms) }),
+      /must not have CanDelete on Forums/,
+    );
+
+    // Negative check: mock provider rejects nonexistent Role column in Fields or ExtraFilter
+    const strictProvider = makeMockProvider(fullRows);
+    await assert.rejects(
+      () =>
+        strictProvider.RunViews([
+          {
+            EntityName: 'MJ: Entity Permissions',
+            ExtraFilter: "Entity = 'MJ_BizApps_Community: Forums' AND Role = 'Space Participant'",
+            Fields: ['ID', 'Entity', 'RoleName'],
+          },
+        ]),
+      /Invalid ExtraFilter column "Role" for entity "MJ: Entity Permissions"/,
+    );
+    await assert.rejects(
+      () =>
+        strictProvider.RunViews([
+          {
+            EntityName: 'MJ: Entity Permissions',
+            ExtraFilter: "Entity = 'MJ_BizApps_Community: Forums' AND RoleName = 'Space Participant'",
+            Fields: ['ID', 'Entity', 'Role'],
+          },
+        ]),
+      /Invalid Fields column "Role" for entity "MJ: Entity Permissions"/,
+    );
+
+    // Verify Entity and RoleName predicates isolate matching rows from other roles
+    const [forumsOnly] = await strictProvider.RunViews([
+      {
+        EntityName: 'MJ: Entity Permissions',
+        ExtraFilter: "Entity = 'MJ_BizApps_Community: Forums' AND RoleName = 'Space Participant'",
+        Fields: ['ID', 'Entity', 'RoleName', 'CanDelete'],
+      },
+    ]);
+    assert.equal(forumsOnly.Results.length, 1);
+    assert.equal(forumsOnly.Results[0].RoleName, 'Space Participant');
+    assert.equal(forumsOnly.Results[0].CanDelete, false);
+    assert.equal(forumsOnly.Results[0].ReadRLSFilterID, undefined);
+
+    // Negative check: AB3 fails when Space Participant rows are missing even if another role exists
+    const otherRoleOnly = buildArchWorldRowsByEntity();
+    otherRoleOnly.set('MJ: Entity Permissions', [
+      {
+        ID: 'C8A17500-4E12-4B8F-9A10-100000000091',
+        Entity: 'MJ_BizApps_Community: Forums',
+        RoleName: 'Developer',
+        CanRead: true,
+        CanDelete: false,
+        ReadRLSFilterID: 'C8A17400-4E12-4B8F-9A10-100000000001',
+      },
+      {
+        ID: 'C8A17500-4E12-4B8F-9A10-100000000092',
+        Entity: 'MJ_BizApps_Community: Forum Posts',
+        RoleName: 'Developer',
         CanRead: true,
         CanDelete: false,
         ReadRLSFilterID: 'C8A17400-4E12-4B8F-9A10-100000000002',
       },
     ]);
     await assert.rejects(
-      () => ab3.Fn({ ...ctx, Provider: makeMockProvider(badPerms) }),
-      /must not have CanDelete on Forums/,
+      () => ab3.Fn({ ...ctx, Provider: makeMockProvider(otherRoleOnly) }),
+      /Missing Space Participant entity permission row for MJ_BizApps_Community: Forums/,
     );
   });
 });
