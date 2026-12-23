@@ -32,10 +32,32 @@ mj sync push --dir=metadata-optional/integration-test
   ARCH_WORLD_PG_URL="postgres://..." node scripts/world/arch-world-loader.mjs --apply-db --dialect postgres
   ```
   - `--dialect sqlite` writes `.local-storage/arch-world.sqlite` for **offline/local CI harnesses only** and **cannot** back live MJ Explorer `REG-COMMUNITY-*` runs.
-- **Emit `world-manifest.community.json` (prerequisite for `REG-COMMUNITY-*`)**:
-  ```bash
-  node packages/IntegrationTests/world/export-world-manifest.mjs
+- **Required `__mj.UserRole` grant prerequisite (live databases)**: `scripts/world/arch-world-loader.mjs` seeds `__mj.User` rows but does **not** insert `__mj.UserRole` rows. For RLS-scoped verification, grant the real MJ role **`Space Participant`** (`Identities[].RoleNames`) in `__mj.UserRole` to the canonical ARCH-WORLD personas (do **not** assign unfiltered `UI`/`Developer` bypass roles when testing RLS):
+  ```sql
+  -- SQL Server example (repeat for each canonical ARCH-WORLD UserID; e.g., samuel-okafor)
+  DECLARE @spRoleId UNIQUEIDENTIFIER = (SELECT TOP 1 ID FROM __mj.Role WHERE Name = N'Space Participant');
+  IF @spRoleId IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM __mj.UserRole WHERE UserID = 'A7C40400-4E12-4B8F-9A10-000000000023' AND RoleID = @spRoleId
+  )
+    INSERT INTO __mj.UserRole (UserID, RoleID) VALUES ('A7C40400-4E12-4B8F-9A10-000000000023', @spRoleId);
   ```
+  - For live `REG-COMMUNITY-*` runs, the test run identity must be **`samuel-okafor`** (`samuel.okafor@agpa-guild.org`, active member of all 3 open spaces with `'Space Participant'`) **or** a user holding a non-RLS MJ role.
+- **Emit `world-manifest.community.json` (prerequisite for `REG-COMMUNITY-*`)**:
+  - The bare command below emits a **community-only** manifest (1 layer: `bizapps-community`):
+    ```bash
+    node packages/IntegrationTests/world/export-world-manifest.mjs
+    ```
+  - For the full 4-way merged DAG manifest, pass `--require-upstreams` and `--git-sha <sha>` together with either CLI flags or `*_WORLD_MANIFEST_PATH` env vars:
+    - Env vars: `CORE_MJ_WORLD_MANIFEST_PATH` (optional), `COMMON_WORLD_MANIFEST_PATH`, `TASKS_WORLD_MANIFEST_PATH`, `COLLABORATION_WORLD_MANIFEST_PATH`, `FORMS_WORLD_MANIFEST_PATH`, `WORLD_MANIFEST_OUTPUT`, `GIT_SHA`
+    - CLI flags: `--core-manifest <path>`, `--common-manifest <path>`, `--tasks-manifest <path>`, `--collaboration-manifest <path>`, `--forms-manifest <path>`, `--upstream <path>`, `--require-upstreams`, `--git-sha <sha>`, `--generated-at <iso>`, `--out <path>`
+    ```bash
+    COMMON_WORLD_MANIFEST_PATH=../bizapps-common/world-manifest.common.json \
+    TASKS_WORLD_MANIFEST_PATH=../bizapps-tasks/world-manifest.tasks.json \
+    COLLABORATION_WORLD_MANIFEST_PATH=../bizapps-collaboration/world-manifest.collaboration.json \
+    FORMS_WORLD_MANIFEST_PATH=../bizapps-forms/world-manifest.forms.json \
+    node packages/IntegrationTests/world/export-world-manifest.mjs --require-upstreams --git-sha "$(git rev-parse HEAD)"
+    ```
+    (`--require-upstreams` exits non-zero unless all 4 required layers—`bizapps-common`, `bizapps-tasks`, `bizapps-collaboration`, and `bizapps-forms`—are present in the merged `Layers` array.)
 - **Declarative descriptor status**: Both `IT-COMMUNITY-0001` and `IT-COMMUNITY-0002` declare `Configuration.bundleRegistrationStatus: "declarative-descriptor-pending-driver-bundle"` because their `Configuration.checks` types (`community-world`, `community-artifact-viewer`, `community-adversarial-boundaries`) are pending registered `IntegrationTestDriver` bundles and are executed via the scripts listed above.
 - **`noTeardown` semantics**: `IT-COMMUNITY-0001` sets `Configuration.noTeardown: true` so the emitted `world-manifest.community.json` and the persisted `ARCH-WORLD` database rows remain available to `REG-COMMUNITY-*` runs.
 - **Status values**: `Status` must satisfy `CK_Test_Status` (`Pending | Active | Disabled`).

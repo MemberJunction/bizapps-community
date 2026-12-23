@@ -36,7 +36,7 @@
       "AppSlug": "bizapps-community",
       "Description": "Eleanor Vance, FAIA (Principal — Managing Principal & General Counsel Liaison)",
       "RoleNames": [
-        "Forum Admin"
+        "Space Participant"
       ]
     },
     "evelyn-cho": {
@@ -45,14 +45,17 @@
       "AppSlug": "bizapps-community",
       "Description": "Evelyn Cho, AIA (Moderator — Licensure & Digital Practice Moderator)",
       "RoleNames": [
-        "Moderator"
+        "Space Participant"
       ]
     },
     "jordan-patel": {
       "UserId": "A7C40400-4E12-4B8F-9A10-000000000025",
       "Email": "jordan.patel@agpa-guild.org",
       "AppSlug": "bizapps-community",
-      "Description": "Jordan Patel, Assoc. AIA (New Member — Newly Joined Architectural Designer (Cold-Start))"
+      "Description": "Jordan Patel, Assoc. AIA (New Member — Newly Joined Architectural Designer (Cold-Start))",
+      "RoleNames": [
+        "Space Participant"
+      ]
     },
     "kenji-takahashi": {
       "UserId": "A7C40400-4E12-4B8F-9A10-000000000001",
@@ -60,8 +63,7 @@
       "AppSlug": "bizapps-community",
       "Description": "Dr. Kenji Takahashi, FAIA (Principal — Senior Principal, Tall Timber Practice)",
       "RoleNames": [
-        "Topic Host",
-        "Contributor"
+        "Space Participant"
       ]
     },
     "rachel-goldstein": {
@@ -70,8 +72,7 @@
       "AppSlug": "bizapps-community",
       "Description": "Rachel Goldstein, FAIA (Moderator — Chief Canon Steward & National Moderator)",
       "RoleNames": [
-        "Forum Admin",
-        "Moderator"
+        "Space Participant"
       ]
     },
     "samuel-okafor": {
@@ -80,7 +81,7 @@
       "AppSlug": "bizapps-community",
       "Description": "Samuel Okafor, AIA (Moderator — Sustainability Guild Moderator)",
       "RoleNames": [
-        "Moderator"
+        "Space Participant"
       ]
     },
     "victor-kroll": {
@@ -89,7 +90,7 @@
       "AppSlug": "bizapps-community",
       "Description": "Victor Kroll (Revoked / Muted Member — Suspended Commercial Vendor Representative)",
       "RoleNames": [
-        "Muted"
+        "Space Participant"
       ]
     }
   },

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -6,6 +7,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   ARCH_ANSWER_POSTS,
+  ARCH_FORUM_ROLE_TYPES,
   ARCH_INTERACTIVE_POSTS,
   ARCH_POSTS,
 } from '../../../scripts/world/arch-world-data.mjs';
@@ -15,11 +17,15 @@ import {
   buildCommunityWorldManifest,
   COMMUNITY_APP_SLUG,
   COMMUNITY_DEPENDS_ON,
+  COMMUNITY_MJ_ROLE_NAMES,
+  DEFAULT_WORLD_MANIFEST_FILENAME,
   isValidRfc4122Uuid,
   isValidUuid,
   mergeManifests,
   readAppVersion,
+  REQUIRED_UPSTREAM_APP_SLUGS,
   resolveUpstreamManifestPaths,
+  resolveWorldManifestOutputPath,
   resolveWorldVariables,
   serializeWorldManifest,
   validateWorldManifest,
@@ -129,6 +135,131 @@ describe('bizapps-community WorldManifest emitter', () => {
 
     for (const exp of manifest.SecurityExpectations) {
       assert.ok(exp.Identity in manifest.Identities, `Security expectation references unknown identity: ${exp.Identity}`);
+    }
+  });
+
+  it('uses only real MJ role names in Identities[].RoleNames (never ARCH_FORUM_ROLE_TYPES)', () => {
+    const manifest = buildCommunityWorldManifest({
+      generatedAt: FIXED_GENERATED_AT,
+      gitSha: FIXED_GIT_SHA,
+    });
+    const allowedMjRoles = new Set(COMMUNITY_MJ_ROLE_NAMES);
+    const forbiddenForumRoles = new Set(ARCH_FORUM_ROLE_TYPES.map((r) => r.Name));
+
+    for (const [slug, identity] of Object.entries(manifest.Identities)) {
+      assert.ok(
+        Array.isArray(identity.RoleNames) && identity.RoleNames.length > 0,
+        `Identity "${slug}" must declare real MJ RoleNames`,
+      );
+      for (const roleName of identity.RoleNames) {
+        assert.equal(
+          allowedMjRoles.has(roleName),
+          true,
+          `Identity "${slug}" has unexpected non-MJ RoleName "${roleName}"`,
+        );
+        assert.equal(
+          forbiddenForumRoles.has(roleName),
+          false,
+          `Identity "${slug}" must not use forum-level role "${roleName}" in RoleNames`,
+        );
+      }
+    }
+  });
+
+  it('enforces all 4 required upstream layers when requireUpstreamManifests / --require-upstreams is set', () => {
+    assert.throws(
+      () =>
+        buildCommunityWorldManifest({
+          generatedAt: FIXED_GENERATED_AT,
+          gitSha: FIXED_GIT_SHA,
+          requireUpstreamManifests: true,
+        }),
+      new RegExp(REQUIRED_UPSTREAM_APP_SLUGS.join(', ')),
+    );
+
+    const partial = [
+      makeUpstreamManifest({
+        appSlug: 'bizapps-common',
+        version: '7.1.0',
+        gitSha: '2222222222222222222222222222222222222222',
+        dependsOn: ['core-mj'],
+      }),
+      makeUpstreamManifest({
+        appSlug: 'bizapps-tasks',
+        version: '7.0.0',
+        gitSha: '3333333333333333333333333333333333333333',
+        dependsOn: ['core-mj', 'bizapps-common'],
+      }),
+    ];
+    assert.throws(
+      () =>
+        buildCommunityWorldManifest({
+          generatedAt: FIXED_GENERATED_AT,
+          gitSha: FIXED_GIT_SHA,
+          upstreamManifests: partial,
+          requireUpstreamManifests: true,
+        }),
+      /bizapps-collaboration, bizapps-forms/,
+    );
+
+    const allFour = [
+      ...partial,
+      makeUpstreamManifest({
+        appSlug: 'bizapps-collaboration',
+        version: '7.2.0',
+        gitSha: '4444444444444444444444444444444444444444',
+        dependsOn: ['core-mj', 'bizapps-common', 'bizapps-tasks'],
+      }),
+      makeUpstreamManifest({
+        appSlug: 'bizapps-forms',
+        version: '7.0.0',
+        gitSha: '5555555555555555555555555555555555555555',
+        dependsOn: ['core-mj', 'bizapps-common', 'bizapps-tasks', 'bizapps-collaboration'],
+      }),
+    ];
+    const merged = buildCommunityWorldManifest({
+      generatedAt: FIXED_GENERATED_AT,
+      gitSha: FIXED_GIT_SHA,
+      upstreamManifests: allFour,
+      requireUpstreamManifests: true,
+    });
+    assert.equal(merged.Layers.length, 5);
+
+    const cliResult = spawnSync(
+      process.execPath,
+      [join(HERE, 'export-world-manifest.mjs'), '--require-upstreams'],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          CORE_MJ_WORLD_MANIFEST_PATH: '',
+          COMMON_WORLD_MANIFEST_PATH: '',
+          TASKS_WORLD_MANIFEST_PATH: '',
+          COLLABORATION_WORLD_MANIFEST_PATH: '',
+          FORMS_WORLD_MANIFEST_PATH: '',
+        },
+      },
+    );
+    assert.notEqual(cliResult.status, 0, 'CLI must exit non-zero when --require-upstreams is missing layers');
+    assert.match(cliResult.stderr, /bizapps-common, bizapps-tasks, bizapps-collaboration, bizapps-forms/);
+  });
+
+  it('ignores empty or whitespace-only WORLD_MANIFEST_OUTPUT and falls back to default path', () => {
+    const saved = process.env.WORLD_MANIFEST_OUTPUT;
+    const expectedDefault = join(REPO_ROOT, DEFAULT_WORLD_MANIFEST_FILENAME);
+    try {
+      process.env.WORLD_MANIFEST_OUTPUT = '';
+      assert.equal(resolveWorldManifestOutputPath(), expectedDefault);
+      process.env.WORLD_MANIFEST_OUTPUT = '   \t  ';
+      assert.equal(resolveWorldManifestOutputPath(), expectedDefault);
+      process.env.WORLD_MANIFEST_OUTPUT = '/tmp/custom-community.json';
+      assert.equal(resolveWorldManifestOutputPath(), '/tmp/custom-community.json');
+    } finally {
+      if (saved === undefined) {
+        delete process.env.WORLD_MANIFEST_OUTPUT;
+      } else {
+        process.env.WORLD_MANIFEST_OUTPUT = saved;
+      }
     }
   });
 
@@ -477,19 +608,30 @@ describe('bizapps-community WorldManifest emitter', () => {
       }
 
       if (testId === 'REG-COMMUNITY-0002') {
-        // Playbooks tab criteria must reference only interactive-posts.* (ForumInteractivePost), not plain ForumPost docs
-        const playbookSentences = [
+        // Playbooks tab criteria must reference only interactive-posts.* (ForumInteractivePost),
+        // contain at least one interactive-posts.* ref, and never assert plain ForumPost docs
+        const playbookClauses = [
           ...criteria.filter((c) => /playbooks tab/i.test(c)),
+          ...criteria
+            .filter((c) => !/playbooks tab/i.test(c) && /\bplaybooks\b/i.test(c))
+            .flatMap((c) => c.match(/\bPlaybooks\b[\s\S]*$/i) ?? []),
           ...(goal.match(/Switch to the Playbooks tab[\s\S]*$/i) ?? []),
         ];
-        assert.ok(playbookSentences.length > 0, 'REG-COMMUNITY-0002 must include Playbooks tab assertions');
-        for (const text of playbookSentences) {
+        assert.ok(playbookClauses.length >= 2, 'REG-COMMUNITY-0002 must include Playbooks tab assertions');
+        for (const text of playbookClauses) {
           assert.equal(
             /world\.records\.bizapps-community\.posts\./.test(text),
             false,
             `REG-COMMUNITY-0002 Playbooks tab must not assert plain ForumPost records: ${text}`,
           );
-          for (const match of text.matchAll(/world\.records\.bizapps-community\.interactive-posts\.([a-z0-9-]+)/g)) {
+          const interactiveRefs = [
+            ...text.matchAll(/world\.records\.bizapps-community\.interactive-posts\.([a-z0-9-]+)/g),
+          ];
+          assert.ok(
+            interactiveRefs.length >= 1,
+            `REG-COMMUNITY-0002 Playbooks assertion must reference at least one interactive-posts.* record: ${text}`,
+          );
+          for (const match of interactiveRefs) {
             assert.ok(
               interactivePostSlugs.has(match[1]),
               `Playbooks tab references non-interactive slug "${match[1]}"`,
@@ -512,9 +654,27 @@ describe('bizapps-community WorldManifest emitter', () => {
           );
         }
 
+        // Tie 'Canon Verified', 'IBC 2027 Section 602.4.2', and 'ANSI/APA PRG 320' directly to ARCH_ANSWER_POSTS
+        const postById = new Map(ARCH_POSTS.map((p) => [p.ID, p]));
+        const hasCanonVerified = ARCH_ANSWER_POSTS.some((ans) => ans.AIEpistemicStatus === 'Canon Verified');
+        assert.equal(hasCanonVerified, true, 'ARCH_ANSWER_POSTS must include a Canon Verified answer');
+        const hasCanonIbcAndAnsi = ARCH_ANSWER_POSTS.some((ans) => {
+          const body = postById.get(ans.ID)?.BodyMarkdown ?? '';
+          return (
+            ans.AIEpistemicStatus === 'Canon Verified' &&
+            body.includes('IBC 2027 Section 602.4.2') &&
+            body.includes('ANSI/APA PRG 320')
+          );
+        });
+        assert.equal(
+          hasCanonIbcAndAnsi,
+          true,
+          'ARCH_ANSWER_POSTS must include a Canon Verified answer mentioning IBC 2027 Section 602.4.2 and ANSI/APA PRG 320',
+        );
+
         // All seeded ARCH_ANSWER_POSTS currently have null Title, confirming the honest assertion above
         for (const ans of ARCH_ANSWER_POSTS) {
-          const ansPost = ARCH_POSTS.find((p) => p.ID === ans.ID);
+          const ansPost = postById.get(ans.ID);
           assert.equal(ansPost?.Title ?? null, null, 'If answer titles are populated, update REG-COMMUNITY-0002 Q&A assertions');
         }
       }

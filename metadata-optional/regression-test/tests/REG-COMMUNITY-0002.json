@@ -4,7 +4,21 @@
     "Name": "REG-COMMUNITY-0002 - Community Hub Q&A, Ideas, Playbooks & Interactive Quiz Smoke",
     "Description": "Verify Feed collaborative-doc display and tab navigation across Q&A, Ideas, and Playbooks in CommunityHubResource against what the UI actually queries from ARCH-WORLD (seeded by scripts/world/arch-world-loader.mjs --apply-db). Note: Feed filters RootPostID IS NULL AND Status = 'Published' (so collaborative-doc posts appear in Feed, while Answered question posts do not); Q&A queries ForumAnswerPosts (ARCH-WORLD answer rows have null Title, rendering 'Community Answer' with epistemic badges and answer body text); Playbooks queries ForumArtifactPosts/ForumFormPosts/ForumInteractivePosts (ARCH-WORLD seeds only the interactive quiz post backed by a real MJ: Artifacts record).",
     "InputDefinition": {
-      "prerequisite": "Build @mj-biz-apps/community-entities and @mj-biz-apps/community-core-entities-server, seed ARCH-WORLD via ARCH_WORLD_MSSQL_URL/ARCH_WORLD_PG_URL (or DATABASE_URL) with scripts/world/arch-world-loader.mjs --apply-db --dialect sqlserver (or postgres; --dialect sqlite cannot back live REG runs), and run node packages/IntegrationTests/world/export-world-manifest.mjs to emit world-manifest.community.json.",
+      "prerequisite": "Build @mj-biz-apps/community-entities and @mj-biz-apps/community-core-entities-server, seed ARCH-WORLD via ARCH_WORLD_MSSQL_URL/ARCH_WORLD_PG_URL (or DATABASE_URL) with scripts/world/arch-world-loader.mjs --apply-db --dialect sqlserver (or postgres; --dialect sqlite cannot back live REG runs), ensure run identity samuel-okafor (samuel.okafor@agpa-guild.org, active member of all 3 open spaces) holds the MJ role 'Space Participant' in __mj.UserRole (OR execute as a non-RLS MJ role), and emit world-manifest.community.json via packages/IntegrationTests/world/export-world-manifest.mjs.",
+      "auth": {
+        "bindings": [
+          {
+            "domains": [
+              "localhost"
+            ],
+            "method": {
+              "Type": "APIKey",
+              "HeaderName": "X-MJ-Dev-User",
+              "Key": "samuel.okafor@agpa-guild.org"
+            }
+          }
+        ]
+      },
       "goal": "Open the Community Hub at {{baseUrl}}/app/community. In the Feed tab, verify the published collaborative-doc post {{world.records.bizapps-community.posts.agpa-mass-timber-moisture-management-playbook.KeyFields.Name}} (ID {{world.records.bizapps-community.posts.agpa-mass-timber-moisture-management-playbook}}) renders cleanly. Switch to the Q&A tab and confirm ForumAnswerPost entries render with the 'Community Answer' fallback heading, epistemic status badges ('Canon Verified' / 'Partially Outdated'), accepted chip ('Accepted'), and answer body text covering IBC 2027 Section 602.4.2 and ANSI/APA PRG 320. Switch to the Ideas tab for campaign {{world.records.bizapps-community.idea-campaigns.agpa-standards-ideation.KeyFields.Name}} (ID {{world.records.bizapps-community.idea-campaigns.agpa-standards-ideation}}) and verify {{world.records.bizapps-community.posts.open-source-mass-timber-connection-acoustic-library.KeyFields.Name}} (ID {{world.records.bizapps-community.posts.open-source-mass-timber-connection-acoustic-library}}) is listed. Switch to the Playbooks tab and verify the seeded interactive quiz post {{world.records.bizapps-community.interactive-posts.ibc-2027-type-iv-readiness-challenge.KeyFields.Name}} (ID {{world.records.bizapps-community.interactive-posts.ibc-2027-type-iv-readiness-challenge}}) referencing artifact {{world.records.bizapps-community.artifacts.ibc-2027-mass-timber-readiness-challenge.KeyFields.Name}} renders with zero console errors.",
       "startUrl": "{{baseUrl}}/app/community"
     },

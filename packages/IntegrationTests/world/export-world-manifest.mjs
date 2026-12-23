@@ -25,6 +25,20 @@
  *     --collaboration-manifest <path>
  *     --forms-manifest <path>
  *     --upstream <path>
+ *     --require-upstreams
+ *
+ * Environment variables:
+ *   WORLD_MANIFEST_OUTPUT
+ *   GIT_SHA
+ *   CORE_MJ_WORLD_MANIFEST_PATH (optional)
+ *   COMMON_WORLD_MANIFEST_PATH
+ *   TASKS_WORLD_MANIFEST_PATH
+ *   COLLABORATION_WORLD_MANIFEST_PATH
+ *   FORMS_WORLD_MANIFEST_PATH
+ *
+ * Note: Running without upstream flags or *_WORLD_MANIFEST_PATH env vars emits
+ * a community-only manifest (1 layer: bizapps-community). Pass --require-upstreams
+ * to fail unless all 4 required upstream layers are merged.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -49,6 +63,13 @@ export const COMMUNITY_DEPENDS_ON = Object.freeze([
   'bizapps-collaboration',
   'bizapps-forms',
 ]);
+export const REQUIRED_UPSTREAM_APP_SLUGS = Object.freeze([
+  'bizapps-common',
+  'bizapps-tasks',
+  'bizapps-collaboration',
+  'bizapps-forms',
+]);
+export const COMMUNITY_MJ_ROLE_NAMES = Object.freeze(['Space Participant']);
 export const DEFAULT_WORLD_MANIFEST_FILENAME = 'world-manifest.community.json';
 
 // Canonical Artifact / ArtifactVersion UUIDs seeded by scripts/world/arch-world-loader.mjs
@@ -598,7 +619,6 @@ export function resolveUpstreamManifestPaths(options = {}) {
 }
 
 function buildCanonicalCommunityIdentities() {
-  const roleById = new Map(ARCH_FORUM_ROLE_TYPES.map((r) => [r.ID, r]));
   const memberBySlug = new Map(ARCH_MEMBERS.map((m) => [memberSlug(m), m]));
   const identities = {};
   for (const slug of CANONICAL_IDENTITY_EMAIL_SLUGS) {
@@ -607,24 +627,17 @@ function buildCanonicalCommunityIdentities() {
       throw new Error(`Missing canonical ARCH-WORLD identity member for slug "${slug}".`);
     }
     const userId = assertValidRfc4122Uuid(member.ID, `Identities.${slug}`);
-    const forumMemberships = ARCH_FORUM_MEMBERS.filter((fm) => fm.UserID === member.ID);
-    const roleNames = Array.from(
-      new Set(
-        forumMemberships
-          .map((fm) => roleById.get(fm.ForumRoleTypeID)?.Name)
-          .filter((name) => typeof name === 'string' && name.length > 0),
-      ),
-    );
-    const identity = {
+    // Identities[].RoleNames carries real MJ: Roles names (__mj.Role / __mj.UserRole),
+    // never forum-level ARCH_FORUM_ROLE_TYPES labels. Live databases must grant
+    // 'Space Participant' via __mj.UserRole (without unfiltered UI/Developer bypass
+    // when validating RLS).
+    identities[slug] = {
       UserId: userId,
       Email: member.Email.trim(),
       AppSlug: COMMUNITY_APP_SLUG,
       Description: `${member.Name} (${member.Persona} — ${member.Title})`,
+      RoleNames: [...COMMUNITY_MJ_ROLE_NAMES],
     };
-    if (roleNames.length > 0) {
-      identity.RoleNames = roleNames;
-    }
-    identities[slug] = identity;
   }
   return sortObjectKeys(identities);
 }
@@ -792,10 +805,12 @@ const COMMUNITY_SECURITY_EXPECTATIONS = Object.freeze([
   { Identity: 'jordan-patel', Entity: FORUM_POSTS_ENTITY, Operation: 'read', Expect: 'allow' },
   { Identity: 'jordan-patel', Entity: FORUM_POSTS_ENTITY, Operation: 'create', Expect: 'allow' },
   { Identity: 'jordan-patel', Entity: FORUMS_ENTITY, Operation: 'update', Expect: 'deny' },
-  // Note: Forums read is NOT globally denied for victor-kroll because the
-  // "Community: Forum Full Read Public Broadcast" policy grants Public CanRead
-  // on Shared forums with AnonymousReadMode = 'Full Read' (PrivateForum and Team
-  // forums remain denied at the record level). Muted/Removed status denies writes.
+  // Note: Forums read is NOT globally denied for victor-kroll at the manifest level.
+  // Forum.AnonymousReadMode stays NULL in the ARCH-WORLD SQL seed (arch-world-loader.mjs
+  // omits the column on INSERT), so access is decided per record rather than
+  // auto-broadcasting those forums (Public CanRead applies only if a Shared forum is
+  // configured with AnonymousReadMode = 'Full Read'; PrivateForum and Team forums
+  // remain denied). Muted/Removed status denies writes.
   { Identity: 'victor-kroll', Entity: FORUMS_ENTITY, Operation: 'update', Expect: 'deny' },
   { Identity: 'victor-kroll', Entity: FORUM_POSTS_ENTITY, Operation: 'create', Expect: 'deny' },
   { Identity: 'victor-kroll', Entity: FORUM_POSTS_ENTITY, Operation: 'update', Expect: 'deny' },
@@ -946,7 +961,18 @@ export function buildCommunityWorldManifest(options = {}) {
     })),
   };
 
-  return mergeManifests(upstreams, selfManifest);
+  const merged = mergeManifests(upstreams, selfManifest);
+  if (options.requireUpstreamManifests === true) {
+    const presentLayers = new Set(merged.Layers.map((l) => l.AppSlug));
+    const missingUpstreams = REQUIRED_UPSTREAM_APP_SLUGS.filter((slug) => !presentLayers.has(slug));
+    if (missingUpstreams.length > 0) {
+      throw new Error(
+        `Required upstream layer(s) missing from merged WorldManifest (--require-upstreams): ` +
+        missingUpstreams.join(', '),
+      );
+    }
+  }
+  return merged;
 }
 
 export function resolveWorldVariables(template, manifest) {
@@ -1026,13 +1052,18 @@ export function writeWorldManifestFile(outputPath, manifest) {
   return resolved;
 }
 
-export function exportWorldManifest(options = {}) {
-  const manifest = buildCommunityWorldManifest(options);
-  const outputPath =
+export function resolveWorldManifestOutputPath(options = {}) {
+  return (
     options.outputPath ??
     options.config?.worldManifestPath ??
-    process.env.WORLD_MANIFEST_OUTPUT?.trim() ??
-    join(resolveRepoRoot(), DEFAULT_WORLD_MANIFEST_FILENAME);
+    (process.env.WORLD_MANIFEST_OUTPUT?.trim() || undefined) ??
+    join(resolveRepoRoot(), DEFAULT_WORLD_MANIFEST_FILENAME)
+  );
+}
+
+export function exportWorldManifest(options = {}) {
+  const manifest = buildCommunityWorldManifest(options);
+  const outputPath = resolveWorldManifestOutputPath(options);
   const writtenPath = writeWorldManifestFile(outputPath, manifest);
   return { manifest, outputPath: writtenPath };
 }

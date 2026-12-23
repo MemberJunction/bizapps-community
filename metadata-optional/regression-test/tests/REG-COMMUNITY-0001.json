@@ -4,7 +4,21 @@
     "Name": "REG-COMMUNITY-0001 - Community Hub Knowledge Stream & Forum Discovery Smoke",
     "Description": "Verify the Community application default Community Hub resource (CommunityHubResource) loads the Feed directory spaces, published discussion posts, and the + New Post Publication Forum dropdown backed by canonical ARCH-WORLD records seeded via scripts/world/arch-world-loader.mjs --apply-db with zero console errors.",
     "InputDefinition": {
-      "prerequisite": "Build @mj-biz-apps/community-entities and @mj-biz-apps/community-core-entities-server, seed ARCH-WORLD via ARCH_WORLD_MSSQL_URL/ARCH_WORLD_PG_URL (or DATABASE_URL) with scripts/world/arch-world-loader.mjs --apply-db --dialect sqlserver (or postgres; --dialect sqlite cannot back live REG runs), and run node packages/IntegrationTests/world/export-world-manifest.mjs to emit world-manifest.community.json.",
+      "prerequisite": "Build @mj-biz-apps/community-entities and @mj-biz-apps/community-core-entities-server, seed ARCH-WORLD via ARCH_WORLD_MSSQL_URL/ARCH_WORLD_PG_URL (or DATABASE_URL) with scripts/world/arch-world-loader.mjs --apply-db --dialect sqlserver (or postgres; --dialect sqlite cannot back live REG runs), ensure run identity samuel-okafor (samuel.okafor@agpa-guild.org, active member of all 3 open spaces) holds the MJ role 'Space Participant' in __mj.UserRole (OR execute as a non-RLS MJ role), and emit world-manifest.community.json via packages/IntegrationTests/world/export-world-manifest.mjs.",
+      "auth": {
+        "bindings": [
+          {
+            "domains": [
+              "localhost"
+            ],
+            "method": {
+              "Type": "APIKey",
+              "HeaderName": "X-MJ-Dev-User",
+              "Key": "samuel.okafor@agpa-guild.org"
+            }
+          }
+        ]
+      },
       "goal": "Open the Community application's Community Hub at {{baseUrl}}/app/community. Verify the Feed directory renders the open spaces {{world.records.bizapps-community.spaces.national-practice-commons.KeyFields.Name}} (ID {{world.records.bizapps-community.spaces.national-practice-commons}}), {{world.records.bizapps-community.spaces.mass-timber-sustainable-guild.KeyFields.Name}} (ID {{world.records.bizapps-community.spaces.mass-timber-sustainable-guild}}), and {{world.records.bizapps-community.spaces.licensure-emerging-professionals.KeyFields.Name}} (ID {{world.records.bizapps-community.spaces.licensure-emerging-professionals}}), and the Feed stream renders published discussion post {{world.records.bizapps-community.posts.ibc-2027-type-iv-exposed-mass-timber-ceiling-debate.KeyFields.Name}} (ID {{world.records.bizapps-community.posts.ibc-2027-type-iv-exposed-mass-timber-ceiling-debate}}) with zero console errors or raw markdown leaks. Click + New Post, select Entry Type 'Question', verify the Publication Forum dropdown lists {{world.records.bizapps-community.forums.agpa-town-square.KeyFields.Name}} (ID {{world.records.bizapps-community.forums.agpa-town-square}}) and {{world.records.bizapps-community.forums.building-codes-qa-canon.KeyFields.Name}} (ID {{world.records.bizapps-community.forums.building-codes-qa-canon}}), then close the modal.",
       "startUrl": "{{baseUrl}}/app/community"
     },

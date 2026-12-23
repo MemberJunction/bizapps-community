@@ -29,11 +29,28 @@ mj sync push --dir=metadata-optional/regression-test
 
    > **Note:** `--dialect sqlite` writes `.local-storage/arch-world.sqlite` for offline/local CI harnesses only and **cannot** back live MJ Explorer `REG-COMMUNITY-*` runs.
 
-3. **Emit `world-manifest.community.json`** (until the declarative `community-world` descriptor in `IT-COMMUNITY-0001` is bound to a registered `IntegrationTestDriver` bundle):
+3. **Grant required `__mj.UserRole` & verify run identity**:
+   - `scripts/world/arch-world-loader.mjs` seeds `__mj.User` rows but does **not** insert `__mj.UserRole` rows. Grant the real MJ role **`Space Participant`** (`Identities[].RoleNames`) in `__mj.UserRole` to the canonical ARCH-WORLD personas in live databases before executing RLS-checked flows (do **not** grant unfiltered `UI`/`Developer` bypass roles when testing RLS).
+   - **Required `REG-COMMUNITY-*` run identity**: **`samuel-okafor`** (`samuel.okafor@agpa-guild.org`), who is an active member of all 3 open ARCH-WORLD spaces (`national-practice-commons`, `mass-timber-sustainable-guild`, `licensure-emerging-professionals`), holding the **`Space Participant`** MJ role — **or** a user holding a non-RLS MJ role. Both `REG-COMMUNITY-0001.json` and `REG-COMMUNITY-0002.json` declare `InputDefinition.auth.bindings` using MJ's dev-auth-proxy `APIKey` header format (`HeaderName: "X-MJ-Dev-User"`, `Key: "samuel.okafor@agpa-guild.org"`, `domains: ["localhost"]`).
 
-   ```bash
-   node packages/IntegrationTests/world/export-world-manifest.mjs
-   ```
+4. **Emit `world-manifest.community.json`** (until the declarative `community-world` descriptor in `IT-COMMUNITY-0001` is bound to a registered `IntegrationTestDriver` bundle):
+   - The bare command below emits a **community-only** manifest (1 layer: `bizapps-community`):
+
+     ```bash
+     node packages/IntegrationTests/world/export-world-manifest.mjs
+     ```
+
+   - For the full 4-way merged DAG manifest, pass `--require-upstreams` and `--git-sha <sha>` together with `*_WORLD_MANIFEST_PATH` env vars (`CORE_MJ_WORLD_MANIFEST_PATH` optional, `COMMON_WORLD_MANIFEST_PATH`, `TASKS_WORLD_MANIFEST_PATH`, `COLLABORATION_WORLD_MANIFEST_PATH`, `FORMS_WORLD_MANIFEST_PATH`, `WORLD_MANIFEST_OUTPUT`, `GIT_SHA`) or CLI flags (`--core-manifest`, `--common-manifest`, `--tasks-manifest`, `--collaboration-manifest`, `--forms-manifest`, `--upstream`, `--require-upstreams`, `--git-sha`, `--generated-at`, `--out`):
+
+     ```bash
+     COMMON_WORLD_MANIFEST_PATH=../bizapps-common/world-manifest.common.json \
+     TASKS_WORLD_MANIFEST_PATH=../bizapps-tasks/world-manifest.tasks.json \
+     COLLABORATION_WORLD_MANIFEST_PATH=../bizapps-collaboration/world-manifest.collaboration.json \
+     FORMS_WORLD_MANIFEST_PATH=../bizapps-forms/world-manifest.forms.json \
+     node packages/IntegrationTests/world/export-world-manifest.mjs --require-upstreams --git-sha "$(git rev-parse HEAD)"
+     ```
+
+     `--require-upstreams` throws and exits non-zero unless all 4 required upstream layers (`bizapps-common`, `bizapps-tasks`, `bizapps-collaboration`, `bizapps-forms`) are present in the merged `Layers` array.
 
 All regression test definitions consume the persisted PascalCase `world-manifest.community.json` (`Configuration.checks[0].config.worldManifestPath` in `IT-COMMUNITY-0001`, `noTeardown: true`) using MemberJunction's `ResolveWorldVariables` grammar:
 
