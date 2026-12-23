@@ -792,7 +792,11 @@ const COMMUNITY_SECURITY_EXPECTATIONS = Object.freeze([
   { Identity: 'jordan-patel', Entity: FORUM_POSTS_ENTITY, Operation: 'read', Expect: 'allow' },
   { Identity: 'jordan-patel', Entity: FORUM_POSTS_ENTITY, Operation: 'create', Expect: 'allow' },
   { Identity: 'jordan-patel', Entity: FORUMS_ENTITY, Operation: 'update', Expect: 'deny' },
-  { Identity: 'victor-kroll', Entity: FORUMS_ENTITY, Operation: 'read', Expect: 'deny' },
+  // Note: Forums read is NOT globally denied for victor-kroll because the
+  // "Community: Forum Full Read Public Broadcast" policy grants Public CanRead
+  // on Shared forums with AnonymousReadMode = 'Full Read' (PrivateForum and Team
+  // forums remain denied at the record level). Muted/Removed status denies writes.
+  { Identity: 'victor-kroll', Entity: FORUMS_ENTITY, Operation: 'update', Expect: 'deny' },
   { Identity: 'victor-kroll', Entity: FORUM_POSTS_ENTITY, Operation: 'create', Expect: 'deny' },
   { Identity: 'victor-kroll', Entity: FORUM_POSTS_ENTITY, Operation: 'update', Expect: 'deny' },
 ]);

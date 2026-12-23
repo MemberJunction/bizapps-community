@@ -2,9 +2,9 @@
   "fields": {
     "TypeID": "@lookup:MJ: Test Types.Name=Integration Test",
     "Name": "IT-COMMUNITY-0001 - ARCH-WORLD Verification & 4-Way Manifest Emission",
-    "Description": "Verifies the database-backed ARCH-WORLD (American Guild of Practicing Architects) dataset loaded by scripts/world/arch-world-loader.mjs --apply-db (27 FK-safe tables: 26 real MJ: Users rows, 4 spaces, 13 forums, 22 topic tags, 68 posts including 25 root threads, and the interactive quiz Artifact/ArtifactVersion) with noTeardown enabled, and emits the PascalCase world-manifest.community.json merging all 4 upstream manifests (bizapps-common, bizapps-tasks, bizapps-collaboration, bizapps-forms) plus optional core-mj.",
+    "Description": "Verifies the database-backed ARCH-WORLD (American Guild of Practicing Architects) dataset loaded by scripts/world/arch-world-loader.mjs --apply-db (27 FK-safe tables: 26 real MJ: Users rows, 4 spaces, 13 forums, 22 topic tags, 68 posts including 25 root threads, and the interactive quiz Artifact/ArtifactVersion) with noTeardown enabled, and emits the PascalCase world-manifest.community.json merging all 4 upstream manifests (bizapps-common, bizapps-tasks, bizapps-collaboration, bizapps-forms) plus optional core-mj. Disclosure: Configuration.checks entry 'community-world' is a declarative MJ: Tests descriptor pending a registered IntegrationTestDriver bundle; execution currently runs via scripts/world/arch-world-loader.mjs and packages/IntegrationTests/world/export-world-manifest.mjs.",
     "InputDefinition": {
-      "prerequisite": "Run node scripts/world/arch-world-loader.mjs --apply-db --dialect sqlserver (or --dialect postgres / --dialect sqlite) to idempotently seed all hardcoded ARCH-WORLD UUIDs before executing this integration test.",
+      "prerequisite": "Build @mj-biz-apps/community-entities and @mj-biz-apps/community-core-entities-server first, set ARCH_WORLD_MSSQL_URL (for --dialect sqlserver) or ARCH_WORLD_PG_URL / DATABASE_URL (for --dialect postgres), run node scripts/world/arch-world-loader.mjs --apply-db --dialect sqlserver (or --dialect postgres), and run node packages/IntegrationTests/world/export-world-manifest.mjs to emit world-manifest.community.json. (--dialect sqlite is offline-only and cannot back live MJ Explorer REG runs.)",
       "loaderScript": "scripts/world/arch-world-loader.mjs",
       "worldSource": "scripts/world/arch-world-data.mjs",
       "emitterScript": "packages/IntegrationTests/world/export-world-manifest.mjs"
@@ -17,6 +17,7 @@
       "tier": "deterministic",
       "transport": "server",
       "noTeardown": true,
+      "bundleRegistrationStatus": "declarative-descriptor-pending-driver-bundle",
       "checks": [
         {
           "type": "community-world",
@@ -24,7 +25,7 @@
             "worldCode": "ARCH-WORLD",
             "loaderScript": "scripts/world/arch-world-loader.mjs",
             "verifyPersistedIds": true,
-            "worldManifestOutput": "world-manifest.community.json",
+            "worldManifestPath": "world-manifest.community.json",
             "coreMjManifestPath": "world-manifest.core-mj.json",
             "commonManifestPath": "world-manifest.common.json",
             "tasksManifestPath": "world-manifest.tasks.json",

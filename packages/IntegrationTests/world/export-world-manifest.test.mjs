@@ -5,6 +5,11 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  ARCH_ANSWER_POSTS,
+  ARCH_INTERACTIVE_POSTS,
+  ARCH_POSTS,
+} from '../../../scripts/world/arch-world-data.mjs';
+import {
   ARCH_INTERACTIVE_ARTIFACT_ID,
   ARCH_INTERACTIVE_ARTIFACT_VERSION_ID,
   buildCommunityWorldManifest,
@@ -60,6 +65,7 @@ function makeUpstreamManifest({
 describe('bizapps-community WorldManifest emitter', () => {
   it('matches the locked byte-for-byte snapshot fixture', () => {
     const manifest = buildCommunityWorldManifest({
+      version: '7.0.0',
       generatedAt: FIXED_GENERATED_AT,
       gitSha: FIXED_GIT_SHA,
     });
@@ -423,6 +429,96 @@ describe('bizapps-community WorldManifest emitter', () => {
       () => resolveWorldVariables('{{world.records.bizapps-community.forums.does-not-exist}}', manifest),
       /Unknown WorldManifest record placeholder/,
     );
+
+    // Cross-check tab-specific assertions against the actual ARCH-WORLD dataset & UI queries
+    const postBySlug = new Map(ARCH_POSTS.filter((p) => p.Slug).map((p) => [p.Slug, p]));
+    const answerPostIds = new Set(ARCH_ANSWER_POSTS.map((a) => a.ID));
+    const interactivePostSlugs = new Set(
+      ARCH_INTERACTIVE_POSTS.map((ip) => ARCH_POSTS.find((p) => p.ID === ip.ID)?.Slug).filter(Boolean),
+    );
+
+    for (const [testId, { filename, parsed }] of regByTestId.entries()) {
+      const goal = String(parsed?.fields?.InputDefinition?.goal ?? '');
+      const criteria = [
+        ...(parsed?.fields?.ExpectedOutcomes?.judgeValidationCriteria ?? []),
+        ...(parsed?.fields?.Configuration?.oracles ?? []).flatMap((o) => o?.config?.criteria ?? []),
+      ];
+
+      // Every posts.<slug> referenced in REG-* must be a Published root post with a non-null Title
+      // (matching CommunityHubResource's Feed query) or an IdeaProposal with a non-null Title.
+      for (const match of JSON.stringify(parsed).matchAll(/world\.records\.bizapps-community\.posts\.([a-z0-9-]+)/g)) {
+        const slug = match[1];
+        const post = postBySlug.get(slug);
+        assert.ok(post, `${filename} references unknown ARCH-WORLD post slug "${slug}"`);
+        assert.ok(
+          typeof post.Title === 'string' && post.Title.trim().length > 0,
+          `${filename} asserts post "${slug}" with null/empty Title`,
+        );
+        assert.equal(
+          post.Status,
+          'Published',
+          `${filename} asserts post "${slug}" with Status="${post.Status}" (Feed requires Published)`,
+        );
+        assert.equal(
+          post.ParentPostID,
+          null,
+          `${filename} asserts non-root post "${slug}"`,
+        );
+        assert.equal(
+          answerPostIds.has(post.ID),
+          false,
+          `${filename} must not assert ForumAnswerPost "${slug}" via posts.*`,
+        );
+      }
+
+      if (testId === 'REG-COMMUNITY-0001') {
+        assert.match(goal, /world\.records\.bizapps-community\.spaces\./, 'REG-COMMUNITY-0001 must assert actual Feed spaces');
+        assert.match(goal, /\+ New Post.*Publication Forum/i, 'REG-COMMUNITY-0001 must scope forum names to + New Post dropdown');
+      }
+
+      if (testId === 'REG-COMMUNITY-0002') {
+        // Playbooks tab criteria must reference only interactive-posts.* (ForumInteractivePost), not plain ForumPost docs
+        const playbookSentences = [
+          ...criteria.filter((c) => /playbooks tab/i.test(c)),
+          ...(goal.match(/Switch to the Playbooks tab[\s\S]*$/i) ?? []),
+        ];
+        assert.ok(playbookSentences.length > 0, 'REG-COMMUNITY-0002 must include Playbooks tab assertions');
+        for (const text of playbookSentences) {
+          assert.equal(
+            /world\.records\.bizapps-community\.posts\./.test(text),
+            false,
+            `REG-COMMUNITY-0002 Playbooks tab must not assert plain ForumPost records: ${text}`,
+          );
+          for (const match of text.matchAll(/world\.records\.bizapps-community\.interactive-posts\.([a-z0-9-]+)/g)) {
+            assert.ok(
+              interactivePostSlugs.has(match[1]),
+              `Playbooks tab references non-interactive slug "${match[1]}"`,
+            );
+          }
+        }
+
+        // Q&A tab assertions must NOT claim null-Title ForumAnswerPost rows render a parent Question title
+        const qaSentences = criteria.filter((c) => /q&a tab/i.test(c));
+        assert.ok(qaSentences.length > 0, 'REG-COMMUNITY-0002 must include Q&A tab assertions');
+        for (const text of qaSentences) {
+          assert.equal(
+            /world\.records\.bizapps-community\.posts\./.test(text),
+            false,
+            `REG-COMMUNITY-0002 Q&A tab must not assert parent question post titles: ${text}`,
+          );
+          assert.ok(
+            text.includes('Community Answer'),
+            `REG-COMMUNITY-0002 Q&A tab criterion should assert 'Community Answer' fallback heading: ${text}`,
+          );
+        }
+
+        // All seeded ARCH_ANSWER_POSTS currently have null Title, confirming the honest assertion above
+        for (const ans of ARCH_ANSWER_POSTS) {
+          const ansPost = ARCH_POSTS.find((p) => p.ID === ans.ID);
+          assert.equal(ansPost?.Title ?? null, null, 'If answer titles are populated, update REG-COMMUNITY-0002 Q&A assertions');
+        }
+      }
+    }
   });
 
   it('validates IT-COMMUNITY-*.json metadata and root .gitignore anchor', () => {
@@ -433,14 +529,26 @@ describe('bizapps-community WorldManifest emitter', () => {
     const it1 = JSON.parse(readFileSync(join(itDir, 'IT-COMMUNITY-0001.json'), 'utf8'));
     assert.equal(it1.fields.Status, 'Active');
     assert.equal(it1.fields.Configuration.noTeardown, true);
+    assert.equal(
+      it1.fields.Configuration.bundleRegistrationStatus,
+      'declarative-descriptor-pending-driver-bundle',
+    );
     assert.equal(it1.fields.Configuration.checks[0].type, 'community-world');
     assert.equal(it1.fields.Configuration.checks[0].config.worldCode, 'ARCH-WORLD');
     assert.equal(it1.fields.Configuration.checks[0].config.verifyPersistedIds, true);
+    assert.equal(it1.fields.Configuration.checks[0].config.worldManifestPath, 'world-manifest.community.json');
+    assert.equal(it1.fields.Configuration.checks[0].config.worldManifestOutput, undefined);
     assert.ok(
       String(it1.fields.InputDefinition?.prerequisite ?? '').includes(
         'scripts/world/arch-world-loader.mjs --apply-db',
       ),
       'IT-COMMUNITY-0001 must document arch-world-loader.mjs --apply-db prerequisite',
+    );
+    assert.ok(
+      String(it1.fields.InputDefinition?.prerequisite ?? '').includes(
+        'export-world-manifest.mjs',
+      ),
+      'IT-COMMUNITY-0001 must document export-world-manifest.mjs prerequisite',
     );
 
     const it2 = JSON.parse(readFileSync(join(itDir, 'IT-COMMUNITY-0002.json'), 'utf8'));

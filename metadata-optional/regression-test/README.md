@@ -8,16 +8,34 @@ Push manually when needed:
 mj sync push --dir=metadata-optional/regression-test
 ```
 
-## Database Prerequisite & World Manifest Placeholders
+## Database Prerequisite, Env Vars & World Manifest Generation
 
-Before running UI regression tests against MJ Explorer, seed the canonical `ARCH-WORLD` (AGPA) database rows via:
+1. **Build required packages** before invoking `scripts/world/arch-world-loader.mjs` (which imports `Entities` and `CoreEntitiesServer` `dist/` bundles):
 
-```bash
-node scripts/world/arch-world-loader.mjs --apply-db --dialect sqlserver
-# or --dialect postgres
-```
+   ```bash
+   pnpm --filter @mj-biz-apps/community-entities build
+   pnpm --filter @mj-biz-apps/community-core-entities-server build
+   ```
 
-All regression test definitions consume the persisted PascalCase `world-manifest.community.json` emitted by `IT-COMMUNITY-0001` (`noTeardown: true`) using MemberJunction's `ResolveWorldVariables` grammar:
+2. **Seed canonical `ARCH-WORLD` (AGPA) database rows** using the required dialect connection env var:
+
+   ```bash
+   # SQL Server (requires ARCH_WORLD_MSSQL_URL)
+   ARCH_WORLD_MSSQL_URL="Server=...;Database=...;..." node scripts/world/arch-world-loader.mjs --apply-db --dialect sqlserver
+
+   # PostgreSQL (requires ARCH_WORLD_PG_URL or DATABASE_URL)
+   ARCH_WORLD_PG_URL="postgres://..." node scripts/world/arch-world-loader.mjs --apply-db --dialect postgres
+   ```
+
+   > **Note:** `--dialect sqlite` writes `.local-storage/arch-world.sqlite` for offline/local CI harnesses only and **cannot** back live MJ Explorer `REG-COMMUNITY-*` runs.
+
+3. **Emit `world-manifest.community.json`** (until the declarative `community-world` descriptor in `IT-COMMUNITY-0001` is bound to a registered `IntegrationTestDriver` bundle):
+
+   ```bash
+   node packages/IntegrationTests/world/export-world-manifest.mjs
+   ```
+
+All regression test definitions consume the persisted PascalCase `world-manifest.community.json` (`Configuration.checks[0].config.worldManifestPath` in `IT-COMMUNITY-0001`, `noTeardown: true`) using MemberJunction's `ResolveWorldVariables` grammar:
 
 - Record ID (URLs / lookups): `{{world.records.bizapps-community.<bucket>.<slug>}}`
 - Record Name (ALL human-visible assertions and `judgeValidationCriteria`): `{{world.records.bizapps-community.<bucket>.<slug>.KeyFields.Name}}`

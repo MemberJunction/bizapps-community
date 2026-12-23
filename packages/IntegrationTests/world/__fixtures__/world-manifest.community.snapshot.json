@@ -1539,7 +1539,7 @@
     {
       "Identity": "victor-kroll",
       "Entity": "MJ_BizApps_Community: Forums",
-      "Operation": "read",
+      "Operation": "update",
       "Expect": "deny"
     },
     {
