@@ -124,6 +124,57 @@ describe('check-test-ids guard', () => {
     assert.equal(deleteErrors.length, 2);
   });
 
+  it('scans test-suites/ sync configs and suite JSON files for deleteRecord bans', () => {
+    const dir = initTempRepo();
+    try {
+      const suiteDir = join(dir, 'metadata-optional', 'integration-test', 'test-suites');
+      mkdirSync(suiteDir, { recursive: true });
+      writeFileSync(
+        join(suiteDir, '.mj-sync.json'),
+        JSON.stringify({ entity: 'MJ: Test Suites', filePattern: '*.json' }),
+      );
+      writeFileSync(
+        join(suiteDir, 'sample-suite.json'),
+        JSON.stringify({
+          fields: { Name: 'Sample Suite', Status: 'Active' },
+          primaryKey: { ID: '11111111-1111-4111-8111-111111111111' },
+        }),
+      );
+      const cleanResult = runCheck({ repoRoot: dir });
+      assert.equal(cleanResult.ok, true);
+      assert.equal(cleanResult.checkedCount, 0);
+
+      writeFileSync(
+        join(suiteDir, '.mj-sync.json'),
+        JSON.stringify({ entity: 'MJ: Test Suites', deleteRecord: true }),
+      );
+      writeFileSync(
+        join(suiteDir, 'sample-suite.json'),
+        JSON.stringify({
+          fields: { Name: 'Sample Suite', Status: 'Active' },
+          relatedEntities: {
+            'MJ: Test Suite Tests': [
+              {
+                deleteRecord: { delete: true },
+                primaryKey: { ID: '22222222-2222-4222-8222-222222222222' },
+              },
+            ],
+          },
+          primaryKey: { ID: '11111111-1111-4111-8111-111111111111' },
+        }),
+      );
+      const dirtyResult = runCheck({ repoRoot: dir });
+      assert.equal(dirtyResult.ok, false);
+      const deleteErrors = dirtyResult.errors.filter((e) => e.code === 'DELETE_RECORD_FORBIDDEN');
+      assert.equal(deleteErrors.length, 2);
+      const flaggedFiles = new Set(deleteErrors.map((e) => e.file));
+      assert.ok(flaggedFiles.has('metadata-optional/integration-test/test-suites/.mj-sync.json'));
+      assert.ok(flaggedFiles.has('metadata-optional/integration-test/test-suites/sample-suite.json'));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('enforces CK_Test_Status and requires deprecatedReason when Disabled', () => {
     const result = validateTestMetadata([
       {

@@ -335,7 +335,12 @@ export function buildCanonicalUserRoleGrantSql(dialect, identities, options = {}
   throw new Error(`Unsupported dialect "${String(dialect)}" for buildCanonicalUserRoleGrantSql.`);
 }
 
-async function importWorkspacePackage(name, env = process.env) {
+const DRIVER_DATA_PROVIDERS = Object.freeze({
+  pg: '@memberjunction/postgresql-dataprovider',
+  mssql: '@memberjunction/sqlserver-dataprovider',
+});
+
+function buildWorkspaceSearchPaths(env = process.env) {
   const candidates = [
     REPO_ROOT,
     resolve(REPO_ROOT, '..'),
@@ -350,12 +355,102 @@ async function importWorkspacePackage(name, env = process.env) {
   for (const base of candidates) {
     searchPaths.push(base, join(base, 'MJ'), join(base, 'MJ', 'packages', 'MJAPI'));
   }
+  return searchPaths;
+}
+
+function tryResolvePackageFrom(resolver, id, options) {
   try {
-    const resolved = req.resolve(name, { paths: searchPaths });
-    return import(pathToFileURL(resolved).href);
+    return options ? resolver.resolve(id, options) : resolver.resolve(id);
   } catch {
-    return import(name);
+    return null;
   }
+}
+
+function resolveWorkspacePackagePath(name, env = process.env) {
+  const searchPaths = buildWorkspaceSearchPaths(env);
+
+  const direct = tryResolvePackageFrom(req, name, { paths: searchPaths });
+  if (direct) {
+    return direct;
+  }
+
+  const providerPkg = DRIVER_DATA_PROVIDERS[name];
+  if (providerPkg) {
+    let providerPkgJson = tryResolvePackageFrom(req, `${providerPkg}/package.json`, {
+      paths: searchPaths,
+    });
+    if (!providerPkgJson) {
+      const cliPkgJson = tryResolvePackageFrom(req, '@memberjunction/cli/package.json', {
+        paths: searchPaths,
+      });
+      if (cliPkgJson) {
+        const cliReq = createRequire(cliPkgJson);
+        providerPkgJson = tryResolvePackageFrom(cliReq, `${providerPkg}/package.json`);
+        if (!providerPkgJson) {
+          const fromCli = tryResolvePackageFrom(cliReq, name);
+          if (fromCli) {
+            return fromCli;
+          }
+        }
+      }
+    }
+    if (providerPkgJson) {
+      const fromProvider = tryResolvePackageFrom(createRequire(providerPkgJson), name);
+      if (fromProvider) {
+        return fromProvider;
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Imports a database driver or workspace package, honoring `MJ_ROOT` first and
+ * falling back to MJ's corresponding `*-dataprovider` package when drivers are
+ * not hoisted (for example under strict pnpm isolation).
+ */
+export async function importWorkspacePackage(name, env = process.env) {
+  const resolved = resolveWorkspacePackagePath(name, env);
+  if (resolved) {
+    return import(pathToFileURL(resolved).href);
+  }
+  try {
+    return await import(name);
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    const mjRoot = readEnvTrimmed(env, 'MJ_ROOT');
+    const providerHint = DRIVER_DATA_PROVIDERS[name]
+      ? ` or ${DRIVER_DATA_PROVIDERS[name]}`
+      : '';
+    const rootHint = mjRoot
+      ? `MJ_ROOT="${mjRoot}" did not resolve "${name}"${providerHint}.`
+      : `When "${name}" is not hoisted, set MJ_ROOT to the MemberJunction workspace root containing "${name}"${providerHint}.`;
+    throw new Error(`Failed to resolve database driver "${name}" (${detail}). ${rootHint}`);
+  }
+}
+
+/**
+ * Loads and unwraps the CommonJS/ESM database driver for `dialect`.
+ */
+export async function loadDbDriver(dialect, env = process.env) {
+  if (dialect === 'postgres') {
+    const pgModule = await importWorkspacePackage('pg', env);
+    const { Client } = pgModule.default ?? pgModule;
+    if (typeof Client !== 'function') {
+      throw new Error('Resolved "pg" module does not export a Client constructor.');
+    }
+    return { Client };
+  }
+  if (dialect === 'sqlserver') {
+    const mssqlModule = await importWorkspacePackage('mssql', env);
+    const sqlClient = mssqlModule.default ?? mssqlModule;
+    if (typeof sqlClient?.connect !== 'function') {
+      throw new Error('Resolved "mssql" module does not export a connect() function.');
+    }
+    return { sqlClient };
+  }
+  throw new Error(`Unsupported dialect "${String(dialect)}" for loadDbDriver.`);
 }
 
 async function loadExecuteArchWorldSql() {
@@ -447,7 +542,7 @@ export async function runCertifySeed(options = {}) {
     await options.executeRoleGrants({ dialect, connection, sql: roleGrantSql });
   } else if (dialect === 'postgres') {
     const executeArchWorldSql = await loadExecuteArchWorldSql();
-    const { Client } = await importWorkspacePackage('pg', env);
+    const { Client } = await loadDbDriver('postgres', env);
     const client = new Client(
       connection.kind === 'url' ? { connectionString: connection.connectionString } : connection.config,
     );
@@ -460,8 +555,7 @@ export async function runCertifySeed(options = {}) {
     }
   } else {
     const executeArchWorldSql = await loadExecuteArchWorldSql();
-    const mssqlModule = await importWorkspacePackage('mssql', env);
-    const sqlClient = mssqlModule.default ?? mssqlModule;
+    const { sqlClient } = await loadDbDriver('sqlserver', env);
     const pool = await sqlClient.connect(
       connection.kind === 'url' ? connection.connectionString : connection.config,
     );

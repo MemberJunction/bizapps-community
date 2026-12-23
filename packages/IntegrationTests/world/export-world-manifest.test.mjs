@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -1410,6 +1410,52 @@ describe('mj-bizapps-community WorldManifest emitter', () => {
       }
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('loads real CommonJS pg and mssql drivers and honors MJ_ROOT with actionable missing-driver errors', async () => {
+    const {
+      importWorkspacePackage,
+      loadDbDriver,
+    } = await import('../../../scripts/world/certify-seed-world.mjs');
+
+    // Real CommonJS-resolved pg via @memberjunction/postgresql-dataprovider (no MJ_ROOT needed)
+    const { Client } = await loadDbDriver('postgres', {});
+    assert.equal(typeof Client, 'function', 'Expected real CJS pg Client constructor to be a function');
+
+    // Real CommonJS-resolved mssql via @memberjunction/sqlserver-dataprovider
+    const { sqlClient } = await loadDbDriver('sqlserver', {});
+    assert.equal(typeof sqlClient?.connect, 'function', 'Expected real CJS mssql connect() to be a function');
+
+    // MJ_ROOT takes precedence and unwraps CommonJS module.exports.Client
+    const fakeRoot = mkdtempSync(join(tmpdir(), 'mj-community-fake-mj-root-'));
+    try {
+      const fakePgDir = join(fakeRoot, 'node_modules', 'pg');
+      mkdirSync(fakePgDir, { recursive: true });
+      writeFileSync(
+        join(fakePgDir, 'package.json'),
+        JSON.stringify({ name: 'pg', version: '0.0.0-test', main: 'index.js' }),
+      );
+      writeFileSync(
+        join(fakePgDir, 'index.js'),
+        'function FakePgClient(cfg) { this.cfg = cfg; this.isFakeRoot = true; }\nmodule.exports = { Client: FakePgClient };\n',
+      );
+      const { Client: FakeClient } = await loadDbDriver('postgres', { MJ_ROOT: fakeRoot });
+      assert.equal(typeof FakeClient, 'function');
+      const instance = new FakeClient({ host: 'fake.internal' });
+      assert.equal(instance.isFakeRoot, true);
+
+      // Actionable error when driver cannot be resolved without MJ_ROOT
+      await assert.rejects(
+        () => importWorkspacePackage('nonexistent-mj-db-driver', {}),
+        /set MJ_ROOT to the MemberJunction workspace root/i,
+      );
+      await assert.rejects(
+        () => importWorkspacePackage('nonexistent-mj-db-driver', { MJ_ROOT: fakeRoot }),
+        /MJ_ROOT=".*mj-community-fake-mj-root-.*" did not resolve "nonexistent-mj-db-driver"/,
+      );
+    } finally {
+      rmSync(fakeRoot, { recursive: true, force: true });
     }
   });
 });

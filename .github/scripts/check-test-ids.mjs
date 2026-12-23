@@ -8,7 +8,7 @@
  *   - Filename test ID matches `fields.Name` test ID (and `fields.Configuration.testId` when set)
  *   - `DUPLICATE_PRIMARY_KEY` & `DUPLICATE_TEST_ID` detection across all test files
  *   - `CK_Test_Status` (`Pending | Active | Disabled`) and `Configuration.deprecatedReason` required when `Disabled`
- *   - Rejection of `mj-sync` `deleteRecord` directives in test files and `.mj-sync.json` configs
+ *   - Rejection of `mj-sync` `deleteRecord` directives in test files, test-suites files, and `.mj-sync.json` configs
  *   - Non-ASCII-safe `git ls-tree -r -z` `--base` diff enforcement:
  *       - `TEST_ID_DELETED` (append-only: never delete tests)
  *       - `TEST_ID_REUSED` (`primaryKey.ID` reassigned to a different test ID or test ID moved to new PK)
@@ -39,7 +39,14 @@ function isModernTestPath(relPath) {
 
 function isSyncConfigPath(relPath) {
   const norm = normalizePosix(relPath);
-  return /^metadata-optional\/[^/]+\/(?:tests\/)?\.mj-sync\.json$/.test(norm);
+  return /^metadata-optional\/[^/]+\/(?:tests\/|test-suites\/)?\.mj-sync\.json$/.test(norm);
+}
+
+function isTestSuitePath(relPath) {
+  const norm = normalizePosix(relPath);
+  const match = norm.match(/^metadata-optional\/[^/]+\/test-suites\/([^/]+\.json)$/);
+  if (!match) return false;
+  return !match[1].startsWith('.');
 }
 
 /** Extracts the canonical test ID prefix from a file name or `fields.Name`. */
@@ -91,7 +98,7 @@ export function collectWorkingTreeFiles(repoRoot) {
       }
       if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
       const rel = normalizePosix(relative(repoRoot, fullPath));
-      if (isSyncConfigPath(rel)) {
+      if (isSyncConfigPath(rel) || isTestSuitePath(rel)) {
         syncFiles.push({ relPath: rel, content: readFileSync(fullPath, 'utf8') });
       } else if (isModernTestPath(rel)) {
         testFiles.push({ relPath: rel, content: readFileSync(fullPath, 'utf8') });
