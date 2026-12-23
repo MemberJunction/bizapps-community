@@ -30,18 +30,16 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  WORLD_ARTIFACT_VERSIONS,
-  WORLD_ARTIFACTS,
-  WORLD_FORUM_ARTIFACT_POSTS,
-  WORLD_FORUM_INTERACTIVE_POSTS,
-  WORLD_FORUM_POST_REPLIES,
-  WORLD_FORUMS,
-  WORLD_ORGANIZATIONS,
-  WORLD_PEOPLE,
-  WORLD_PERMISSIONS,
-  WORLD_ROLES,
-  WORLD_SPACES,
-} from './community-artifact-world.mjs';
+  ARCH_COMMUNITY_SPACES,
+  ARCH_FORUM_MEMBERS,
+  ARCH_FORUM_ROLE_TYPES,
+  ARCH_FORUMS,
+  ARCH_IDEA_CAMPAIGNS,
+  ARCH_INTERACTIVE_POSTS,
+  ARCH_MEMBERS,
+  ARCH_POSTS,
+  ARCH_TOPIC_TAGS,
+} from '../../../scripts/world/arch-world-data.mjs';
 
 export const COMMUNITY_APP_SLUG = 'bizapps-community';
 export const COMMUNITY_DEPENDS_ON = Object.freeze([
@@ -53,17 +51,37 @@ export const COMMUNITY_DEPENDS_ON = Object.freeze([
 ]);
 export const DEFAULT_WORLD_MANIFEST_FILENAME = 'world-manifest.community.json';
 
-const ORGANIZATIONS_ENTITY = 'MJ_BizApps_Common: Organizations';
+// Canonical Artifact / ArtifactVersion UUIDs seeded by scripts/world/arch-world-loader.mjs
+// (duplicated here to avoid importing dist/ bundles when emitting manifests pre-build;
+// export-world-manifest.test.mjs asserts these match arch-world-loader.mjs byte-for-byte).
+export const ARCH_INTERACTIVE_ARTIFACT_ID = 'A7C40910-4E12-4B8F-9A10-000000000001';
+export const ARCH_INTERACTIVE_ARTIFACT_VERSION_ID = 'A7C40920-4E12-4B8F-9A10-000000000001';
+
+const USERS_ENTITY = 'MJ: Users';
 const SPACES_ENTITY = 'MJ_BizApps_Community: Community Spaces';
-const PEOPLE_ENTITY = 'MJ_BizApps_Common: People';
 const ROLES_ENTITY = 'MJ_BizApps_Community: Forum Role Types';
-const PERMISSIONS_ENTITY = 'MJ_BizApps_Community: Forum Members';
+const FORUM_MEMBERS_ENTITY = 'MJ_BizApps_Community: Forum Members';
 const FORUMS_ENTITY = 'MJ_BizApps_Community: Forums';
+const TOPIC_TAGS_ENTITY = 'MJ_BizApps_Community: Forum Topic Tags';
+const IDEA_CAMPAIGNS_ENTITY = 'MJ_BizApps_Community: Forum Idea Campaigns';
 const ARTIFACTS_ENTITY = 'MJ: Artifacts';
 const ARTIFACT_VERSIONS_ENTITY = 'MJ: Artifact Versions';
-const FORUM_ARTIFACT_POSTS_ENTITY = 'MJ_BizApps_Community: Forum Artifact Posts';
 const FORUM_INTERACTIVE_POSTS_ENTITY = 'MJ_BizApps_Community: Forum Interactive Posts';
 const FORUM_POSTS_ENTITY = 'MJ_BizApps_Community: Forum Posts';
+
+const CANONICAL_IDENTITY_EMAIL_SLUGS = Object.freeze([
+  'rachel-goldstein',
+  'eleanor-vance',
+  'kenji-takahashi',
+  'samuel-okafor',
+  'evelyn-cho',
+  'jordan-patel',
+  'victor-kroll',
+]);
+
+function memberSlug(member) {
+  return slugify(String(member.Email ?? member.Name).split('@')[0].replace(/\./g, '-'));
+}
 
 const RFC4122_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const GENERAL_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -580,26 +598,31 @@ export function resolveUpstreamManifestPaths(options = {}) {
 }
 
 function buildCanonicalCommunityIdentities() {
-  const orgById = new Map(WORLD_ORGANIZATIONS.map((o) => [o.ID, o]));
+  const roleById = new Map(ARCH_FORUM_ROLE_TYPES.map((r) => [r.ID, r]));
+  const memberBySlug = new Map(ARCH_MEMBERS.map((m) => [memberSlug(m), m]));
   const identities = {};
-  for (const person of WORLD_PEOPLE) {
-    const slug = slugify(person.Name);
-    const userId = assertValidRfc4122Uuid(person.ID, `Identities.${slug}`);
-    const org = orgById.get(person.OrganizationID);
-    const roleEntry = WORLD_PERMISSIONS.find((p) => p.UserID === person.ID);
-    const role = roleEntry ? WORLD_ROLES.find((r) => r.ID === roleEntry.RoleID) : null;
-
+  for (const slug of CANONICAL_IDENTITY_EMAIL_SLUGS) {
+    const member = memberBySlug.get(slug);
+    if (!member) {
+      throw new Error(`Missing canonical ARCH-WORLD identity member for slug "${slug}".`);
+    }
+    const userId = assertValidRfc4122Uuid(member.ID, `Identities.${slug}`);
+    const forumMemberships = ARCH_FORUM_MEMBERS.filter((fm) => fm.UserID === member.ID);
+    const roleNames = Array.from(
+      new Set(
+        forumMemberships
+          .map((fm) => roleById.get(fm.ForumRoleTypeID)?.Name)
+          .filter((name) => typeof name === 'string' && name.length > 0),
+      ),
+    );
     const identity = {
       UserId: userId,
-      Email: person.Email.trim(),
+      Email: member.Email.trim(),
       AppSlug: COMMUNITY_APP_SLUG,
-      Description: `${person.Name} (${person.Title}; ${person.Status})`,
+      Description: `${member.Name} (${member.Persona} — ${member.Title})`,
     };
-    if (role) {
-      identity.RoleNames = [role.Name];
-    }
-    if (org) {
-      identity.TenantKey = org.Slug;
+    if (roleNames.length > 0) {
+      identity.RoleNames = roleNames;
     }
     identities[slug] = identity;
   }
@@ -608,12 +631,11 @@ function buildCanonicalCommunityIdentities() {
 
 function buildCanonicalCommunityRecords() {
   const records = {};
-  const orgSlugById = new Map(WORLD_ORGANIZATIONS.map((o) => [o.ID, o.Slug]));
-  const spaceSlugById = new Map(WORLD_SPACES.map((s) => [s.ID, s.Slug]));
-  const forumSlugById = new Map(WORLD_FORUMS.map((f) => [f.ID, f.Slug]));
-  const roleCodeById = new Map(WORLD_ROLES.map((r) => [r.ID, r.Code]));
-  const personNameById = new Map(WORLD_PEOPLE.map((p) => [p.ID, p.Name]));
-  const artifactById = new Map(WORLD_ARTIFACTS.map((a) => [a.ID, a]));
+  const spaceSlugById = new Map(ARCH_COMMUNITY_SPACES.map((s) => [s.ID, s.Slug]));
+  const forumById = new Map(ARCH_FORUMS.map((f) => [f.ID, f]));
+  const roleCodeById = new Map(ARCH_FORUM_ROLE_TYPES.map((r) => [r.ID, r.Code]));
+  const memberById = new Map(ARCH_MEMBERS.map((m) => [m.ID, m]));
+  const postById = new Map(ARCH_POSTS.map((p) => [p.ID, p]));
 
   const addRecord = (bucket, slug, entity, id, keyFields) => {
     const key = `${COMMUNITY_APP_SLUG}.${bucket}.${slug}`;
@@ -629,36 +651,27 @@ function buildCanonicalCommunityRecords() {
     };
   };
 
-  for (const org of WORLD_ORGANIZATIONS) {
-    addRecord('organizations', org.Slug, ORGANIZATIONS_ENTITY, org.ID, {
-      Name: org.Name,
-      Slug: org.Slug,
-      Tier: org.Tier,
-      IsolationMode: org.IsolationMode,
+  // Real MJ: Users rows seeded by scripts/world/arch-world-loader.mjs --apply-db
+  for (const member of ARCH_MEMBERS) {
+    addRecord('people', memberSlug(member), USERS_ENTITY, member.ID, {
+      Name: member.Name,
+      Email: member.Email,
+      Persona: member.Persona,
+      Chapter: member.Chapter,
     });
   }
 
-  for (const space of WORLD_SPACES) {
+  for (const space of ARCH_COMMUNITY_SPACES) {
     addRecord('spaces', space.Slug, SPACES_ENTITY, space.ID, {
       Name: space.Name,
       Slug: space.Slug,
       CommunityKind: space.CommunityKind,
       AnonymousReadMode: space.AnonymousReadMode,
-      Organization: orgSlugById.get(space.OrganizationID) ?? null,
+      Visibility: space.Visibility,
     });
   }
 
-  for (const person of WORLD_PEOPLE) {
-    addRecord('people', slugify(person.Name), PEOPLE_ENTITY, person.ID, {
-      Name: person.Name,
-      Email: person.Email,
-      Title: person.Title,
-      Status: person.Status,
-      Organization: orgSlugById.get(person.OrganizationID) ?? null,
-    });
-  }
-
-  for (const role of WORLD_ROLES) {
+  for (const role of ARCH_FORUM_ROLE_TYPES) {
     addRecord('roles', role.Code, ROLES_ENTITY, role.ID, {
       Name: role.Name,
       Code: role.Code,
@@ -668,86 +681,97 @@ function buildCanonicalCommunityRecords() {
     });
   }
 
-  for (const perm of WORLD_PERMISSIONS) {
-    const personSlug = slugify(personNameById.get(perm.UserID) ?? perm.UserID);
-    const forumSlug = forumSlugById.get(perm.ForumID) ?? perm.ForumID;
-    const roleCode = roleCodeById.get(perm.RoleID) ?? perm.RoleID;
-    addRecord('permissions', `${personSlug}--${forumSlug}`, PERMISSIONS_ENTITY, perm.ID, {
-      Name: `${personNameById.get(perm.UserID) ?? personSlug} @ ${forumSlug}`,
-      RoleCode: roleCode,
-      Band: perm.Band,
-      Status: perm.Status,
-      CanRead: perm.CanRead,
-      CanWrite: perm.CanWrite,
-    });
-  }
-
-  for (const forum of WORLD_FORUMS) {
+  for (const forum of ARCH_FORUMS) {
     addRecord('forums', forum.Slug, FORUMS_ENTITY, forum.ID, {
       Name: forum.Name,
       Slug: forum.Slug,
       Space: spaceSlugById.get(forum.SpaceID) ?? null,
+      ForumTypeCode: forum.ForumTypeCode,
       VisibilityBand: forum.VisibilityBand,
       PostingPolicy: forum.PostingPolicy,
       Status: forum.Status,
     });
   }
 
-  for (const artifact of WORLD_ARTIFACTS) {
-    addRecord('artifacts', slugify(artifact.Name), ARTIFACTS_ENTITY, artifact.ID, {
-      Name: artifact.Name,
-      Type: artifact.Type,
-      Visibility: artifact.Visibility,
-      Space: spaceSlugById.get(artifact.SpaceID) ?? null,
+  for (const fm of ARCH_FORUM_MEMBERS) {
+    const member = memberById.get(fm.UserID);
+    const mSlug = member ? memberSlug(member) : fm.UserID;
+    const forum = forumById.get(fm.ForumID);
+    const forumSlug = forum?.Slug ?? fm.ForumID;
+    const roleCode = roleCodeById.get(fm.ForumRoleTypeID) ?? fm.ForumRoleTypeID;
+    addRecord('forum-members', `${mSlug}--${forumSlug}`, FORUM_MEMBERS_ENTITY, fm.ID, {
+      Name: `${member?.Name ?? mSlug} @ ${forumSlug}`,
+      RoleCode: roleCode,
+      Status: fm.Status,
+      Forum: forumSlug,
     });
   }
 
-  for (const version of WORLD_ARTIFACT_VERSIONS) {
-    const artifact = artifactById.get(version.ArtifactID);
-    const artifactSlug = slugify(artifact?.Name ?? version.ArtifactID);
-    addRecord(
-      'artifact-versions',
-      `${artifactSlug}-v${version.VersionNumber}`,
-      ARTIFACT_VERSIONS_ENTITY,
-      version.ID,
-      {
-        Name: version.Name,
-        Artifact: artifact?.Name ?? null,
-        VersionNumber: version.VersionNumber,
-        MimeType: version.MimeType,
-      },
-    );
+  for (const tag of ARCH_TOPIC_TAGS) {
+    addRecord('topic-tags', tag.Slug, TOPIC_TAGS_ENTITY, tag.ID, {
+      Name: tag.Name,
+      Slug: tag.Slug,
+      Space: spaceSlugById.get(tag.SpaceID) ?? null,
+      IsOfficial: tag.IsOfficial,
+    });
   }
 
-  for (const post of WORLD_FORUM_ARTIFACT_POSTS) {
-    addRecord('artifact-posts', post.ScenarioTag, FORUM_ARTIFACT_POSTS_ENTITY, post.ID, {
+  for (const campaign of ARCH_IDEA_CAMPAIGNS) {
+    const forum = forumById.get(campaign.ID);
+    const slug = forum?.Slug ?? campaign.ID;
+    addRecord('idea-campaigns', slug, IDEA_CAMPAIGNS_ENTITY, campaign.ID, {
+      Name: forum?.Name ?? slug,
+      AllocationMode: campaign.AllocationMode,
+      DefaultBudgetPoints: campaign.DefaultBudgetPoints,
+      MaxPointsPerIdea: campaign.MaxPointsPerIdea,
+    });
+  }
+
+  // Real Artifact & ArtifactVersion seeded by scripts/world/arch-world-loader.mjs --apply-db
+  addRecord(
+    'artifacts',
+    'ibc-2027-mass-timber-readiness-challenge',
+    ARTIFACTS_ENTITY,
+    ARCH_INTERACTIVE_ARTIFACT_ID,
+    {
+      Name: 'IBC 2027 Mass Timber Readiness Challenge',
+      Visibility: 'Always',
+    },
+  );
+  addRecord(
+    'artifact-versions',
+    'ibc-2027-mass-timber-readiness-challenge-v1',
+    ARTIFACT_VERSIONS_ENTITY,
+    ARCH_INTERACTIVE_ARTIFACT_VERSION_ID,
+    {
+      Name: 'IBC 2027 Mass Timber Readiness Challenge v1',
+      VersionNumber: 1,
+      ContentMode: 'Text',
+    },
+  );
+
+  // Root ForumPosts (all 25 root threads spanning all 13 PostType codes except reply/comment/answer)
+  for (const post of ARCH_POSTS) {
+    if (post.ParentPostID || !post.Slug || !post.Title) continue;
+    const forum = forumById.get(post.ForumID);
+    addRecord('posts', post.Slug, FORUM_POSTS_ENTITY, post.ID, {
       Name: post.Title,
-      ScenarioTag: post.ScenarioTag,
-      ArtifactModality: post.ArtifactModality,
-      CollaborationMode: post.CollaborationMode,
-      Status: post.Status,
-      Period: post.Period,
+      Slug: post.Slug,
+      PostTypeCode: post.PostTypeCode,
+      Forum: forum?.Slug ?? null,
+      VisibilityBand: post.VisibilityBand ?? 'Shared',
+      Status: post.Status ?? 'Published',
     });
   }
 
-  for (const post of WORLD_FORUM_INTERACTIVE_POSTS) {
-    addRecord('interactive-posts', post.ScenarioTag, FORUM_INTERACTIVE_POSTS_ENTITY, post.ID, {
-      Name: post.Title,
-      ScenarioTag: post.ScenarioTag,
-      ExperienceKind: post.ExperienceKind,
-      Status: post.Status,
-      Period: post.Period,
-    });
-  }
-
-  for (let i = 0; i < WORLD_FORUM_POST_REPLIES.length; i += 1) {
-    const reply = WORLD_FORUM_POST_REPLIES[i];
-    const seq = String(i + 1).padStart(2, '0');
-    addRecord('replies', `reply-${seq}`, FORUM_POSTS_ENTITY, reply.ID, {
-      Name: `Reply ${seq} (${reply.Period})`,
-      ReplyDepth: reply.ReplyDepth,
-      Status: reply.Status,
-      Period: reply.Period,
+  for (const inter of ARCH_INTERACTIVE_POSTS) {
+    const post = postById.get(inter.ID);
+    const slug = post?.Slug ?? inter.ID;
+    addRecord('interactive-posts', slug, FORUM_INTERACTIVE_POSTS_ENTITY, inter.ID, {
+      Name: post?.Title ?? slug,
+      ExperienceKind: inter.ExperienceKind,
+      ScoringMode: inter.ScoringMode,
+      ShowLeaderboard: inter.ShowLeaderboard,
     });
   }
 
@@ -755,22 +779,22 @@ function buildCanonicalCommunityRecords() {
 }
 
 const COMMUNITY_SECURITY_EXPECTATIONS = Object.freeze([
-  { Identity: 'elena-rostova', Entity: FORUMS_ENTITY, Operation: 'read', Expect: 'allow' },
-  { Identity: 'elena-rostova', Entity: FORUM_ARTIFACT_POSTS_ENTITY, Operation: 'create', Expect: 'allow' },
-  { Identity: 'elena-rostova', Entity: ARTIFACTS_ENTITY, Operation: 'read', Expect: 'allow' },
-  { Identity: 'marcus-chen', Entity: FORUM_POSTS_ENTITY, Operation: 'read', Expect: 'allow' },
-  { Identity: 'marcus-chen', Entity: FORUM_POSTS_ENTITY, Operation: 'create', Expect: 'allow' },
-  { Identity: 'marcus-chen', Entity: FORUMS_ENTITY, Operation: 'update', Expect: 'deny' },
-  { Identity: 'priya-nair', Entity: SPACES_ENTITY, Operation: 'read', Expect: 'allow' },
-  { Identity: 'priya-nair', Entity: FORUM_ARTIFACT_POSTS_ENTITY, Operation: 'read', Expect: 'allow' },
-  { Identity: 'david-okafor', Entity: FORUMS_ENTITY, Operation: 'read', Expect: 'allow' },
-  { Identity: 'david-okafor', Entity: ARTIFACTS_ENTITY, Operation: 'read', Expect: 'allow' },
-  { Identity: 'sofia-lindholm', Entity: FORUM_POSTS_ENTITY, Operation: 'read', Expect: 'allow' },
-  { Identity: 'sofia-lindholm', Entity: FORUM_POSTS_ENTITY, Operation: 'create', Expect: 'deny' },
-  { Identity: 'sofia-lindholm', Entity: FORUM_ARTIFACT_POSTS_ENTITY, Operation: 'update', Expect: 'deny' },
-  { Identity: 'tomasz-kowalski', Entity: FORUMS_ENTITY, Operation: 'read', Expect: 'deny' },
-  { Identity: 'tomasz-kowalski', Entity: FORUM_POSTS_ENTITY, Operation: 'read', Expect: 'deny' },
-  { Identity: 'tomasz-kowalski', Entity: ARTIFACTS_ENTITY, Operation: 'read', Expect: 'deny' },
+  { Identity: 'rachel-goldstein', Entity: FORUMS_ENTITY, Operation: 'read', Expect: 'allow' },
+  { Identity: 'rachel-goldstein', Entity: FORUM_POSTS_ENTITY, Operation: 'create', Expect: 'allow' },
+  { Identity: 'rachel-goldstein', Entity: ARTIFACTS_ENTITY, Operation: 'read', Expect: 'allow' },
+  { Identity: 'eleanor-vance', Entity: SPACES_ENTITY, Operation: 'read', Expect: 'allow' },
+  { Identity: 'eleanor-vance', Entity: FORUMS_ENTITY, Operation: 'read', Expect: 'allow' },
+  { Identity: 'eleanor-vance', Entity: FORUM_POSTS_ENTITY, Operation: 'read', Expect: 'allow' },
+  { Identity: 'kenji-takahashi', Entity: FORUM_POSTS_ENTITY, Operation: 'read', Expect: 'allow' },
+  { Identity: 'kenji-takahashi', Entity: FORUM_POSTS_ENTITY, Operation: 'create', Expect: 'allow' },
+  { Identity: 'samuel-okafor', Entity: FORUM_POSTS_ENTITY, Operation: 'update', Expect: 'allow' },
+  { Identity: 'evelyn-cho', Entity: FORUM_POSTS_ENTITY, Operation: 'update', Expect: 'allow' },
+  { Identity: 'jordan-patel', Entity: FORUM_POSTS_ENTITY, Operation: 'read', Expect: 'allow' },
+  { Identity: 'jordan-patel', Entity: FORUM_POSTS_ENTITY, Operation: 'create', Expect: 'allow' },
+  { Identity: 'jordan-patel', Entity: FORUMS_ENTITY, Operation: 'update', Expect: 'deny' },
+  { Identity: 'victor-kroll', Entity: FORUMS_ENTITY, Operation: 'read', Expect: 'deny' },
+  { Identity: 'victor-kroll', Entity: FORUM_POSTS_ENTITY, Operation: 'create', Expect: 'deny' },
+  { Identity: 'victor-kroll', Entity: FORUM_POSTS_ENTITY, Operation: 'update', Expect: 'deny' },
 ]);
 
 const COMMUNITY_UI_COVERAGE_MAP = Object.freeze([

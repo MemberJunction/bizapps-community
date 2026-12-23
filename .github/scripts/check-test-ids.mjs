@@ -338,8 +338,9 @@ function tryResolveBaseRef(repoRoot, requestedBase, isExplicit) {
       // try next candidate
     }
   }
-  if (isExplicit && requestedBase) {
-    throw new Error(`Could not resolve --base git ref "${requestedBase}".`);
+  if (requestedBase) {
+    const label = isExplicit ? '--base git ref' : 'BASE_REF';
+    throw new Error(`Could not resolve ${label} "${requestedBase}".`);
   }
   return null;
 }
@@ -354,8 +355,6 @@ export function runCheck({ repoRoot, baseRef, explicitBase = false }) {
     const baseFiles = collectBaseFilesFromGit(repoRoot, resolvedRef);
     const baseParsed = validateTestMetadata(baseFiles, []);
     errors.push(...checkAgainstBase(baseParsed.records, current.records));
-  } else if (baseRef) {
-    console.warn(`[check-test-ids] Base ref "${baseRef}" is not available locally; skipping diff check.`);
   }
 
   return {

@@ -5,6 +5,8 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  ARCH_INTERACTIVE_ARTIFACT_ID,
+  ARCH_INTERACTIVE_ARTIFACT_VERSION_ID,
   buildCommunityWorldManifest,
   COMMUNITY_APP_SLUG,
   COMMUNITY_DEPENDS_ON,
@@ -80,8 +82,8 @@ describe('bizapps-community WorldManifest emitter', () => {
     assert.equal(manifest.Layer.HasNewCommitsSincePriorEdge, true);
     assert.deepEqual(manifest.Layer.DependsOn, [...COMMUNITY_DEPENDS_ON]);
     assert.equal(manifest.Layers.length, 1);
-    assert.equal(Object.keys(manifest.Identities).length, 6);
-    assert.equal(Object.keys(manifest.Records).length, 65);
+    assert.equal(Object.keys(manifest.Identities).length, 7);
+    assert.equal(Object.keys(manifest.Records).length, 115);
 
     for (const [key, identity] of Object.entries(manifest.Identities)) {
       assert.equal(isValidRfc4122Uuid(identity.UserId), true, `Identity ${key} must be RFC-4122 UUID`);
@@ -92,7 +94,25 @@ describe('bizapps-community WorldManifest emitter', () => {
     const peopleRecords = Object.entries(manifest.Records).filter(([k]) =>
       k.startsWith('bizapps-community.people.'),
     );
-    assert.equal(peopleRecords.length, 6, 'People must remain in Records');
+    assert.equal(peopleRecords.length, 26, 'All 26 ARCH-WORLD MJ: Users members must remain in Records');
+    for (const [key, record] of peopleRecords) {
+      assert.equal(record.Entity, 'MJ: Users', `${key} must reference MJ: Users`);
+    }
+
+    const loaderSource = readFileSync(
+      join(REPO_ROOT, 'scripts', 'world', 'arch-world-loader.mjs'),
+      'utf8',
+    );
+    assert.ok(
+      loaderSource.includes(`ARCH_INTERACTIVE_ARTIFACT_ID = '${ARCH_INTERACTIVE_ARTIFACT_ID}'`),
+      'ARCH_INTERACTIVE_ARTIFACT_ID must match scripts/world/arch-world-loader.mjs',
+    );
+    assert.ok(
+      loaderSource.includes(
+        `ARCH_INTERACTIVE_ARTIFACT_VERSION_ID = '${ARCH_INTERACTIVE_ARTIFACT_VERSION_ID}'`,
+      ),
+      'ARCH_INTERACTIVE_ARTIFACT_VERSION_ID must match scripts/world/arch-world-loader.mjs',
+    );
 
     for (const [key, record] of Object.entries(manifest.Records)) {
       assert.ok(key.startsWith('bizapps-community.'), `Unexpected record key: ${key}`);
@@ -213,8 +233,8 @@ describe('bizapps-community WorldManifest emitter', () => {
     assert.equal(merged.Records['core-mj.roles.admin'].Id, 'core-role-composite|admin');
     assert.equal(merged.Records['bizapps-tasks.tasks.alpha'].Id, 'TASK|COMPOSITE|001');
     assert.equal(merged.Records['bizapps-forms.forms.intake'].Id, '50000000-0000-4000-8000-000000000001');
-    assert.equal(Object.keys(merged.Records).length, 65 + 5);
-    assert.equal(Object.keys(merged.Identities).length, 6 + 2);
+    assert.equal(Object.keys(merged.Records).length, 115 + 5);
+    assert.equal(Object.keys(merged.Identities).length, 7 + 2);
   });
 
   it('rejects malformed or nil upstream identity UUIDs and non-RFC-4122 community IDs', () => {
@@ -322,9 +342,9 @@ describe('bizapps-community WorldManifest emitter', () => {
       gitSha: 'aaaa',
       dependsOn: ['core-mj'],
       identities: {
-        'elena-rostova': {
+        'rachel-goldstein': {
           UserId: '99999999-9999-4999-8999-999999999999',
-          Email: 'elena@other.example',
+          Email: 'rachel@other.example',
           AppSlug: 'bizapps-common',
         },
       },
@@ -414,6 +434,14 @@ describe('bizapps-community WorldManifest emitter', () => {
     assert.equal(it1.fields.Status, 'Active');
     assert.equal(it1.fields.Configuration.noTeardown, true);
     assert.equal(it1.fields.Configuration.checks[0].type, 'community-world');
+    assert.equal(it1.fields.Configuration.checks[0].config.worldCode, 'ARCH-WORLD');
+    assert.equal(it1.fields.Configuration.checks[0].config.verifyPersistedIds, true);
+    assert.ok(
+      String(it1.fields.InputDefinition?.prerequisite ?? '').includes(
+        'scripts/world/arch-world-loader.mjs --apply-db',
+      ),
+      'IT-COMMUNITY-0001 must document arch-world-loader.mjs --apply-db prerequisite',
+    );
 
     const it2 = JSON.parse(readFileSync(join(itDir, 'IT-COMMUNITY-0002.json'), 'utf8'));
     assert.equal(it2.fields.Status, 'Active');

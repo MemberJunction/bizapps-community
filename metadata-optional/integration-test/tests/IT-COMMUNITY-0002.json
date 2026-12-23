@@ -2,9 +2,9 @@
   "fields": {
     "TypeID": "@lookup:MJ: Test Types.Name=Integration Test",
     "Name": "IT-COMMUNITY-0002 - Artifact Viewer, Adversarial RLS & Boundary Checks",
-    "Description": "Declares the functional artifact viewer and adversarial RLS/boundary verification suite executed against the persisted community-world manifest (world-manifest.community.json). Disclosure: Configuration.checks entries 'community-artifact-viewer' and 'community-adversarial-boundaries' are declarative MJ: Tests descriptors pending registered IntegrationTestDriver bundles; their executable implementations currently live in packages/IntegrationTests/checks/forum-artifact-post-viewer.check.mjs, packages/IntegrationTests/checks/forum-artifact-adversarial-boundaries.check.mjs, and test-harnesses/integration.mjs.",
+    "Description": "Declares the functional artifact viewer and adversarial RLS/boundary verification suite executed offline via the isolated community-artifact-world.mjs fixture (which intentionally includes dangling/revoked artifact references that cannot be stored under strict database FK constraints). Disclosure: Configuration.checks entries 'community-artifact-viewer' and 'community-adversarial-boundaries' are declarative MJ: Tests descriptors pending registered IntegrationTestDriver bundles; their executable implementations currently live in packages/IntegrationTests/checks/forum-artifact-post-viewer.check.mjs, packages/IntegrationTests/checks/forum-artifact-adversarial-boundaries.check.mjs, and test-harnesses/integration.mjs.",
     "InputDefinition": {
-      "worldManifestInput": "world-manifest.community.json",
+      "worldSource": "packages/IntegrationTests/world/community-artifact-world.mjs",
       "harnessScript": "test-harnesses/integration.mjs",
       "checkModules": [
         "packages/IntegrationTests/checks/forum-artifact-post-viewer.check.mjs",

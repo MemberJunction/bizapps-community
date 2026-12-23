@@ -2,17 +2,18 @@
   "fields": {
     "TypeID": "@lookup:MJ: Test Types.Name=Computer Use",
     "Name": "REG-COMMUNITY-0001 - Community Hub Knowledge Stream & Forum Discovery Smoke",
-    "Description": "Verify the Community application default Community Hub resource (CommunityHubResource) loads the Knowledge Stream, spaces, forums, and canonical records from world-manifest.community.json with zero console errors.",
+    "Description": "Verify the Community application default Community Hub resource (CommunityHubResource) loads the Feed, spaces, forums, and canonical ARCH-WORLD records seeded by scripts/world/arch-world-loader.mjs --apply-db with zero console errors.",
     "InputDefinition": {
-      "goal": "Open the Community application's Community Hub at {{baseUrl}}/app/community. Verify the Knowledge Stream renders space {{world.records.bizapps-community.spaces.platform-architecture-commons.KeyFields.Name}} (ID {{world.records.bizapps-community.spaces.platform-architecture-commons}}), forums {{world.records.bizapps-community.forums.playbooks-architecture-specs.KeyFields.Name}} (ID {{world.records.bizapps-community.forums.playbooks-architecture-specs}}) and {{world.records.bizapps-community.forums.interactive-engineering-labs.KeyFields.Name}} (ID {{world.records.bizapps-community.forums.interactive-engineering-labs}}), and post {{world.records.bizapps-community.artifact-posts.pinned-version.KeyFields.Name}} (ID {{world.records.bizapps-community.artifact-posts.pinned-version}}) with zero console errors or raw markdown leaks.",
+      "prerequisite": "Seed ARCH-WORLD via scripts/world/arch-world-loader.mjs --apply-db --dialect sqlserver (or postgres) and run IT-COMMUNITY-0001 to emit world-manifest.community.json.",
+      "goal": "Open the Community application's Community Hub at {{baseUrl}}/app/community. Verify the Feed renders space {{world.records.bizapps-community.spaces.national-practice-commons.KeyFields.Name}} (ID {{world.records.bizapps-community.spaces.national-practice-commons}}), forums {{world.records.bizapps-community.forums.agpa-town-square.KeyFields.Name}} (ID {{world.records.bizapps-community.forums.agpa-town-square}}) and {{world.records.bizapps-community.forums.building-codes-qa-canon.KeyFields.Name}} (ID {{world.records.bizapps-community.forums.building-codes-qa-canon}}), and discussion post {{world.records.bizapps-community.posts.ibc-2027-type-iv-exposed-mass-timber-ceiling-debate.KeyFields.Name}} (ID {{world.records.bizapps-community.posts.ibc-2027-type-iv-exposed-mass-timber-ceiling-debate}}) with zero console errors or raw markdown leaks.",
       "startUrl": "{{baseUrl}}/app/community"
     },
     "ExpectedOutcomes": {
-      "summary": "Community Hub loads cleanly showing Platform Architecture Commons, its Playbooks and Interactive Engineering Labs forums, and the pinned API key rotation playbook post with zero console errors.",
+      "summary": "Community Hub loads cleanly showing National Practice Commons, its AGPA Town Square and Building Codes & IBC Q&A Canon forums, and the IBC 2027 exposed mass timber discussion post with zero console errors.",
       "judgeValidationCriteria": [
-        "The Community Hub workspace loads cleanly and displays {{world.records.bizapps-community.spaces.platform-architecture-commons.KeyFields.Name}}.",
-        "Forums {{world.records.bizapps-community.forums.playbooks-architecture-specs.KeyFields.Name}} and {{world.records.bizapps-community.forums.interactive-engineering-labs.KeyFields.Name}} are visible and navigable inside Community Hub.",
-        "The knowledge stream renders {{world.records.bizapps-community.artifact-posts.pinned-version.KeyFields.Name}} without raw markdown syntax tokens or browser console errors."
+        "The Community Hub workspace loads cleanly and displays {{world.records.bizapps-community.spaces.national-practice-commons.KeyFields.Name}}.",
+        "Forums {{world.records.bizapps-community.forums.agpa-town-square.KeyFields.Name}} and {{world.records.bizapps-community.forums.building-codes-qa-canon.KeyFields.Name}} are visible and navigable inside Community Hub.",
+        "The Feed renders {{world.records.bizapps-community.posts.ibc-2027-type-iv-exposed-mass-timber-ceiling-debate.KeyFields.Name}} without raw markdown syntax tokens or browser console errors."
       ]
     },
     "Configuration": {
@@ -29,7 +30,7 @@
           "type": "llm-judge",
           "config": {
             "criteria": [
-              "Community Hub displays {{world.records.bizapps-community.spaces.platform-architecture-commons.KeyFields.Name}}, {{world.records.bizapps-community.forums.playbooks-architecture-specs.KeyFields.Name}}, and {{world.records.bizapps-community.artifact-posts.pinned-version.KeyFields.Name}} with healthy navigation."
+              "Community Hub displays {{world.records.bizapps-community.spaces.national-practice-commons.KeyFields.Name}}, {{world.records.bizapps-community.forums.agpa-town-square.KeyFields.Name}}, and {{world.records.bizapps-community.posts.ibc-2027-type-iv-exposed-mass-timber-ceiling-debate.KeyFields.Name}} with healthy navigation."
             ]
           }
         },

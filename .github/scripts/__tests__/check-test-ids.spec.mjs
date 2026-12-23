@@ -222,4 +222,32 @@ describe('check-test-ids guard', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('fails loudly when a non-empty BASE_REF or --base ref cannot be resolved', () => {
+    const dir = initTempRepo();
+    try {
+      const testDir = join(dir, 'metadata-optional', 'integration-test', 'tests');
+      mkdirSync(testDir, { recursive: true });
+      writeFileSync(
+        join(testDir, 'IT-COMMUNITY-0001.json'),
+        makeTestJson({
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'IT-COMMUNITY-0001 - Sample',
+        }),
+      );
+      execFileSync('git', ['add', '.'], { cwd: dir, stdio: 'ignore' });
+      execFileSync('git', ['commit', '-m', 'base'], { cwd: dir, stdio: 'ignore' });
+
+      assert.throws(
+        () => runCheck({ repoRoot: dir, baseRef: 'nonexistent-branch', explicitBase: false }),
+        /Could not resolve BASE_REF "nonexistent-branch"/,
+      );
+      assert.throws(
+        () => runCheck({ repoRoot: dir, baseRef: 'nonexistent-ref', explicitBase: true }),
+        /Could not resolve --base git ref "nonexistent-ref"/,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

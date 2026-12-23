@@ -30,932 +30,1528 @@
     }
   ],
   "Identities": {
-    "david-okafor": {
-      "UserId": "F3000000-0000-4000-8000-000000000004",
-      "Email": "david.okafor@northstar.example",
+    "eleanor-vance": {
+      "UserId": "A7C40400-4E12-4B8F-9A10-000000000002",
+      "Email": "eleanor.vance@agpa-guild.org",
       "AppSlug": "bizapps-community",
-      "Description": "David Okafor (Director of Platform Security; Active)",
+      "Description": "Eleanor Vance, FAIA (Principal — Managing Principal & General Counsel Liaison)",
       "RoleNames": [
-        "Forum Moderator"
-      ],
-      "TenantKey": "northstar-regulated-services"
+        "Forum Admin"
+      ]
     },
-    "elena-rostova": {
-      "UserId": "F3000000-0000-4000-8000-000000000001",
-      "Email": "elena.rostova@apexcloud.example",
+    "evelyn-cho": {
+      "UserId": "A7C40400-4E12-4B8F-9A10-000000000024",
+      "Email": "evelyn.cho@agpa-guild.org",
       "AppSlug": "bizapps-community",
-      "Description": "Elena Rostova (Principal Platform Architect; Active)",
+      "Description": "Evelyn Cho, AIA (Moderator — Licensure & Digital Practice Moderator)",
       "RoleNames": [
-        "Forum Moderator"
-      ],
-      "TenantKey": "apex-cloud-systems"
+        "Moderator"
+      ]
     },
-    "marcus-chen": {
-      "UserId": "F3000000-0000-4000-8000-000000000002",
-      "Email": "marcus.chen@apexcloud.example",
+    "jordan-patel": {
+      "UserId": "A7C40400-4E12-4B8F-9A10-000000000025",
+      "Email": "jordan.patel@agpa-guild.org",
       "AppSlug": "bizapps-community",
-      "Description": "Marcus Chen (Staff Distributed Systems Engineer; Active)",
-      "RoleNames": [
-        "Forum Contributor"
-      ],
-      "TenantKey": "apex-cloud-systems"
+      "Description": "Jordan Patel, Assoc. AIA (New Member — Newly Joined Architectural Designer (Cold-Start))"
     },
-    "priya-nair": {
-      "UserId": "F3000000-0000-4000-8000-000000000003",
-      "Email": "priya.nair@meridianlabs.example",
+    "kenji-takahashi": {
+      "UserId": "A7C40400-4E12-4B8F-9A10-000000000001",
+      "Email": "kenji.takahashi@agpa-guild.org",
       "AppSlug": "bizapps-community",
-      "Description": "Priya Nair (Partner Solutions Architect; Active)",
+      "Description": "Dr. Kenji Takahashi, FAIA (Principal — Senior Principal, Tall Timber Practice)",
       "RoleNames": [
-        "Forum Contributor"
-      ],
-      "TenantKey": "meridian-partner-labs"
+        "Topic Host",
+        "Contributor"
+      ]
     },
-    "sofia-lindholm": {
-      "UserId": "F3000000-0000-4000-8000-000000000005",
-      "Email": "sofia.lindholm@apexcloud.example",
+    "rachel-goldstein": {
+      "UserId": "A7C40400-4E12-4B8F-9A10-000000000022",
+      "Email": "rachel.goldstein@agpa-guild.org",
       "AppSlug": "bizapps-community",
-      "Description": "Sofia Lindholm (Release Operations Engineer; Muted)",
+      "Description": "Rachel Goldstein, FAIA (Moderator — Chief Canon Steward & National Moderator)",
       "RoleNames": [
-        "Forum Contributor"
-      ],
-      "TenantKey": "apex-cloud-systems"
+        "Forum Admin",
+        "Moderator"
+      ]
     },
-    "tomasz-kowalski": {
-      "UserId": "F3000000-0000-4000-8000-000000000006",
-      "Email": "tomasz.kowalski@meridianlabs.example",
+    "samuel-okafor": {
+      "UserId": "A7C40400-4E12-4B8F-9A10-000000000023",
+      "Email": "samuel.okafor@agpa-guild.org",
       "AppSlug": "bizapps-community",
-      "Description": "Tomasz Kowalski (Former External Consultant; Removed)",
+      "Description": "Samuel Okafor, AIA (Moderator — Sustainability Guild Moderator)",
       "RoleNames": [
-        "External Guest"
-      ],
-      "TenantKey": "meridian-partner-labs"
+        "Moderator"
+      ]
+    },
+    "victor-kroll": {
+      "UserId": "A7C40400-4E12-4B8F-9A10-000000000026",
+      "Email": "victor.kroll@agpa-guild.org",
+      "AppSlug": "bizapps-community",
+      "Description": "Victor Kroll (Revoked / Muted Member — Suspended Commercial Vendor Representative)",
+      "RoleNames": [
+        "Muted"
+      ]
     }
   },
   "Records": {
-    "bizapps-community.artifact-posts.cross-tenant-restricted": {
-      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
-      "Id": "F8000000-0000-4000-8000-000000000006",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "ArtifactModality": "Document",
-        "CollaborationMode": "Comment Only",
-        "Name": "Northstar HSM Key Ceremony Runbook (Enclave Only)",
-        "Period": "2026-Q4",
-        "ScenarioTag": "cross-tenant-restricted",
-        "Status": "Published"
-      }
-    },
-    "bizapps-community.artifact-posts.invalid-pinned-version": {
-      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
-      "Id": "F8000000-0000-4000-8000-000000000004",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "ArtifactModality": "Document",
-        "CollaborationMode": "Comment Only",
-        "Name": "API Key Rotation Snapshot (Stale Pinned Version)",
-        "Period": "2026-Q3",
-        "ScenarioTag": "invalid-pinned-version",
-        "Status": "Published"
-      }
-    },
-    "bizapps-community.artifact-posts.missing-revoked-artifact": {
-      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
-      "Id": "F8000000-0000-4000-8000-000000000003",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "ArtifactModality": "Document",
-        "CollaborationMode": "Comment Only",
-        "Name": "Archived Legacy Gateway Runbook (Revoked Artifact)",
-        "Period": "2026-Q2",
-        "ScenarioTag": "missing-revoked-artifact",
-        "Status": "Published"
-      }
-    },
-    "bizapps-community.artifact-posts.partner-tenant-pinned": {
-      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
-      "Id": "F8000000-0000-4000-8000-000000000005",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "ArtifactModality": "Presentation",
-        "CollaborationMode": "Comment Only",
-        "Name": "Partner OAuth2 Federation Architecture Deck",
-        "Period": "2026-Q3",
-        "ScenarioTag": "partner-tenant-pinned",
-        "Status": "Published"
-      }
-    },
-    "bizapps-community.artifact-posts.pinned-version": {
-      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
-      "Id": "F8000000-0000-4000-8000-000000000001",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "ArtifactModality": "Document",
-        "CollaborationMode": "Suggest",
-        "Name": "Zero-Downtime API Key Rotation Playbook (Pinned v2)",
-        "Period": "2026-Q1",
-        "ScenarioTag": "pinned-version",
-        "Status": "Published"
-      }
-    },
-    "bizapps-community.artifact-posts.unpinned-latest": {
-      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
-      "Id": "F8000000-0000-4000-8000-000000000002",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "ArtifactModality": "Spreadsheet",
-        "CollaborationMode": "Edit",
-        "Name": "Multi-Region Replication SLA Matrix (Live Latest)",
-        "Period": "2026-Q2",
-        "ScenarioTag": "unpinned-latest",
-        "Status": "Published"
-      }
-    },
-    "bizapps-community.artifact-versions.multi-region-replication-sla-matrix-v1": {
+    "bizapps-community.artifact-versions.ibc-2027-mass-timber-readiness-challenge-v1": {
       "Entity": "MJ: Artifact Versions",
-      "Id": "F7000000-0000-4000-8000-000000000201",
+      "Id": "A7C40920-4E12-4B8F-9A10-000000000001",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Artifact": "Multi-Region Replication SLA Matrix",
-        "MimeType": "application/json",
-        "Name": "v1.0 Q1 Baseline",
+        "ContentMode": "Text",
+        "Name": "IBC 2027 Mass Timber Readiness Challenge v1",
         "VersionNumber": 1
       }
     },
-    "bizapps-community.artifact-versions.multi-region-replication-sla-matrix-v2": {
-      "Entity": "MJ: Artifact Versions",
-      "Id": "F7000000-0000-4000-8000-000000000202",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Artifact": "Multi-Region Replication SLA Matrix",
-        "MimeType": "application/json",
-        "Name": "v2.0 Q2 Updated Targets",
-        "VersionNumber": 2
-      }
-    },
-    "bizapps-community.artifact-versions.northstar-hsm-key-ceremony-runbook-v1": {
-      "Entity": "MJ: Artifact Versions",
-      "Id": "F7000000-0000-4000-8000-000000000501",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Artifact": "Northstar HSM Key Ceremony Runbook",
-        "MimeType": "text/markdown",
-        "Name": "v1.0 Regulated Quorum Procedure",
-        "VersionNumber": 1
-      }
-    },
-    "bizapps-community.artifact-versions.partner-oauth2-federation-architecture-deck-v1": {
-      "Entity": "MJ: Artifact Versions",
-      "Id": "F7000000-0000-4000-8000-000000000401",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Artifact": "Partner OAuth2 Federation Architecture Deck",
-        "MimeType": "text/markdown",
-        "Name": "v1.0 Partner Enablement Release",
-        "VersionNumber": 1
-      }
-    },
-    "bizapps-community.artifact-versions.webhook-backoff-capacity-simulator-v1": {
-      "Entity": "MJ: Artifact Versions",
-      "Id": "F7000000-0000-4000-8000-000000000301",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Artifact": "Webhook Backoff & Capacity Simulator",
-        "MimeType": "text/html",
-        "Name": "v1.0 Basic Retry Estimator",
-        "VersionNumber": 1
-      }
-    },
-    "bizapps-community.artifact-versions.webhook-backoff-capacity-simulator-v2": {
-      "Entity": "MJ: Artifact Versions",
-      "Id": "F7000000-0000-4000-8000-000000000302",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Artifact": "Webhook Backoff & Capacity Simulator",
-        "MimeType": "text/html",
-        "Name": "v2.0 Jitter & Queue Depth Simulator",
-        "VersionNumber": 2
-      }
-    },
-    "bizapps-community.artifact-versions.zero-downtime-api-key-rotation-playbook-v1": {
-      "Entity": "MJ: Artifact Versions",
-      "Id": "F7000000-0000-4000-8000-000000000101",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Artifact": "Zero-Downtime API Key Rotation Playbook",
-        "MimeType": "text/markdown",
-        "Name": "v1.0 Initial Draft",
-        "VersionNumber": 1
-      }
-    },
-    "bizapps-community.artifact-versions.zero-downtime-api-key-rotation-playbook-v2": {
-      "Entity": "MJ: Artifact Versions",
-      "Id": "F7000000-0000-4000-8000-000000000102",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Artifact": "Zero-Downtime API Key Rotation Playbook",
-        "MimeType": "text/markdown",
-        "Name": "v2.0 Cutover Verified",
-        "VersionNumber": 2
-      }
-    },
-    "bizapps-community.artifact-versions.zero-downtime-api-key-rotation-playbook-v3": {
-      "Entity": "MJ: Artifact Versions",
-      "Id": "F7000000-0000-4000-8000-000000000103",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Artifact": "Zero-Downtime API Key Rotation Playbook",
-        "MimeType": "text/markdown",
-        "Name": "v3.0 Next Quarter Candidate",
-        "VersionNumber": 3
-      }
-    },
-    "bizapps-community.artifacts.multi-region-replication-sla-matrix": {
+    "bizapps-community.artifacts.ibc-2027-mass-timber-readiness-challenge": {
       "Entity": "MJ: Artifacts",
-      "Id": "F6000000-0000-4000-8000-000000000002",
+      "Id": "A7C40910-4E12-4B8F-9A10-000000000001",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Multi-Region Replication SLA Matrix",
-        "Space": "platform-architecture-commons",
-        "Type": "Spreadsheet",
+        "Name": "IBC 2027 Mass Timber Readiness Challenge",
         "Visibility": "Always"
       }
     },
-    "bizapps-community.artifacts.northstar-hsm-key-ceremony-runbook": {
-      "Entity": "MJ: Artifacts",
-      "Id": "F6000000-0000-4000-8000-000000000005",
+    "bizapps-community.forum-members.arthur-pendelton--building-codes-qa-canon": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000003",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Northstar HSM Key Ceremony Runbook",
-        "Space": "security-reliability-council",
-        "Type": "Document",
-        "Visibility": "Restricted"
+        "Forum": "building-codes-qa-canon",
+        "Name": "Arthur Pendelton, CBO @ building-codes-qa-canon",
+        "RoleCode": "expert-reviewer",
+        "Status": "Active"
       }
     },
-    "bizapps-community.artifacts.partner-oauth2-federation-architecture-deck": {
-      "Entity": "MJ: Artifacts",
-      "Id": "F6000000-0000-4000-8000-000000000004",
+    "bizapps-community.forum-members.eleanor-vance--aia-contracts-risk-counsel": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000008",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Partner OAuth2 Federation Architecture Deck",
-        "Space": "partner-integration-network",
-        "Type": "Presentation",
-        "Visibility": "Always"
+        "Forum": "aia-contracts-risk-counsel",
+        "Name": "Eleanor Vance, FAIA @ aia-contracts-risk-counsel",
+        "RoleCode": "forum-admin",
+        "Status": "Active"
       }
     },
-    "bizapps-community.artifacts.webhook-backoff-capacity-simulator": {
-      "Entity": "MJ: Artifacts",
-      "Id": "F6000000-0000-4000-8000-000000000003",
+    "bizapps-community.forum-members.eleanor-vance--principals-confidential-case-rounds": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000014",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Webhook Backoff & Capacity Simulator",
-        "Space": "platform-architecture-commons",
-        "Type": "Interactive",
-        "Visibility": "Always"
+        "Forum": "principals-confidential-case-rounds",
+        "Name": "Eleanor Vance, FAIA @ principals-confidential-case-rounds",
+        "RoleCode": "forum-admin",
+        "Status": "Active"
       }
     },
-    "bizapps-community.artifacts.zero-downtime-api-key-rotation-playbook": {
-      "Entity": "MJ: Artifacts",
-      "Id": "F6000000-0000-4000-8000-000000000001",
+    "bizapps-community.forum-members.evelyn-cho--are-exam-and-axp-qa": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000007",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Zero-Downtime API Key Rotation Playbook",
-        "Space": "platform-architecture-commons",
-        "Type": "Document",
-        "Visibility": "Always"
+        "Forum": "are-exam-and-axp-qa",
+        "Name": "Evelyn Cho, AIA @ are-exam-and-axp-qa",
+        "RoleCode": "moderator",
+        "Status": "Active"
       }
     },
-    "bizapps-community.forums.confidential-enclave-runbooks": {
+    "bizapps-community.forum-members.evelyn-cho--emerging-practice-studio": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000013",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "emerging-practice-studio",
+        "Name": "Evelyn Cho, AIA @ emerging-practice-studio",
+        "RoleCode": "moderator",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.forum-members.kenji-takahashi--aia-contracts-risk-counsel": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000009",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "aia-contracts-risk-counsel",
+        "Name": "Dr. Kenji Takahashi, FAIA @ aia-contracts-risk-counsel",
+        "RoleCode": "contributor",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.forum-members.kenji-takahashi--mass-timber-engineering-forum": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000004",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "mass-timber-engineering-forum",
+        "Name": "Dr. Kenji Takahashi, FAIA @ mass-timber-engineering-forum",
+        "RoleCode": "topic-host",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.forum-members.maya-lincarter--passive-house-envelope-qa": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000006",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "passive-house-envelope-qa",
+        "Name": "Maya Lin-Carter, CPHC @ passive-house-envelope-qa",
+        "RoleCode": "expert-reviewer",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.forum-members.rachel-goldstein--agpa-town-square": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "agpa-town-square",
+        "Name": "Rachel Goldstein, FAIA @ agpa-town-square",
+        "RoleCode": "forum-admin",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.forum-members.rachel-goldstein--building-codes-qa-canon": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "building-codes-qa-canon",
+        "Name": "Rachel Goldstein, FAIA @ building-codes-qa-canon",
+        "RoleCode": "moderator",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.forum-members.samuel-okafor--mass-timber-engineering-forum": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000005",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "mass-timber-engineering-forum",
+        "Name": "Samuel Okafor, AIA @ mass-timber-engineering-forum",
+        "RoleCode": "moderator",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.forum-members.samuel-okafor--passive-house-envelope-qa": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000011",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "passive-house-envelope-qa",
+        "Name": "Samuel Okafor, AIA @ passive-house-envelope-qa",
+        "RoleCode": "moderator",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.forum-members.samuel-okafor--timber-char-and-water-case-rounds": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000012",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "timber-char-and-water-case-rounds",
+        "Name": "Samuel Okafor, AIA @ timber-char-and-water-case-rounds",
+        "RoleCode": "moderator",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.forum-members.victor-kroll--agpa-town-square": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "A7C40480-4E12-4B8F-9A10-000000000010",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "agpa-town-square",
+        "Name": "Victor Kroll @ agpa-town-square",
+        "RoleCode": "muted",
+        "Status": "Muted"
+      }
+    },
+    "bizapps-community.forums.agpa-standards-ideation": {
       "Entity": "MJ_BizApps_Community: Forums",
-      "Id": "F5000000-0000-4000-8000-000000000005",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000003",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Confidential Enclave Runbooks",
-        "PostingPolicy": "Moderated",
-        "Slug": "confidential-enclave-runbooks",
-        "Space": "security-reliability-council",
+        "ForumTypeCode": "ideation-campaign",
+        "Name": "2027 Guild Standards & Tooling Ideation",
+        "PostingPolicy": "Open",
+        "Slug": "agpa-standards-ideation",
+        "Space": "national-practice-commons",
+        "Status": "Active",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.forums.agpa-town-square": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ForumTypeCode": "general-discussion",
+        "Name": "AGPA Town Square",
+        "PostingPolicy": "Open",
+        "Slug": "agpa-town-square",
+        "Space": "national-practice-commons",
+        "Status": "Active",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.forums.aia-contracts-risk-counsel": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000011",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ForumTypeCode": "qa-knowledge-base",
+        "Name": "AIA Contracts & Risk Counsel (Team)",
+        "PostingPolicy": "Open",
+        "Slug": "aia-contracts-risk-counsel",
+        "Space": "firm-principals-risk-council",
         "Status": "Active",
         "VisibilityBand": "Team"
       }
     },
-    "bizapps-community.forums.incident-postmortems-qa": {
+    "bizapps-community.forums.are-exam-and-axp-qa": {
       "Entity": "MJ_BizApps_Community: Forums",
-      "Id": "F5000000-0000-4000-8000-000000000003",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000009",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Incident Postmortems & Q&A",
+        "ForumTypeCode": "qa-knowledge-base",
+        "Name": "ARE 5.0 & AXP Licensure Q&A",
         "PostingPolicy": "Open",
-        "Slug": "incident-postmortems-qa",
-        "Space": "platform-architecture-commons",
+        "Slug": "are-exam-and-axp-qa",
+        "Space": "licensure-emerging-professionals",
         "Status": "Active",
         "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.forums.interactive-engineering-labs": {
+    "bizapps-community.forums.building-codes-qa-canon": {
       "Entity": "MJ_BizApps_Community: Forums",
-      "Id": "F5000000-0000-4000-8000-000000000002",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000002",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Interactive Engineering Labs",
+        "ForumTypeCode": "qa-knowledge-base",
+        "Name": "Building Codes & IBC Q&A Canon",
         "PostingPolicy": "Open",
-        "Slug": "interactive-engineering-labs",
-        "Space": "platform-architecture-commons",
+        "Slug": "building-codes-qa-canon",
+        "Space": "national-practice-commons",
         "Status": "Active",
         "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.forums.partner-sdk-playbooks": {
+    "bizapps-community.forums.emerging-practice-studio": {
       "Entity": "MJ_BizApps_Community: Forums",
-      "Id": "F5000000-0000-4000-8000-000000000004",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000010",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Partner SDK Playbooks",
+        "ForumTypeCode": "general-discussion",
+        "Name": "Emerging Practice, BIM & AI Studio",
         "PostingPolicy": "Open",
-        "Slug": "partner-sdk-playbooks",
-        "Space": "partner-integration-network",
+        "Slug": "emerging-practice-studio",
+        "Space": "licensure-emerging-professionals",
         "Status": "Active",
         "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.forums.playbooks-architecture-specs": {
+    "bizapps-community.forums.mass-timber-engineering-forum": {
       "Entity": "MJ_BizApps_Community: Forums",
-      "Id": "F5000000-0000-4000-8000-000000000001",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000005",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Playbooks & Architecture Specs",
+        "ForumTypeCode": "general-discussion",
+        "Name": "Mass Timber & Tall Wood Forum",
         "PostingPolicy": "Open",
-        "Slug": "playbooks-architecture-specs",
-        "Space": "platform-architecture-commons",
+        "Slug": "mass-timber-engineering-forum",
+        "Space": "mass-timber-sustainable-guild",
         "Status": "Active",
         "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.interactive-posts.interactive-missing-component": {
+    "bizapps-community.forums.passive-house-envelope-qa": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000006",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ForumTypeCode": "qa-knowledge-base",
+        "Name": "Passive House & Envelope Q&A",
+        "PostingPolicy": "Open",
+        "Slug": "passive-house-envelope-qa",
+        "Space": "mass-timber-sustainable-guild",
+        "Status": "Active",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.forums.practice-town-halls-amas": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000004",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ForumTypeCode": "live-events-and-amas",
+        "Name": "National Town Halls & Code AMAs",
+        "PostingPolicy": "Open",
+        "Slug": "practice-town-halls-amas",
+        "Space": "national-practice-commons",
+        "Status": "Active",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.forums.principals-confidential-case-rounds": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000012",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ForumTypeCode": "peer-case-rounds",
+        "Name": "Principals Confidential Claims & Succession Rounds",
+        "PostingPolicy": "Moderated",
+        "Slug": "principals-confidential-case-rounds",
+        "Space": "firm-principals-risk-council",
+        "Status": "Active",
+        "VisibilityBand": "Team"
+      }
+    },
+    "bizapps-community.forums.principals-governance-and-succession": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000013",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ForumTypeCode": "general-discussion",
+        "Name": "Principals Governance & Succession Forum (Team)",
+        "PostingPolicy": "Open",
+        "Slug": "principals-governance-and-succession",
+        "Space": "firm-principals-risk-council",
+        "Status": "Active",
+        "VisibilityBand": "Team"
+      }
+    },
+    "bizapps-community.forums.timber-char-and-water-case-rounds": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000008",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ForumTypeCode": "peer-case-rounds",
+        "Name": "Envelope & Timber Field Case Rounds",
+        "PostingPolicy": "Moderated",
+        "Slug": "timber-char-and-water-case-rounds",
+        "Space": "mass-timber-sustainable-guild",
+        "Status": "Active",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.forums.timber-retrofit-playbooks": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000007",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ForumTypeCode": "playbooks-and-docs",
+        "Name": "Timber & Retrofit Living Playbooks",
+        "PostingPolicy": "Open",
+        "Slug": "timber-retrofit-playbooks",
+        "Space": "mass-timber-sustainable-guild",
+        "Status": "Active",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.idea-campaigns.agpa-standards-ideation": {
+      "Entity": "MJ_BizApps_Community: Forum Idea Campaigns",
+      "Id": "A7C40200-4E12-4B8F-9A10-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "AllocationMode": "Quadratic",
+        "DefaultBudgetPoints": 100,
+        "MaxPointsPerIdea": 49,
+        "Name": "2027 Guild Standards & Tooling Ideation"
+      }
+    },
+    "bizapps-community.interactive-posts.ibc-2027-type-iv-readiness-challenge": {
       "Entity": "MJ_BizApps_Community: Forum Interactive Posts",
-      "Id": "F8000000-0000-4000-8000-000000000008",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000064",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "ExperienceKind": "Simulation",
-        "Name": "Retired Failover Drill Sandbox (Revoked Component)",
-        "Period": "2026-Q1",
-        "ScenarioTag": "interactive-missing-component",
-        "Status": "Archived"
+        "ExperienceKind": "Quiz",
+        "Name": "IBC 2027 Type IV-A/B/C Fire & Structural Detailing Readiness Challenge",
+        "ScoringMode": "Best Score",
+        "ShowLeaderboard": true
       }
     },
-    "bizapps-community.interactive-posts.interactive-pinned-version": {
-      "Entity": "MJ_BizApps_Community: Forum Interactive Posts",
-      "Id": "F8000000-0000-4000-8000-000000000007",
+    "bizapps-community.people.arthur-pendelton": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000018",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "ExperienceKind": "Calculator",
-        "Name": "Webhook Backoff & Capacity Simulator (Pinned v2)",
-        "Period": "2026-Q3",
-        "ScenarioTag": "interactive-pinned-version",
-        "Status": "Published"
+        "Chapter": "Seattle Northwest Chapter",
+        "Email": "arthur.pendelton@agpa-guild.org",
+        "Name": "Arthur Pendelton, CBO",
+        "Persona": "Code Official"
       }
     },
-    "bizapps-community.organizations.apex-cloud-systems": {
-      "Entity": "MJ_BizApps_Common: Organizations",
-      "Id": "F1000000-0000-4000-8000-000000000001",
+    "bizapps-community.people.carmen-delgado": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000021",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "IsolationMode": "Standard",
-        "Name": "Apex Cloud Systems",
-        "Slug": "apex-cloud-systems",
-        "Tier": "Enterprise"
+        "Chapter": "Austin Central Texas Chapter",
+        "Email": "carmen.delgado@agpa-guild.org",
+        "Name": "Carmen Delgado, AIA",
+        "Persona": "Chapter President"
       }
     },
-    "bizapps-community.organizations.meridian-partner-labs": {
-      "Entity": "MJ_BizApps_Common: Organizations",
-      "Id": "F1000000-0000-4000-8000-000000000002",
+    "bizapps-community.people.chloe-park": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000016",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "IsolationMode": "PartnerFederated",
-        "Name": "Meridian Partner Labs",
-        "Slug": "meridian-partner-labs",
-        "Tier": "Partner"
+        "Chapter": "Minneapolis North Star Chapter",
+        "Email": "chloe.park@agpa-guild.org",
+        "Name": "Chloe Park, Assoc. AIA",
+        "Persona": "Emerging Associate"
       }
     },
-    "bizapps-community.organizations.northstar-regulated-services": {
-      "Entity": "MJ_BizApps_Common: Organizations",
-      "Id": "F1000000-0000-4000-8000-000000000003",
+    "bizapps-community.people.claire-beaumont": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000009",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "IsolationMode": "StrictTenantIsolated",
-        "Name": "Northstar Regulated Services",
-        "Slug": "northstar-regulated-services",
-        "Tier": "Regulated"
+        "Chapter": "Minneapolis North Star Chapter",
+        "Email": "claire.beaumont@agpa-guild.org",
+        "Name": "Claire Beaumont, AIA",
+        "Persona": "Project Architect"
       }
     },
-    "bizapps-community.people.david-okafor": {
-      "Entity": "MJ_BizApps_Common: People",
-      "Id": "F3000000-0000-4000-8000-000000000004",
+    "bizapps-community.people.david-morales": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000010",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Email": "david.okafor@northstar.example",
-        "Name": "David Okafor",
-        "Organization": "northstar-regulated-services",
-        "Status": "Active",
-        "Title": "Director of Platform Security"
+        "Chapter": "Austin Central Texas Chapter",
+        "Email": "david.morales@agpa-guild.org",
+        "Name": "David Morales, AIA",
+        "Persona": "Project Architect"
       }
     },
-    "bizapps-community.people.elena-rostova": {
-      "Entity": "MJ_BizApps_Common: People",
-      "Id": "F3000000-0000-4000-8000-000000000001",
+    "bizapps-community.people.denise-washington": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000019",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Email": "elena.rostova@apexcloud.example",
-        "Name": "Elena Rostova",
-        "Organization": "apex-cloud-systems",
-        "Status": "Active",
-        "Title": "Principal Platform Architect"
+        "Chapter": "San Francisco Bay Chapter",
+        "Email": "denise.washington@agpa-guild.org",
+        "Name": "Denise Washington, PE, CBO",
+        "Persona": "Code Official"
       }
     },
-    "bizapps-community.people.marcus-chen": {
-      "Entity": "MJ_BizApps_Common: People",
-      "Id": "F3000000-0000-4000-8000-000000000002",
+    "bizapps-community.people.eleanor-vance": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000002",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Email": "marcus.chen@apexcloud.example",
-        "Name": "Marcus Chen",
-        "Organization": "apex-cloud-systems",
-        "Status": "Active",
-        "Title": "Staff Distributed Systems Engineer"
+        "Chapter": "Chicago Great Lakes Chapter",
+        "Email": "eleanor.vance@agpa-guild.org",
+        "Name": "Eleanor Vance, FAIA",
+        "Persona": "Principal"
+      }
+    },
+    "bizapps-community.people.evelyn-cho": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000024",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "San Francisco Bay Chapter",
+        "Email": "evelyn.cho@agpa-guild.org",
+        "Name": "Evelyn Cho, AIA",
+        "Persona": "Moderator"
+      }
+    },
+    "bizapps-community.people.gregory-vancemiller": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000020",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "Boston New England Chapter",
+        "Email": "gregory.vancemiller@agpa-guild.org",
+        "Name": "Gregory Vance-Miller, FAIA",
+        "Persona": "Chapter President"
+      }
+    },
+    "bizapps-community.people.hannah-osei": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000014",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "Washington DC Potomac Chapter",
+        "Email": "hannah.osei@agpa-guild.org",
+        "Name": "Hannah Osei, AIA, WELL AP",
+        "Persona": "Sustainability/Passive House Specialist"
+      }
+    },
+    "bizapps-community.people.henrik-lindholm": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000006",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "Portland Cascadia Chapter",
+        "Email": "henrik.lindholm@agpa-guild.org",
+        "Name": "Henrik Lindholm, PE, SE",
+        "Persona": "Structural/BIM Lead"
+      }
+    },
+    "bizapps-community.people.jonas-lindner": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000013",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "San Francisco Bay Chapter",
+        "Email": "jonas.lindner@agpa-guild.org",
+        "Name": "Jonas Lindner, LEED Fellow",
+        "Persona": "Sustainability/Passive House Specialist"
+      }
+    },
+    "bizapps-community.people.jordan-patel": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000025",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "Denver Mountain Chapter",
+        "Email": "jordan.patel@agpa-guild.org",
+        "Name": "Jordan Patel, Assoc. AIA",
+        "Persona": "New Member"
+      }
+    },
+    "bizapps-community.people.kenji-takahashi": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "Seattle Northwest Chapter",
+        "Email": "kenji.takahashi@agpa-guild.org",
+        "Name": "Dr. Kenji Takahashi, FAIA",
+        "Persona": "Principal"
+      }
+    },
+    "bizapps-community.people.liam-oconnor": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000017",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "Austin Central Texas Chapter",
+        "Email": "liam.oconnor@agpa-guild.org",
+        "Name": "Liam O'Connor, Assoc. AIA",
+        "Persona": "Emerging Associate"
+      }
+    },
+    "bizapps-community.people.marcus-sterling": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "New York Metro Chapter",
+        "Email": "marcus.sterling@agpa-guild.org",
+        "Name": "Marcus Sterling, AIA",
+        "Persona": "Principal"
+      }
+    },
+    "bizapps-community.people.mateo-rivera": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000015",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "Phoenix Desert Chapter",
+        "Email": "mateo.rivera@agpa-guild.org",
+        "Name": "Mateo Rivera, Assoc. AIA",
+        "Persona": "Emerging Associate"
+      }
+    },
+    "bizapps-community.people.maya-lincarter": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000005",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "Boston New England Chapter",
+        "Email": "maya.lincarter@agpa-guild.org",
+        "Name": "Maya Lin-Carter, CPHC",
+        "Persona": "Sustainability/Passive House Specialist"
+      }
+    },
+    "bizapps-community.people.nadia-almansoor": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000004",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "Phoenix Desert Chapter",
+        "Email": "nadia.almansoor@agpa-guild.org",
+        "Name": "Nadia Al-Mansoor, AIA",
+        "Persona": "Principal"
+      }
+    },
+    "bizapps-community.people.owen-pritchard": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000008",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Chapter": "San Francisco Bay Chapter",
+        "Email": "owen.pritchard@agpa-guild.org",
+        "Name": "Owen Pritchard, AIA",
+        "Persona": "Structural/BIM Lead"
       }
     },
     "bizapps-community.people.priya-nair": {
-      "Entity": "MJ_BizApps_Common: People",
-      "Id": "F3000000-0000-4000-8000-000000000003",
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000011",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Email": "priya.nair@meridianlabs.example",
-        "Name": "Priya Nair",
-        "Organization": "meridian-partner-labs",
-        "Status": "Active",
-        "Title": "Partner Solutions Architect"
+        "Chapter": "Seattle Northwest Chapter",
+        "Email": "priya.nair@agpa-guild.org",
+        "Name": "Priya Nair, AIA",
+        "Persona": "Project Architect"
       }
     },
-    "bizapps-community.people.sofia-lindholm": {
-      "Entity": "MJ_BizApps_Common: People",
-      "Id": "F3000000-0000-4000-8000-000000000005",
+    "bizapps-community.people.rachel-goldstein": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000022",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Email": "sofia.lindholm@apexcloud.example",
-        "Name": "Sofia Lindholm",
-        "Organization": "apex-cloud-systems",
-        "Status": "Muted",
-        "Title": "Release Operations Engineer"
+        "Chapter": "New York Metro Chapter",
+        "Email": "rachel.goldstein@agpa-guild.org",
+        "Name": "Rachel Goldstein, FAIA",
+        "Persona": "Moderator"
       }
     },
-    "bizapps-community.people.tomasz-kowalski": {
-      "Entity": "MJ_BizApps_Common: People",
-      "Id": "F3000000-0000-4000-8000-000000000006",
+    "bizapps-community.people.samuel-okafor": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000023",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Email": "tomasz.kowalski@meridianlabs.example",
-        "Name": "Tomasz Kowalski",
-        "Organization": "meridian-partner-labs",
-        "Status": "Removed",
-        "Title": "Former External Consultant"
+        "Chapter": "Washington DC Potomac Chapter",
+        "Email": "samuel.okafor@agpa-guild.org",
+        "Name": "Samuel Okafor, AIA",
+        "Persona": "Moderator"
       }
     },
-    "bizapps-community.permissions.david-okafor--confidential-enclave-runbooks": {
-      "Entity": "MJ_BizApps_Community: Forum Members",
-      "Id": "F4500000-0000-4000-8000-000000000006",
+    "bizapps-community.people.sofia-kowalski": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000007",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Band": "Team",
-        "CanRead": true,
-        "CanWrite": true,
-        "Name": "David Okafor @ confidential-enclave-runbooks",
-        "RoleCode": "forum-moderator",
-        "Status": "Active"
+        "Chapter": "Chicago Great Lakes Chapter",
+        "Email": "sofia.kowalski@agpa-guild.org",
+        "Name": "Sofia Kowalski, AIA",
+        "Persona": "Structural/BIM Lead"
       }
     },
-    "bizapps-community.permissions.elena-rostova--interactive-engineering-labs": {
-      "Entity": "MJ_BizApps_Community: Forum Members",
-      "Id": "F4500000-0000-4000-8000-000000000002",
+    "bizapps-community.people.thomas-lindqvist": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000012",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Band": "Team",
-        "CanRead": true,
-        "CanWrite": true,
-        "Name": "Elena Rostova @ interactive-engineering-labs",
-        "RoleCode": "forum-moderator",
-        "Status": "Active"
+        "Chapter": "Denver Mountain Chapter",
+        "Email": "thomas.lindqvist@agpa-guild.org",
+        "Name": "Thomas Lindqvist, AIA",
+        "Persona": "Project Architect"
       }
     },
-    "bizapps-community.permissions.elena-rostova--playbooks-architecture-specs": {
-      "Entity": "MJ_BizApps_Community: Forum Members",
-      "Id": "F4500000-0000-4000-8000-000000000001",
+    "bizapps-community.people.victor-kroll": {
+      "Entity": "MJ: Users",
+      "Id": "A7C40400-4E12-4B8F-9A10-000000000026",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Band": "Team",
-        "CanRead": true,
-        "CanWrite": true,
-        "Name": "Elena Rostova @ playbooks-architecture-specs",
-        "RoleCode": "forum-moderator",
-        "Status": "Active"
+        "Chapter": "New York Metro Chapter",
+        "Email": "victor.kroll@agpa-guild.org",
+        "Name": "Victor Kroll",
+        "Persona": "Revoked / Muted Member"
       }
     },
-    "bizapps-community.permissions.marcus-chen--interactive-engineering-labs": {
-      "Entity": "MJ_BizApps_Community: Forum Members",
-      "Id": "F4500000-0000-4000-8000-000000000004",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Band": "Shared",
-        "CanRead": true,
-        "CanWrite": true,
-        "Name": "Marcus Chen @ interactive-engineering-labs",
-        "RoleCode": "forum-contributor",
-        "Status": "Active"
-      }
-    },
-    "bizapps-community.permissions.marcus-chen--playbooks-architecture-specs": {
-      "Entity": "MJ_BizApps_Community: Forum Members",
-      "Id": "F4500000-0000-4000-8000-000000000003",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Band": "Shared",
-        "CanRead": true,
-        "CanWrite": true,
-        "Name": "Marcus Chen @ playbooks-architecture-specs",
-        "RoleCode": "forum-contributor",
-        "Status": "Active"
-      }
-    },
-    "bizapps-community.permissions.priya-nair--partner-sdk-playbooks": {
-      "Entity": "MJ_BizApps_Community: Forum Members",
-      "Id": "F4500000-0000-4000-8000-000000000005",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Band": "Shared",
-        "CanRead": true,
-        "CanWrite": true,
-        "Name": "Priya Nair @ partner-sdk-playbooks",
-        "RoleCode": "forum-contributor",
-        "Status": "Active"
-      }
-    },
-    "bizapps-community.permissions.sofia-lindholm--playbooks-architecture-specs": {
-      "Entity": "MJ_BizApps_Community: Forum Members",
-      "Id": "F4500000-0000-4000-8000-000000000007",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Band": "Shared",
-        "CanRead": true,
-        "CanWrite": false,
-        "Name": "Sofia Lindholm @ playbooks-architecture-specs",
-        "RoleCode": "forum-contributor",
-        "Status": "Muted"
-      }
-    },
-    "bizapps-community.permissions.tomasz-kowalski--partner-sdk-playbooks": {
-      "Entity": "MJ_BizApps_Community: Forum Members",
-      "Id": "F4500000-0000-4000-8000-000000000008",
-      "AppSlug": "bizapps-community",
-      "KeyFields": {
-        "Band": "Shared",
-        "CanRead": false,
-        "CanWrite": false,
-        "Name": "Tomasz Kowalski @ partner-sdk-playbooks",
-        "RoleCode": "forum-guest",
-        "Status": "Removed"
-      }
-    },
-    "bizapps-community.replies.reply-01": {
+    "bizapps-community.posts.2027-agpa-symposium-priority-technical-track": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000001",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000043",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 01 (2026-Q1)",
-        "Period": "2026-Q1",
-        "ReplyDepth": 1,
-        "Status": "Published"
+        "Forum": "agpa-standards-ideation",
+        "Name": "2027 AGPA Annual Practice Symposium: Select Priority Technical Track",
+        "PostTypeCode": "poll-or-form",
+        "Slug": "2027-agpa-symposium-priority-technical-track",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.replies.reply-02": {
+    "bizapps-community.posts.agpa-mass-timber-moisture-management-playbook": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000002",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000045",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 02 (2026-Q1)",
-        "Period": "2026-Q1",
-        "ReplyDepth": 2,
-        "Status": "Published"
+        "Forum": "timber-retrofit-playbooks",
+        "Name": "AGPA Mass Timber Moisture Management & Site Protection Playbook v2.4",
+        "PostTypeCode": "collaborative-doc",
+        "Slug": "agpa-mass-timber-moisture-management-playbook",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.replies.reply-03": {
+    "bizapps-community.posts.ai-rendering-provenance-guidelines-concept-studio": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000003",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000068",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 03 (2026-Q2)",
-        "Period": "2026-Q2",
-        "ReplyDepth": 3,
-        "Status": "Resolved"
+        "Forum": "emerging-practice-studio",
+        "Name": "AI Rendering Provenance & Client Attribution Guidelines for Concept Design Studio Reviews",
+        "PostTypeCode": "discussion",
+        "Slug": "ai-rendering-provenance-guidelines-concept-studio",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.replies.reply-04": {
+    "bizapps-community.posts.aia-a201-rfi-review-liability-means-and-methods": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000004",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000015",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 04 (2026-Q3)",
-        "Period": "2026-Q3",
-        "ReplyDepth": 1,
-        "Status": "Answered"
+        "Forum": "aia-contracts-risk-counsel",
+        "Name": "Under AIA A201 Article 4, when does an Architect RFI review shift liability for means and methods?",
+        "PostTypeCode": "question",
+        "Slug": "aia-a201-rfi-review-liability-means-and-methods",
+        "Status": "Answered",
+        "VisibilityBand": "Team"
       }
     },
-    "bizapps-community.replies.reply-05": {
+    "bizapps-community.posts.aia-b101-ai-deliverable-indemnification-succession-2027": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000005",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000029",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 05 (2026-Q4)",
-        "Period": "2026-Q4",
-        "ReplyDepth": 1,
-        "Status": "Published"
+        "Forum": "principals-governance-and-succession",
+        "Name": "AIA B101 AI-Assisted Deliverable Indemnification & Firm Ownership Succession Benchmarks 2027",
+        "PostTypeCode": "discussion",
+        "Slug": "aia-b101-ai-deliverable-indemnification-succession-2027",
+        "Status": "Published",
+        "VisibilityBand": "Team"
       }
     },
-    "bizapps-community.replies.reply-06": {
+    "bizapps-community.posts.ama-ibc-2027-mass-timber-egress-seismic": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000006",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000057",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 06 (2026-Q2)",
-        "Period": "2026-Q2",
-        "ReplyDepth": 1,
-        "Status": "Published"
+        "Forum": "practice-town-halls-amas",
+        "Name": "Live AMA: Inside IBC 2027 Mass Timber, Egress & Seismic Diaphragm Code Updates",
+        "PostTypeCode": "live-ama",
+        "Slug": "ama-ibc-2027-mass-timber-egress-seismic",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.replies.reply-07": {
+    "bizapps-community.posts.archived-2025-guild-ethics-ai-charter-locked": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000007",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000066",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 07 (2026-Q3)",
-        "Period": "2026-Q3",
-        "ReplyDepth": 2,
-        "Status": "Published"
+        "Forum": "agpa-town-square",
+        "Name": "Archived Policy: 2025 Guild Ethics & AI Attribution Charter (Locked)",
+        "PostTypeCode": "discussion",
+        "Slug": "archived-2025-guild-ethics-ai-charter-locked",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.replies.reply-08": {
+    "bizapps-community.posts.case-review-clt-roof-delamination-remediation": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000008",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000051",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 08 (2026-Q2)",
-        "Period": "2026-Q2",
-        "ReplyDepth": 1,
-        "Status": "Published"
+        "Forum": "timber-char-and-water-case-rounds",
+        "Name": "Case Review: Delamination Remediation on Exposed 5-Ply Douglas Fir CLT Roof Deck After Rain Event",
+        "PostTypeCode": "case-review",
+        "Slug": "case-review-clt-roof-delamination-remediation",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.replies.reply-09": {
+    "bizapps-community.posts.case-review-owner-ve-substitution-acoustic-claim": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000009",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000055",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 09 (2026-Q3)",
-        "Period": "2026-Q3",
-        "ReplyDepth": 2,
-        "Status": "Resolved"
+        "Forum": "principals-confidential-case-rounds",
+        "Name": "Case Review (Anonymized): Owner-Directed Value Engineering Substitution & Acoustic Claim",
+        "PostTypeCode": "case-review",
+        "Slug": "case-review-owner-ve-substitution-acoustic-claim",
+        "Status": "Published",
+        "VisibilityBand": "Team"
       }
     },
-    "bizapps-community.replies.reply-10": {
+    "bizapps-community.posts.eliminate-thermal-bridging-cantilevered-balconies-passive-house": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000010",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000011",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 10 (2026-Q4)",
-        "Period": "2026-Q4",
-        "ReplyDepth": 1,
-        "Status": "Archived"
+        "Forum": "passive-house-envelope-qa",
+        "Name": "How do we eliminate thermal bridging at cantilevered steel balconies on Passive House CLT facades?",
+        "PostTypeCode": "question",
+        "Slug": "eliminate-thermal-bridging-cantilevered-balconies-passive-house",
+        "Status": "Answered",
+        "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.replies.reply-11": {
+    "bizapps-community.posts.fire-resistance-char-rate-exposed-clt-ibc-2027": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000011",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000007",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 11 (2026-Q3)",
-        "Period": "2026-Q3",
-        "ReplyDepth": 1,
-        "Status": "Published"
+        "Forum": "building-codes-qa-canon",
+        "Name": "What fire-resistance rating and char-rate calculation governs exposed CLT floors under IBC 2027 Type IV-B?",
+        "PostTypeCode": "question",
+        "Slug": "fire-resistance-char-rate-exposed-clt-ibc-2027",
+        "Status": "Answered",
+        "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.replies.reply-12": {
+    "bizapps-community.posts.historic-masonry-preservation-net-zero-civic-libraries": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000012",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000067",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 12 (2026-Q4)",
-        "Period": "2026-Q4",
-        "ReplyDepth": 2,
-        "Status": "Published"
+        "Forum": "agpa-town-square",
+        "Name": "Historic Masonry Preservation Meets Net-Zero Interior Storm Windows in Civic Libraries",
+        "PostTypeCode": "discussion",
+        "Slug": "historic-masonry-preservation-net-zero-civic-libraries",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.replies.reply-13": {
+    "bizapps-community.posts.ibc-2027-type-iv-exposed-mass-timber-ceiling-debate": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000013",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000001",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 13 (2026-Q3)",
-        "Period": "2026-Q3",
-        "ReplyDepth": 1,
-        "Status": "Published"
+        "Forum": "mass-timber-engineering-forum",
+        "Name": "IBC 2027 Type IV-A/IV-B Exposed Mass Timber Ceiling Allowance & Acoustic Topping Debate",
+        "PostTypeCode": "discussion",
+        "Slug": "ibc-2027-type-iv-exposed-mass-timber-ceiling-debate",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.replies.reply-14": {
+    "bizapps-community.posts.ibc-2027-type-iv-readiness-challenge": {
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Id": "F9000000-0000-4000-8000-000000000014",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000064",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "Name": "Reply 14 (2026-Q4)",
-        "Period": "2026-Q4",
-        "ReplyDepth": 1,
-        "Status": "Draft"
+        "Forum": "agpa-town-square",
+        "Name": "IBC 2027 Type IV-A/B/C Fire & Structural Detailing Readiness Challenge",
+        "PostTypeCode": "interactive-experience",
+        "Slug": "ibc-2027-type-iv-readiness-challenge",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
       }
     },
-    "bizapps-community.roles.forum-contributor": {
+    "bizapps-community.posts.ifc-43-clash-detection-tolerances-glulam-mep": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000021",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "emerging-practice-studio",
+        "Name": "Best practice for IFC 4.3 clash detection tolerances between structural glulam beams and MEP ductwork?",
+        "PostTypeCode": "question",
+        "Slug": "ifc-43-clash-detection-tolerances-glulam-mep",
+        "Status": "Answered",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.posts.municipal-zoning-variance-adaptive-reuse-deck": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000050",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "timber-retrofit-playbooks",
+        "Name": "Municipal Zoning Variance & Adaptive Reuse Planning Board Briefing Deck",
+        "PostTypeCode": "collaborative-deck",
+        "Slug": "municipal-zoning-variance-adaptive-reuse-deck",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.posts.national-embodied-carbon-epd-benchmark-database": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000035",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "agpa-standards-ideation",
+        "Name": "Create National Embodied Carbon EPD Benchmark Database for Structural Concrete & CLT",
+        "PostTypeCode": "idea-proposal",
+        "Slug": "national-embodied-carbon-epd-benchmark-database",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.posts.office-to-residential-adaptive-reuse-daylight-wells": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000024",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "agpa-town-square",
+        "Name": "Office-to-Residential Adaptive Reuse: Deep Floorplate Daylight Wells & Energy Code Triggers",
+        "PostTypeCode": "discussion",
+        "Slug": "office-to-residential-adaptive-reuse-daylight-wells",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.posts.open-source-mass-timber-connection-acoustic-library": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000032",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "agpa-standards-ideation",
+        "Name": "Publish Open-Source Mass Timber Connection & Acoustic Assembly Detail Library",
+        "PostTypeCode": "idea-proposal",
+        "Slug": "open-source-mass-timber-connection-acoustic-library",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.posts.reciprocal-fast-track-passive-house-compact": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000034",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "agpa-standards-ideation",
+        "Name": "Launch Multi-State Reciprocal Fast-Track Compact for Passive House Certifiers",
+        "PostTypeCode": "idea-proposal",
+        "Slug": "reciprocal-fast-track-passive-house-compact",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.posts.regional-embodied-carbon-clt-cost-matrix": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000049",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "timber-retrofit-playbooks",
+        "Name": "2026-2027 Regional Embodied Carbon & CLT Cost per SqFt Benchmark Matrix",
+        "PostTypeCode": "collaborative-sheet",
+        "Slug": "regional-embodied-carbon-clt-cost-matrix",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.posts.sequence-ppd-and-pdd-ncarb-are-5-0": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000018",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "are-exam-and-axp-qa",
+        "Name": "How should emerging associates sequence PPD and PDD exams under updated NCARB ARE 5.0 objectives?",
+        "PostTypeCode": "question",
+        "Slug": "sequence-ppd-and-pdd-ncarb-are-5-0",
+        "Status": "Answered",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.posts.standardize-aia-ai-rendering-disclosure-rider": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000033",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "agpa-standards-ideation",
+        "Name": "Standardize AIA AI-Rendering & Generative Model Disclosure Rider (B101 Exhibit)",
+        "PostTypeCode": "idea-proposal",
+        "Slug": "standardize-aia-ai-rendering-disclosure-rider",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.posts.subsidize-are-exam-prep-grants-emerging-associates": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000036",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "agpa-standards-ideation",
+        "Name": "Subsidize ARE 5.0 Exam Prep Grants for First-Generation Emerging Associates",
+        "PostTypeCode": "idea-proposal",
+        "Slug": "subsidize-are-exam-prep-grants-emerging-associates",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.posts.town-hall-practice-economics-procurement-2027": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "A7C40600-4E12-4B8F-9A10-000000000062",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Forum": "practice-town-halls-amas",
+        "Name": "Town Hall: Architect Practice Economics, Public Procurement & Fee Resilience in 2027",
+        "PostTypeCode": "live-ama",
+        "Slug": "town-hall-practice-economics-procurement-2027",
+        "Status": "Published",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.roles.contributor": {
       "Entity": "MJ_BizApps_Community: Forum Role Types",
-      "Id": "F4000000-0000-4000-8000-000000000002",
+      "Id": "C8A17300-4E12-4B8F-9A10-100000000005",
       "AppSlug": "bizapps-community",
       "KeyFields": {
         "CanCreateRootPost": true,
         "CanModerateQueue": false,
-        "Code": "forum-contributor",
-        "Level": 50,
-        "Name": "Forum Contributor"
+        "Code": "contributor",
+        "Level": 200,
+        "Name": "Contributor"
       }
     },
-    "bizapps-community.roles.forum-guest": {
+    "bizapps-community.roles.expert-reviewer": {
       "Entity": "MJ_BizApps_Community: Forum Role Types",
-      "Id": "F4000000-0000-4000-8000-000000000004",
+      "Id": "C8A17300-4E12-4B8F-9A10-100000000004",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "CanCreateRootPost": false,
+        "CanCreateRootPost": true,
         "CanModerateQueue": false,
-        "Code": "forum-guest",
-        "Level": 10,
-        "Name": "External Guest"
+        "Code": "expert-reviewer",
+        "Level": 500,
+        "Name": "Expert Reviewer"
       }
     },
-    "bizapps-community.roles.forum-moderator": {
+    "bizapps-community.roles.forum-admin": {
       "Entity": "MJ_BizApps_Community: Forum Role Types",
-      "Id": "F4000000-0000-4000-8000-000000000001",
+      "Id": "C8A17300-4E12-4B8F-9A10-100000000001",
       "AppSlug": "bizapps-community",
       "KeyFields": {
         "CanCreateRootPost": true,
         "CanModerateQueue": true,
-        "Code": "forum-moderator",
-        "Level": 80,
-        "Name": "Forum Moderator"
+        "Code": "forum-admin",
+        "Level": 1000,
+        "Name": "Forum Admin"
       }
     },
-    "bizapps-community.roles.forum-reader": {
+    "bizapps-community.roles.moderator": {
       "Entity": "MJ_BizApps_Community: Forum Role Types",
-      "Id": "F4000000-0000-4000-8000-000000000003",
+      "Id": "C8A17300-4E12-4B8F-9A10-100000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "CanCreateRootPost": true,
+        "CanModerateQueue": true,
+        "Code": "moderator",
+        "Level": 800,
+        "Name": "Moderator"
+      }
+    },
+    "bizapps-community.roles.muted": {
+      "Entity": "MJ_BizApps_Community: Forum Role Types",
+      "Id": "C8A17300-4E12-4B8F-9A10-100000000007",
       "AppSlug": "bizapps-community",
       "KeyFields": {
         "CanCreateRootPost": false,
         "CanModerateQueue": false,
-        "Code": "forum-reader",
-        "Level": 20,
-        "Name": "Read-Only Member"
+        "Code": "muted",
+        "Level": 0,
+        "Name": "Muted"
       }
     },
-    "bizapps-community.spaces.partner-integration-network": {
-      "Entity": "MJ_BizApps_Community: Community Spaces",
-      "Id": "F2000000-0000-4000-8000-000000000002",
+    "bizapps-community.roles.observer": {
+      "Entity": "MJ_BizApps_Community: Forum Role Types",
+      "Id": "C8A17300-4E12-4B8F-9A10-100000000006",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "AnonymousReadMode": "Teaser Only",
-        "CommunityKind": "Special Interest Group",
-        "Name": "Partner Integration Network",
-        "Organization": "meridian-partner-labs",
-        "Slug": "partner-integration-network"
+        "CanCreateRootPost": false,
+        "CanModerateQueue": false,
+        "Code": "observer",
+        "Level": 100,
+        "Name": "Observer"
       }
     },
-    "bizapps-community.spaces.platform-architecture-commons": {
-      "Entity": "MJ_BizApps_Community: Community Spaces",
-      "Id": "F2000000-0000-4000-8000-000000000001",
+    "bizapps-community.roles.topic-host": {
+      "Entity": "MJ_BizApps_Community: Forum Role Types",
+      "Id": "C8A17300-4E12-4B8F-9A10-100000000003",
       "AppSlug": "bizapps-community",
       "KeyFields": {
-        "AnonymousReadMode": "Full Read",
-        "CommunityKind": "Association Wide",
-        "Name": "Platform Architecture Commons",
-        "Organization": "apex-cloud-systems",
-        "Slug": "platform-architecture-commons"
+        "CanCreateRootPost": true,
+        "CanModerateQueue": false,
+        "Code": "topic-host",
+        "Level": 600,
+        "Name": "Topic Host"
       }
     },
-    "bizapps-community.spaces.security-reliability-council": {
+    "bizapps-community.spaces.firm-principals-risk-council": {
       "Entity": "MJ_BizApps_Community: Community Spaces",
-      "Id": "F2000000-0000-4000-8000-000000000003",
+      "Id": "A7C40100-4E12-4B8F-9A10-000000000004",
       "AppSlug": "bizapps-community",
       "KeyFields": {
         "AnonymousReadMode": "None",
         "CommunityKind": "Working Group",
-        "Name": "Security & Reliability Council",
-        "Organization": "northstar-regulated-services",
-        "Slug": "security-reliability-council"
+        "Name": "Firm Principals & Risk Council",
+        "Slug": "firm-principals-risk-council",
+        "Visibility": "Private"
+      }
+    },
+    "bizapps-community.spaces.licensure-emerging-professionals": {
+      "Entity": "MJ_BizApps_Community: Community Spaces",
+      "Id": "A7C40100-4E12-4B8F-9A10-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "AnonymousReadMode": "Full Read",
+        "CommunityKind": "Special Interest Group",
+        "Name": "Licensure & Emerging Professionals Network",
+        "Slug": "licensure-emerging-professionals",
+        "Visibility": "Open"
+      }
+    },
+    "bizapps-community.spaces.mass-timber-sustainable-guild": {
+      "Entity": "MJ_BizApps_Community: Community Spaces",
+      "Id": "A7C40100-4E12-4B8F-9A10-000000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "AnonymousReadMode": "Teaser Only",
+        "CommunityKind": "Special Interest Group",
+        "Name": "Mass Timber & Sustainable Design Guild",
+        "Slug": "mass-timber-sustainable-guild",
+        "Visibility": "Open"
+      }
+    },
+    "bizapps-community.spaces.national-practice-commons": {
+      "Entity": "MJ_BizApps_Community: Community Spaces",
+      "Id": "A7C40100-4E12-4B8F-9A10-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "AnonymousReadMode": "Full Read",
+        "CommunityKind": "Association Wide",
+        "Name": "National Practice Commons",
+        "Slug": "national-practice-commons",
+        "Visibility": "Open"
+      }
+    },
+    "bizapps-community.topic-tags.acoustics": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000013",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Acoustics",
+        "Slug": "acoustics",
+        "Space": "mass-timber-sustainable-guild"
+      }
+    },
+    "bizapps-community.topic-tags.adaptive-reuse": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000009",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Adaptive Reuse",
+        "Slug": "adaptive-reuse",
+        "Space": "national-practice-commons"
+      }
+    },
+    "bizapps-community.topic-tags.ai-rendering": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000008",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "AI Rendering",
+        "Slug": "ai-rendering",
+        "Space": "licensure-emerging-professionals"
+      }
+    },
+    "bizapps-community.topic-tags.aia-contracts": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000006",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "AIA Contracts",
+        "Slug": "aia-contracts",
+        "Space": "firm-principals-risk-council"
+      }
+    },
+    "bizapps-community.topic-tags.are-licensure": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000007",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "ARE Licensure",
+        "Slug": "are-licensure",
+        "Space": "licensure-emerging-professionals"
+      }
+    },
+    "bizapps-community.topic-tags.bim-revit": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "BIM/Revit",
+        "Slug": "bim-revit",
+        "Space": "licensure-emerging-professionals"
+      }
+    },
+    "bizapps-community.topic-tags.construction-admin": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000019",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Construction Admin",
+        "Slug": "construction-admin",
+        "Space": "licensure-emerging-professionals"
+      }
+    },
+    "bizapps-community.topic-tags.design-build": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000018",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Design-Build",
+        "Slug": "design-build",
+        "Space": "firm-principals-risk-council"
+      }
+    },
+    "bizapps-community.topic-tags.embodied-carbon": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000016",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Embodied Carbon",
+        "Slug": "embodied-carbon",
+        "Space": "mass-timber-sustainable-guild"
+      }
+    },
+    "bizapps-community.topic-tags.facade-envelopes": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000014",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Facade Envelopes",
+        "Slug": "facade-envelopes",
+        "Space": "mass-timber-sustainable-guild"
+      }
+    },
+    "bizapps-community.topic-tags.fire-life-safety": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000021",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Fire & Life Safety",
+        "Slug": "fire-life-safety",
+        "Space": "national-practice-commons"
+      }
+    },
+    "bizapps-community.topic-tags.firm-succession": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000012",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Firm Succession",
+        "Slug": "firm-succession",
+        "Space": "firm-principals-risk-council"
+      }
+    },
+    "bizapps-community.topic-tags.historic-preservation": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000015",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Historic Preservation",
+        "Slug": "historic-preservation",
+        "Space": "national-practice-commons"
+      }
+    },
+    "bizapps-community.topic-tags.ibc-2027": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "IBC 2027",
+        "Slug": "ibc-2027",
+        "Space": "national-practice-commons"
+      }
+    },
+    "bizapps-community.topic-tags.mass-timber": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Mass Timber",
+        "Slug": "mass-timber",
+        "Space": "mass-timber-sustainable-guild"
+      }
+    },
+    "bizapps-community.topic-tags.mep-coordination": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000017",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "MEP Coordination",
+        "Slug": "mep-coordination",
+        "Space": "licensure-emerging-professionals"
+      }
+    },
+    "bizapps-community.topic-tags.net-zero-retrofit": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000005",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Net-Zero Retrofit",
+        "Slug": "net-zero-retrofit",
+        "Space": "mass-timber-sustainable-guild"
+      }
+    },
+    "bizapps-community.topic-tags.passive-house": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000004",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Passive House",
+        "Slug": "passive-house",
+        "Space": "mass-timber-sustainable-guild"
+      }
+    },
+    "bizapps-community.topic-tags.public-procurement": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000020",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Public Procurement",
+        "Slug": "public-procurement",
+        "Space": "firm-principals-risk-council"
+      }
+    },
+    "bizapps-community.topic-tags.seismic": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000010",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Seismic",
+        "Slug": "seismic",
+        "Space": "mass-timber-sustainable-guild"
+      }
+    },
+    "bizapps-community.topic-tags.thermal-bridging": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000022",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Thermal Bridging",
+        "Slug": "thermal-bridging",
+        "Space": "mass-timber-sustainable-guild"
+      }
+    },
+    "bizapps-community.topic-tags.zoning-variance": {
+      "Entity": "MJ_BizApps_Community: Forum Topic Tags",
+      "Id": "A7C40300-4E12-4B8F-9A10-000000000011",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsOfficial": true,
+        "Name": "Zoning Variance",
+        "Slug": "zoning-variance",
+        "Space": "national-practice-commons"
       }
     }
   },
   "SecurityExpectations": [
     {
-      "Identity": "elena-rostova",
+      "Identity": "rachel-goldstein",
       "Entity": "MJ_BizApps_Community: Forums",
       "Operation": "read",
       "Expect": "allow"
     },
     {
-      "Identity": "elena-rostova",
-      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
+      "Identity": "rachel-goldstein",
+      "Entity": "MJ_BizApps_Community: Forum Posts",
       "Operation": "create",
       "Expect": "allow"
     },
     {
-      "Identity": "elena-rostova",
+      "Identity": "rachel-goldstein",
       "Entity": "MJ: Artifacts",
       "Operation": "read",
       "Expect": "allow"
     },
     {
-      "Identity": "marcus-chen",
-      "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Operation": "read",
-      "Expect": "allow"
-    },
-    {
-      "Identity": "marcus-chen",
-      "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Operation": "create",
-      "Expect": "allow"
-    },
-    {
-      "Identity": "marcus-chen",
-      "Entity": "MJ_BizApps_Community: Forums",
-      "Operation": "update",
-      "Expect": "deny"
-    },
-    {
-      "Identity": "priya-nair",
+      "Identity": "eleanor-vance",
       "Entity": "MJ_BizApps_Community: Community Spaces",
       "Operation": "read",
       "Expect": "allow"
     },
     {
-      "Identity": "priya-nair",
-      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
-      "Operation": "read",
-      "Expect": "allow"
-    },
-    {
-      "Identity": "david-okafor",
+      "Identity": "eleanor-vance",
       "Entity": "MJ_BizApps_Community: Forums",
       "Operation": "read",
       "Expect": "allow"
     },
     {
-      "Identity": "david-okafor",
-      "Entity": "MJ: Artifacts",
-      "Operation": "read",
-      "Expect": "allow"
-    },
-    {
-      "Identity": "sofia-lindholm",
+      "Identity": "eleanor-vance",
       "Entity": "MJ_BizApps_Community: Forum Posts",
       "Operation": "read",
       "Expect": "allow"
     },
     {
-      "Identity": "sofia-lindholm",
+      "Identity": "kenji-takahashi",
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "kenji-takahashi",
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Operation": "create",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "samuel-okafor",
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Operation": "update",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "evelyn-cho",
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Operation": "update",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "jordan-patel",
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "jordan-patel",
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Operation": "create",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "jordan-patel",
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Operation": "update",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "victor-kroll",
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Operation": "read",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "victor-kroll",
       "Entity": "MJ_BizApps_Community: Forum Posts",
       "Operation": "create",
       "Expect": "deny"
     },
     {
-      "Identity": "sofia-lindholm",
-      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
-      "Operation": "update",
-      "Expect": "deny"
-    },
-    {
-      "Identity": "tomasz-kowalski",
-      "Entity": "MJ_BizApps_Community: Forums",
-      "Operation": "read",
-      "Expect": "deny"
-    },
-    {
-      "Identity": "tomasz-kowalski",
+      "Identity": "victor-kroll",
       "Entity": "MJ_BizApps_Community: Forum Posts",
-      "Operation": "read",
-      "Expect": "deny"
-    },
-    {
-      "Identity": "tomasz-kowalski",
-      "Entity": "MJ: Artifacts",
-      "Operation": "read",
+      "Operation": "update",
       "Expect": "deny"
     }
   ],

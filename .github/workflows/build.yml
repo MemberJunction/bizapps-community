@@ -85,7 +85,13 @@ jobs:
       - name: Enforce append-only test IDs
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: node ./.github/scripts/check-test-ids.mjs
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            node ./.github/scripts/check-test-ids.mjs --base FETCH_HEAD
+          else
+            node ./.github/scripts/check-test-ids.mjs
+          fi
 
       # PRs into next (and next itself) build against MJ next and the sibling apps' next, from
       # source, in one generated pnpm workspace; release PRs and lts/* lines install the committed

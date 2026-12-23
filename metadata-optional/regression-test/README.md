@@ -8,7 +8,14 @@ Push manually when needed:
 mj sync push --dir=metadata-optional/regression-test
 ```
 
-## World Manifest Placeholders
+## Database Prerequisite & World Manifest Placeholders
+
+Before running UI regression tests against MJ Explorer, seed the canonical `ARCH-WORLD` (AGPA) database rows via:
+
+```bash
+node scripts/world/arch-world-loader.mjs --apply-db --dialect sqlserver
+# or --dialect postgres
+```
 
 All regression test definitions consume the persisted PascalCase `world-manifest.community.json` emitted by `IT-COMMUNITY-0001` (`noTeardown: true`) using MemberJunction's `ResolveWorldVariables` grammar:
 
