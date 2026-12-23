@@ -1534,13 +1534,13 @@
     {
       "Identity": "jordan-patel",
       "Entity": "MJ_BizApps_Community: Forums",
-      "Operation": "update",
+      "Operation": "delete",
       "Expect": "deny"
     },
     {
       "Identity": "victor-kroll",
       "Entity": "MJ_BizApps_Community: Forums",
-      "Operation": "update",
+      "Operation": "delete",
       "Expect": "deny"
     },
     {

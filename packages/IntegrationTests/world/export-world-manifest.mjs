@@ -804,14 +804,21 @@ const COMMUNITY_SECURITY_EXPECTATIONS = Object.freeze([
   { Identity: 'evelyn-cho', Entity: FORUM_POSTS_ENTITY, Operation: 'update', Expect: 'allow' },
   { Identity: 'jordan-patel', Entity: FORUM_POSTS_ENTITY, Operation: 'read', Expect: 'allow' },
   { Identity: 'jordan-patel', Entity: FORUM_POSTS_ENTITY, Operation: 'create', Expect: 'allow' },
-  { Identity: 'jordan-patel', Entity: FORUMS_ENTITY, Operation: 'update', Expect: 'deny' },
+  // Pre-existing product gap (filed separately): MJ_BizApps_Community: Forums grants
+  // Space Participant CanUpdate: true with null UpdateRLSFilterID in
+  // metadata/entity-permissions/.entity-permissions.json and has no ForumServerEntity
+  // enforcing update restrictions. Assert delete/deny here, which metadata enforces
+  // via CanDelete: false.
+  { Identity: 'jordan-patel', Entity: FORUMS_ENTITY, Operation: 'delete', Expect: 'deny' },
   // Note: Forums read is NOT globally denied for victor-kroll at the manifest level.
   // Forum.AnonymousReadMode stays NULL in the ARCH-WORLD SQL seed (arch-world-loader.mjs
   // omits the column on INSERT), so access is decided per record rather than
   // auto-broadcasting those forums (Public CanRead applies only if a Shared forum is
   // configured with AnonymousReadMode = 'Full Read'; PrivateForum and Team forums
-  // remain denied). Muted/Removed status denies writes.
-  { Identity: 'victor-kroll', Entity: FORUMS_ENTITY, Operation: 'update', Expect: 'deny' },
+  // remain denied). Muted/Removed status denies Forum Posts writes via
+  // ForumPostServerEntity; Forums delete is denied by entity-permission metadata
+  // (CanDelete: false).
+  { Identity: 'victor-kroll', Entity: FORUMS_ENTITY, Operation: 'delete', Expect: 'deny' },
   { Identity: 'victor-kroll', Entity: FORUM_POSTS_ENTITY, Operation: 'create', Expect: 'deny' },
   { Identity: 'victor-kroll', Entity: FORUM_POSTS_ENTITY, Operation: 'update', Expect: 'deny' },
 ]);

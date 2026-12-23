@@ -41,7 +41,11 @@ mj sync push --dir=metadata-optional/integration-test
   )
     INSERT INTO __mj.UserRole (UserID, RoleID) VALUES ('A7C40400-4E12-4B8F-9A10-000000000023', @spRoleId);
   ```
-  - For live `REG-COMMUNITY-*` runs, the test run identity must be **`samuel-okafor`** (`samuel.okafor@agpa-guild.org`, active member of all 3 open spaces with `'Space Participant'`) **or** a user holding a non-RLS MJ role.
+  - For live `REG-COMMUNITY-*` runs, use the per-test identities declared in [`metadata-optional/regression-test/README.md`](../regression-test/README.md):
+    - **`REG-COMMUNITY-0001`** uses **`samuel-okafor`** (`samuel.okafor@agpa-guild.org`, active member of all 3 open spaces with `'Space Participant'`).
+    - **`REG-COMMUNITY-0002`** uses **`rachel-goldstein`** (`rachel.goldstein@agpa-guild.org`, `ARCH_MEMBERS[21]`), who owns the seeded interactive quiz `Artifact` and `ArtifactVersion` (`IBC 2027 Mass Timber Readiness Challenge`) and is an active member of all 3 open spaces.
+    - The run identity also needs a role with read access to **`MJ_BizApps_Community: Forum Topic Tags`** (e.g., granting **`UI`** alongside **`Space Participant`**) so Hub load queries do not fail with permission or console errors.
+    - When reaching Explorer via `docker/regression/scripts/dev-auth-proxy.cjs`, set `MJ_DEV_AUTH_ENABLED=1` and **`DEV_AUTH_EMAIL_SUFFIX=@agpa-guild.org`** (the proxy defaults to `@regression.test`).
 - **Emit `world-manifest.community.json` (prerequisite for `REG-COMMUNITY-*`)**:
   - The bare command below emits a **community-only** manifest (1 layer: `bizapps-community`):
     ```bash

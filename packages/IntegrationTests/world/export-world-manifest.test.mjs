@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ARCH_ANSWER_POSTS,
   ARCH_COMMUNITY_SPACES,
+  ARCH_FORUM_MEMBERS,
   ARCH_FORUM_ROLE_TYPES,
   ARCH_INTERACTIVE_POSTS,
   ARCH_MEMBERS,
@@ -794,6 +795,131 @@ describe('bizapps-community WorldManifest emitter', () => {
       assert.ok(
         membership,
         `REG-COMMUNITY-0002 bound identity "${boundEmail}" must be an Active member of open space "${space.Slug}"`,
+      );
+    }
+  });
+
+  it('verifies every community deny expectation against entity-permissions metadata or explicit server-side enforcement', () => {
+    const manifest = buildCommunityWorldManifest({
+      generatedAt: FIXED_GENERATED_AT,
+      gitSha: FIXED_GIT_SHA,
+    });
+    const permissionsPath = join(
+      REPO_ROOT,
+      'metadata',
+      'entity-permissions',
+      '.entity-permissions.json',
+    );
+    const permissionRows = JSON.parse(readFileSync(permissionsPath, 'utf8'));
+    const ENTITY_LOOKUP_PREFIX = '@lookup:MJ: Entities.Name=';
+    const ROLE_LOOKUP_PREFIX = '@lookup:MJ: Roles.Name=';
+
+    const permissionMap = new Map();
+    for (const row of permissionRows) {
+      const rawEntity = String(row?.fields?.EntityID ?? '');
+      const rawRole = String(row?.fields?.RoleID ?? '');
+      const entityName = rawEntity.startsWith(ENTITY_LOOKUP_PREFIX)
+        ? rawEntity.slice(ENTITY_LOOKUP_PREFIX.length)
+        : rawEntity;
+      const roleName = rawRole.startsWith(ROLE_LOOKUP_PREFIX)
+        ? rawRole.slice(ROLE_LOOKUP_PREFIX.length)
+        : rawRole;
+      permissionMap.set(`${entityName}|${roleName}`, row.fields);
+    }
+
+    const OPERATION_FIELDS = {
+      read: { canField: 'CanRead', rlsField: 'ReadRLSFilterID' },
+      create: { canField: 'CanCreate', rlsField: 'CreateRLSFilterID' },
+      update: { canField: 'CanUpdate', rlsField: 'UpdateRLSFilterID' },
+      delete: { canField: 'CanDelete', rlsField: 'DeleteRLSFilterID' },
+    };
+
+    const forumPostServerEntitySource = readFileSync(
+      join(
+        REPO_ROOT,
+        'packages',
+        'CoreEntitiesServer',
+        'src',
+        'entities',
+        'ForumPostServerEntity.ts',
+      ),
+      'utf8',
+    );
+    const enforcesMutedOrRemoved = forumPostServerEntitySource.includes(
+      "member.Status === 'Removed' || member.Status === 'Muted'",
+    );
+    assert.equal(
+      enforcesMutedOrRemoved,
+      true,
+      'ForumPostServerEntity.ts must reject writes from Muted or Removed members',
+    );
+
+    const victorMember = ARCH_MEMBERS.find((m) => m.Email === 'victor.kroll@agpa-guild.org');
+    assert.ok(victorMember, 'Expected victor-kroll in ARCH_MEMBERS');
+    const victorHasMutedOrRemovedForumStatus = ARCH_FORUM_MEMBERS.some(
+      (fm) => fm.UserID === victorMember.ID && (fm.Status === 'Muted' || fm.Status === 'Removed'),
+    );
+    assert.equal(
+      victorHasMutedOrRemovedForumStatus,
+      true,
+      'Expected victor-kroll to have Muted or Removed status in ARCH_FORUM_MEMBERS',
+    );
+
+    // Explicit allow-list of community deny rows enforced in ServerEntity.Validate()
+    // rather than entity-permission metadata / RLS filters.
+    const SERVER_SIDE_ENFORCED_DENIES = new Map([
+      [
+        'victor-kroll|MJ_BizApps_Community: Forum Posts|create',
+        'ForumPostServerEntity.ts denies create when member.Status is Muted or Removed',
+      ],
+      [
+        'victor-kroll|MJ_BizApps_Community: Forum Posts|update',
+        'ForumPostServerEntity.ts denies update when member.Status is Muted or Removed',
+      ],
+    ]);
+
+    const communityDenies = manifest.SecurityExpectations.filter(
+      (exp) => exp.Expect === 'deny' && exp.Entity.startsWith('MJ_BizApps_Community:'),
+    );
+    assert.ok(communityDenies.length >= 4, 'Expected at least 4 community deny expectations');
+
+    const seenAllowListedKeys = new Set();
+    for (const exp of communityDenies) {
+      const identity = manifest.Identities[exp.Identity];
+      assert.ok(identity, `Unknown identity "${exp.Identity}" on deny expectation`);
+      assert.ok(
+        Array.isArray(identity.RoleNames) && identity.RoleNames.length > 0,
+        `Identity "${exp.Identity}" must declare RoleNames`,
+      );
+      const fieldsForOp = OPERATION_FIELDS[exp.Operation];
+      assert.ok(
+        fieldsForOp,
+        `Unsupported operation "${exp.Operation}" for metadata permission check on ${exp.Entity}`,
+      );
+
+      const key = `${exp.Identity}|${exp.Entity}|${exp.Operation}`;
+      for (const roleName of identity.RoleNames) {
+        const perm = permissionMap.get(`${exp.Entity}|${roleName}`);
+        if (!perm) continue;
+        const granted = perm[fieldsForOp.canField] === true;
+        const rlsFilterId =
+          typeof perm[fieldsForOp.rlsField] === 'string' ? perm[fieldsForOp.rlsField].trim() : '';
+        if (granted && !rlsFilterId) {
+          assert.ok(
+            SERVER_SIDE_ENFORCED_DENIES.has(key),
+            `Deny expectation "${key}" contradicts metadata/entity-permissions/.entity-permissions.json: ` +
+              `role "${roleName}" grants ${fieldsForOp.canField}=true with no ${fieldsForOp.rlsField} ` +
+              'and no allow-listed server-side enforcement.',
+          );
+          seenAllowListedKeys.add(key);
+        }
+      }
+    }
+
+    for (const key of SERVER_SIDE_ENFORCED_DENIES.keys()) {
+      assert.ok(
+        seenAllowListedKeys.has(key),
+        `Stale SERVER_SIDE_ENFORCED_DENIES allow-list entry: "${key}"`,
       );
     }
   });
