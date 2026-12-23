@@ -28,6 +28,7 @@
  *     --require-upstreams
  *
  * Environment variables:
+ *   MJ_WORLD_MANIFEST_PATH (preferred output override for certification)
  *   WORLD_MANIFEST_OUTPUT
  *   GIT_SHA (must be a 40-hex commit SHA; defaults to `git rev-parse HEAD` when unset)
  *   CORE_MJ_WORLD_MANIFEST_PATH (optional)
@@ -1103,6 +1104,7 @@ export function resolveWorldManifestOutputPath(options = {}) {
   return (
     options.outputPath ??
     options.config?.worldManifestPath ??
+    (process.env.MJ_WORLD_MANIFEST_PATH?.trim() || undefined) ??
     (process.env.WORLD_MANIFEST_OUTPUT?.trim() || undefined) ??
     join(resolveRepoRoot(), DEFAULT_WORLD_MANIFEST_FILENAME)
   );

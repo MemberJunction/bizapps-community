@@ -1022,5 +1022,260 @@ describe('mj-bizapps-community WorldManifest emitter', () => {
     for (const dir of cert.testMetadataDirs) {
       assert.equal(existsSync(join(REPO_ROOT, dir)), true, `certification.testMetadataDirs entry must exist: ${dir}`);
     }
+    assert.equal(cert.worldSeedScript, 'scripts/world/certify-seed-world.mjs');
+  });
+
+  it('ships MJ: Test Suites metadata matching mj-app.json certification names and test memberships', () => {
+    const mjApp = JSON.parse(readFileSync(join(REPO_ROOT, 'mj-app.json'), 'utf8'));
+    const cert = mjApp.certification;
+
+    const suiteSpecs = [
+      {
+        dir: join(REPO_ROOT, 'metadata-optional', 'integration-test'),
+        suiteFile: 'bizapps-community-integration-tests.json',
+        expectedSuiteName: cert.suiteNames[0],
+        expectedTestNames: [
+          JSON.parse(readFileSync(join(REPO_ROOT, 'metadata-optional/integration-test/tests/IT-COMMUNITY-0001.json'), 'utf8')).fields.Name,
+          JSON.parse(readFileSync(join(REPO_ROOT, 'metadata-optional/integration-test/tests/IT-COMMUNITY-0002.json'), 'utf8')).fields.Name,
+        ],
+      },
+      {
+        dir: join(REPO_ROOT, 'metadata-optional', 'regression-test'),
+        suiteFile: 'bizapps-community-regression-suite.json',
+        expectedSuiteName: cert.regressionSuiteName,
+        expectedTestNames: [
+          JSON.parse(readFileSync(join(REPO_ROOT, 'metadata-optional/regression-test/tests/REG-COMMUNITY-0001.json'), 'utf8')).fields.Name,
+          JSON.parse(readFileSync(join(REPO_ROOT, 'metadata-optional/regression-test/tests/REG-COMMUNITY-0002.json'), 'utf8')).fields.Name,
+        ],
+      },
+    ];
+
+    const seenPks = new Set();
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    for (const spec of suiteSpecs) {
+      const parentSync = JSON.parse(readFileSync(join(spec.dir, '.mj-sync.json'), 'utf8'));
+      const testsIdx = parentSync.directoryOrder.indexOf('tests');
+      const suitesIdx = parentSync.directoryOrder.indexOf('test-suites');
+      assert.ok(testsIdx >= 0, `${spec.dir}/.mj-sync.json must include "tests" in directoryOrder`);
+      assert.ok(suitesIdx > testsIdx, `${spec.dir}/.mj-sync.json must order "test-suites" after "tests"`);
+
+      const suitesSync = JSON.parse(readFileSync(join(spec.dir, 'test-suites', '.mj-sync.json'), 'utf8'));
+      assert.equal(suitesSync.entity, 'MJ: Test Suites');
+      assert.equal(suitesSync.pull.relatedEntities['MJ: Test Suite Tests'].foreignKey, 'SuiteID');
+
+      const suiteDoc = JSON.parse(readFileSync(join(spec.dir, 'test-suites', spec.suiteFile), 'utf8'));
+      assert.equal(suiteDoc.fields.Name, spec.expectedSuiteName);
+      assert.equal(suiteDoc.fields.Status, 'Active');
+      assert.match(suiteDoc.primaryKey.ID, uuidRe);
+      assert.equal(seenPks.has(suiteDoc.primaryKey.ID.toUpperCase()), false);
+      seenPks.add(suiteDoc.primaryKey.ID.toUpperCase());
+
+      const members = suiteDoc.relatedEntities['MJ: Test Suite Tests'];
+      assert.equal(Array.isArray(members), true);
+      assert.equal(members.length, spec.expectedTestNames.length);
+      for (let i = 0; i < spec.expectedTestNames.length; i += 1) {
+        assert.equal(members[i].fields.SuiteID, '@parent:ID');
+        assert.equal(members[i].fields.TestID, `@lookup:MJ: Tests.Name=${spec.expectedTestNames[i]}`);
+        assert.equal(members[i].fields.Sequence, i + 1);
+        assert.equal(members[i].fields.Status, 'Active');
+        assert.match(members[i].primaryKey.ID, uuidRe);
+        assert.equal(seenPks.has(members[i].primaryKey.ID.toUpperCase()), false);
+        seenPks.add(members[i].primaryKey.ID.toUpperCase());
+      }
+    }
+  });
+
+  it('honors MJ_WORLD_MANIFEST_PATH before WORLD_MANIFEST_OUTPUT in resolveWorldManifestOutputPath', () => {
+    const savedMj = process.env.MJ_WORLD_MANIFEST_PATH;
+    const savedLegacy = process.env.WORLD_MANIFEST_OUTPUT;
+    try {
+      process.env.WORLD_MANIFEST_OUTPUT = '/tmp/legacy-manifest.json';
+      process.env.MJ_WORLD_MANIFEST_PATH = '   ';
+      assert.equal(resolveWorldManifestOutputPath(), '/tmp/legacy-manifest.json');
+
+      process.env.MJ_WORLD_MANIFEST_PATH = '/tmp/mj-cert-manifest.json';
+      assert.equal(resolveWorldManifestOutputPath(), '/tmp/mj-cert-manifest.json');
+    } finally {
+      if (savedMj === undefined) delete process.env.MJ_WORLD_MANIFEST_PATH;
+      else process.env.MJ_WORLD_MANIFEST_PATH = savedMj;
+      if (savedLegacy === undefined) delete process.env.WORLD_MANIFEST_OUTPUT;
+      else process.env.WORLD_MANIFEST_OUTPUT = savedLegacy;
+    }
+  });
+
+  it('enforces the certify-seed-world.mjs contract (dialect, DB env, UserRole grants, manifest emission, and no SQLite fallback)', async () => {
+    const {
+      CERTIFY_REG_UI_IDENTITY_SLUGS,
+      buildCanonicalUserRoleGrantSql,
+      buildDbConnectionConfig,
+      resolveCertifyDialect,
+      runCertifySeed,
+    } = await import('../../../scripts/world/certify-seed-world.mjs');
+
+    assert.equal(resolveCertifyDialect({ DB_PLATFORM: 'sqlserver' }), 'sqlserver');
+    assert.equal(resolveCertifyDialect({ DB_PLATFORM: 'MSSQL' }), 'sqlserver');
+    assert.equal(resolveCertifyDialect({ DB_PLATFORM: 'postgres' }), 'postgres');
+    assert.equal(resolveCertifyDialect({ DB_PLATFORM: 'postgresql' }), 'postgres');
+    assert.equal(resolveCertifyDialect({ DB_PLATFORM: 'pg' }), 'postgres');
+
+    for (const badPlatform of [undefined, '', 'sqlite', 'memory', 'mysql']) {
+      assert.throws(
+        () => resolveCertifyDialect(badPlatform === undefined ? {} : { DB_PLATFORM: badPlatform }),
+        /DB_PLATFORM/,
+      );
+    }
+
+    assert.throws(() => buildDbConnectionConfig('sqlserver', {}), /Missing SQL Server/);
+    assert.throws(() => buildDbConnectionConfig('postgres', {}), /Missing PostgreSQL/);
+
+    const mssqlCfg = buildDbConnectionConfig('sqlserver', {
+      DB_HOST: 'sql.internal',
+      DB_PORT: '1434',
+      DB_DATABASE: 'MJ_Cert',
+      DB_USERNAME: 'sa',
+      DB_PASSWORD: 'test-password',
+    });
+    assert.equal(mssqlCfg.kind, 'params');
+    assert.equal(mssqlCfg.config.server, 'sql.internal');
+    assert.equal(mssqlCfg.config.port, 1434);
+    assert.equal(mssqlCfg.config.database, 'MJ_Cert');
+
+    const pgCfg = buildDbConnectionConfig('postgres', {
+      PG_HOST: 'pg.internal',
+      PG_PORT: '5433',
+      PG_DATABASE: 'mj_cert',
+      PG_USER: 'mj',
+      PG_PASSWORD: 'test-password',
+    });
+    assert.equal(pgCfg.kind, 'params');
+    assert.equal(pgCfg.config.host, 'pg.internal');
+    assert.equal(pgCfg.config.port, 5433);
+    assert.equal(pgCfg.config.database, 'mj_cert');
+
+    const pgUrlCfg = buildDbConnectionConfig('postgres', {
+      DATABASE_URL: 'postgres://mj:test@db.internal:5432/mj_cert',
+    });
+    assert.equal(pgUrlCfg.kind, 'url');
+
+    const sampleManifest = buildCommunityWorldManifest({
+      generatedAt: FIXED_GENERATED_AT,
+      gitSha: FIXED_GIT_SHA,
+    });
+    for (const dialect of ['sqlserver', 'postgres']) {
+      const sqlText = buildCanonicalUserRoleGrantSql(dialect, sampleManifest.Identities);
+      assert.match(sqlText, /Space Participant/);
+      assert.match(sqlText, /'UI'/);
+      for (const [slug, identity] of Object.entries(sampleManifest.Identities)) {
+        assert.ok(sqlText.includes(identity.UserId), `Expected ${dialect} grant SQL to include ${slug}`);
+      }
+      for (const uiSlug of CERTIFY_REG_UI_IDENTITY_SLUGS) {
+        const uiUserId = sampleManifest.Identities[uiSlug].UserId;
+        assert.match(sqlText, new RegExp(`${uiUserId}[\\s\\S]{0,220}ui_role_id|${uiUserId}[\\s\\S]{0,220}@uiRoleId`));
+      }
+      const victorId = sampleManifest.Identities['victor-kroll'].UserId;
+      const victorMatches = sqlText.match(new RegExp(victorId, 'g')) ?? [];
+      assert.equal(
+        victorMatches.length,
+        dialect === 'sqlserver' ? 2 : 2,
+        `victor-kroll must receive Space Participant only (not UI) in ${dialect}`,
+      );
+    }
+    assert.throws(
+      () => buildCanonicalUserRoleGrantSql('sqlserver', sampleManifest.Identities, { mjSchema: 'bad; DROP TABLE x' }),
+      /Invalid mjSchema/,
+    );
+
+    const tempDir = mkdtempSync(join(tmpdir(), 'mj-community-cert-seed-'));
+    try {
+      const manifestOut = join(tempDir, 'world-manifest.community.json');
+      const calls = [];
+      const result = await runCertifySeed({
+        env: {
+          DB_PLATFORM: 'postgres',
+          DB_HOST: 'pg.internal',
+          DB_DATABASE: 'mj_cert',
+          DB_USERNAME: 'mj',
+          DB_PASSWORD: 'test-password',
+          MJ_WORLD_MANIFEST_PATH: manifestOut,
+        },
+        gitSha: FIXED_GIT_SHA,
+        generatedAt: FIXED_GENERATED_AT,
+        executeSeed: async ({ dialect, connection }) => {
+          calls.push(`seed:${dialect}:${connection.config.host}`);
+        },
+        executeRoleGrants: async ({ dialect, sql }) => {
+          calls.push(`grants:${dialect}:${sql.includes('Space Participant')}`);
+        },
+      });
+      assert.deepEqual(calls, ['seed:postgres:pg.internal', 'grants:postgres:true']);
+      assert.equal(result.outputPath, manifestOut);
+      assert.equal(existsSync(manifestOut), true);
+      const written = JSON.parse(readFileSync(manifestOut, 'utf8'));
+      const check = validateWorldManifest(written);
+      assert.equal(check.valid, true, check.errors.join('; '));
+      assert.equal(written.Layer.AppSlug, COMMUNITY_APP_SLUG);
+      assert.equal(written.Layer.GitSha, FIXED_GIT_SHA);
+
+      const failOut = join(tempDir, 'should-not-exist.json');
+      await assert.rejects(
+        () =>
+          runCertifySeed({
+            env: {
+              DB_PLATFORM: 'sqlserver',
+              DB_DATABASE: 'mj_cert',
+              DB_USERNAME: 'sa',
+              DB_PASSWORD: 'test-password',
+              MJ_WORLD_MANIFEST_PATH: failOut,
+            },
+            gitSha: FIXED_GIT_SHA,
+            executeSeed: async () => {
+              throw new Error('simulated db seed failure');
+            },
+            executeRoleGrants: async () => {},
+          }),
+        /simulated db seed failure/,
+      );
+      assert.equal(existsSync(failOut), false, 'Manifest must not be written when seeding fails');
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+
+    const mjApp = JSON.parse(readFileSync(join(REPO_ROOT, 'mj-app.json'), 'utf8'));
+    const seedScript = join(REPO_ROOT, mjApp.certification.worldSeedScript);
+    const cleanEnv = { ...process.env };
+    for (const k of [
+      'DB_PLATFORM',
+      'DB_HOST',
+      'DB_PORT',
+      'DB_DATABASE',
+      'DB_USERNAME',
+      'DB_USER',
+      'DB_PASSWORD',
+      'PG_HOST',
+      'PGHOST',
+      'PG_DATABASE',
+      'PGDATABASE',
+      'PG_USER',
+      'PGUSER',
+      'PG_PASSWORD',
+      'PGPASSWORD',
+      'DATABASE_URL',
+      'ARCH_WORLD_MSSQL_URL',
+      'ARCH_WORLD_PG_URL',
+    ]) {
+      delete cleanEnv[k];
+    }
+
+    const noEnvRun = spawnSync(process.execPath, [seedScript], { env: cleanEnv, encoding: 'utf8' });
+    assert.notEqual(noEnvRun.status, 0, 'worldSeedScript must exit non-zero when DB_PLATFORM and DB vars are unset');
+    assert.match(noEnvRun.stderr, /DB_PLATFORM/);
+
+    const sqliteRun = spawnSync(process.execPath, [seedScript], {
+      env: { ...cleanEnv, DB_PLATFORM: 'sqlite' },
+      encoding: 'utf8',
+    });
+    assert.notEqual(sqliteRun.status, 0, 'worldSeedScript must refuse DB_PLATFORM=sqlite');
+    assert.match(sqliteRun.stderr, /SQLite and in-memory fallbacks are disabled/);
   });
 });

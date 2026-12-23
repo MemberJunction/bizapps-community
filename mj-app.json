@@ -95,7 +95,7 @@
     "suiteNames": [
       "BizApps Community Integration Tests"
     ],
-    "worldSeedScript": "scripts/world/arch-world-loader.mjs",
+    "worldSeedScript": "scripts/world/certify-seed-world.mjs",
     "worldManifestPath": "world-manifest.community.json",
     "regressionSuiteName": "BizApps Community Regression Suite",
     "uiRegressionEnabled": true,
