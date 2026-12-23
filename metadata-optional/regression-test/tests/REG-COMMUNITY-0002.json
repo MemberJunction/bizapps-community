@@ -1,0 +1,46 @@
+{
+  "fields": {
+    "TypeID": "@lookup:MJ: Test Types.Name=Computer Use",
+    "Name": "REG-COMMUNITY-0002 - Community Hub Artifact Viewer Drawer & Revoked Fallback",
+    "Description": "Verify Category A MJ: Artifacts viewing (ForumArtifactPost and ForumInteractivePost) inside the Community Hub Playbooks tab slide-over drawer, plus fail-closed fallback rendering when an artifact is missing or revoked.",
+    "InputDefinition": {
+      "goal": "Open the Community Hub at {{baseUrl}}/app/community and switch to the Playbooks / Living Co-Authoring tab. Select {{world.records.bizapps-community.artifact-posts.pinned-version.KeyFields.Name}} (ID {{world.records.bizapps-community.artifact-posts.pinned-version}}) and open the artifact viewer drawer to verify versioned rendering. Next open {{world.records.bizapps-community.interactive-posts.interactive-pinned-version.KeyFields.Name}} (ID {{world.records.bizapps-community.interactive-posts.interactive-pinned-version}}) to confirm the interactive component artifact loads and Escape closes the drawer. Finally select {{world.records.bizapps-community.artifact-posts.missing-revoked-artifact.KeyFields.Name}} (ID {{world.records.bizapps-community.artifact-posts.missing-revoked-artifact}}) and verify the graceful fallback banner renders with zero raw markdown leaks and zero console errors.",
+      "startUrl": "{{baseUrl}}/app/community"
+    },
+    "ExpectedOutcomes": {
+      "summary": "Community Hub Playbooks tab opens pinned document and interactive artifact drawers cleanly, dismisses via Escape, and shows a markdown-free fallback banner for revoked artifacts with zero console errors.",
+      "judgeValidationCriteria": [
+        "Opening {{world.records.bizapps-community.artifact-posts.pinned-version.KeyFields.Name}} in the Community Hub artifact viewer drawer displays the pinned version of {{world.records.bizapps-community.artifacts.zero-downtime-api-key-rotation-playbook.KeyFields.Name}}.",
+        "Opening {{world.records.bizapps-community.interactive-posts.interactive-pinned-version.KeyFields.Name}} renders the interactive component {{world.records.bizapps-community.artifacts.webhook-backoff-capacity-simulator.KeyFields.Name}} and closes cleanly on Escape.",
+        "Selecting {{world.records.bizapps-community.artifact-posts.missing-revoked-artifact.KeyFields.Name}} displays a graceful fallback notice with zero raw markdown tokens and zero browser console errors."
+      ]
+    },
+    "Configuration": {
+      "testId": "REG-COMMUNITY-0002",
+      "worldManifestPath": "world-manifest.community.json",
+      "dependsOnTests": [
+        "IT-COMMUNITY-0001"
+      ],
+      "playwrightBridge": {
+        "config": "playwright.config.mjs"
+      },
+      "oracles": [
+        {
+          "type": "llm-judge",
+          "config": {
+            "criteria": [
+              "Community Hub opens {{world.records.bizapps-community.artifact-posts.pinned-version.KeyFields.Name}} and {{world.records.bizapps-community.interactive-posts.interactive-pinned-version.KeyFields.Name}} cleanly and handles {{world.records.bizapps-community.artifact-posts.missing-revoked-artifact.KeyFields.Name}} with a clean fallback notice."
+            ]
+          }
+        },
+        {
+          "type": "no-console-errors"
+        }
+      ]
+    },
+    "Status": "Active"
+  },
+  "primaryKey": {
+    "ID": "95DE43C3-8D7F-41E5-A0BE-DC19F761B8B2"
+  }
+}

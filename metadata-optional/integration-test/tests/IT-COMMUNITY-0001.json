@@ -1,0 +1,37 @@
+{
+  "fields": {
+    "TypeID": "@lookup:MJ: Test Types.Name=Integration Test",
+    "Name": "IT-COMMUNITY-0001 - Community World Verification & 4-Way Manifest Emission",
+    "Description": "Verifies the canonical bizapps-community multi-tenant artifact world (65 records across 11 entity groups in packages/IntegrationTests/world/community-artifact-world.mjs) with noTeardown enabled, checks SQLite FK integrity and seed density, and emits the PascalCase world-manifest.community.json merging all 4 upstream manifests (bizapps-common, bizapps-tasks, bizapps-collaboration, bizapps-forms) plus optional core-mj.",
+    "InputDefinition": {
+      "emitterScript": "packages/IntegrationTests/world/export-world-manifest.mjs",
+      "worldSource": "packages/IntegrationTests/world/community-artifact-world.mjs"
+    },
+    "ExpectedOutcomes": {
+      "summary": "The canonical community-world dataset passes >= 20 record density and zero SQLite FK violations, all bizapps-community-owned identity and record IDs match hardcoded RFC-4122 UUIDs, and PascalCase world-manifest.community.json is emitted with merged upstream layers."
+    },
+    "Configuration": {
+      "testId": "IT-COMMUNITY-0001",
+      "tier": "deterministic",
+      "transport": "server",
+      "noTeardown": true,
+      "checks": [
+        {
+          "type": "community-world",
+          "config": {
+            "worldManifestOutput": "world-manifest.community.json",
+            "coreMjManifestPath": "world-manifest.core-mj.json",
+            "commonManifestPath": "world-manifest.common.json",
+            "tasksManifestPath": "world-manifest.tasks.json",
+            "collaborationManifestPath": "world-manifest.collaboration.json",
+            "formsManifestPath": "world-manifest.forms.json"
+          }
+        }
+      ]
+    },
+    "Status": "Active"
+  },
+  "primaryKey": {
+    "ID": "BB6E3547-4FAE-4EA9-AAB1-033D79E60A64"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "fields": {
+    "TypeID": "@lookup:MJ: Test Types.Name=Computer Use",
+    "Name": "REG-COMMUNITY-0001 - Community Hub Knowledge Stream & Forum Discovery Smoke",
+    "Description": "Verify the Community application default Community Hub resource (CommunityHubResource) loads the Knowledge Stream, spaces, forums, and canonical records from world-manifest.community.json with zero console errors.",
+    "InputDefinition": {
+      "goal": "Open the Community application's Community Hub at {{baseUrl}}/app/community. Verify the Knowledge Stream renders space {{world.records.bizapps-community.spaces.platform-architecture-commons.KeyFields.Name}} (ID {{world.records.bizapps-community.spaces.platform-architecture-commons}}), forums {{world.records.bizapps-community.forums.playbooks-architecture-specs.KeyFields.Name}} (ID {{world.records.bizapps-community.forums.playbooks-architecture-specs}}) and {{world.records.bizapps-community.forums.interactive-engineering-labs.KeyFields.Name}} (ID {{world.records.bizapps-community.forums.interactive-engineering-labs}}), and post {{world.records.bizapps-community.artifact-posts.pinned-version.KeyFields.Name}} (ID {{world.records.bizapps-community.artifact-posts.pinned-version}}) with zero console errors or raw markdown leaks.",
+      "startUrl": "{{baseUrl}}/app/community"
+    },
+    "ExpectedOutcomes": {
+      "summary": "Community Hub loads cleanly showing Platform Architecture Commons, its Playbooks and Interactive Engineering Labs forums, and the pinned API key rotation playbook post with zero console errors.",
+      "judgeValidationCriteria": [
+        "The Community Hub workspace loads cleanly and displays {{world.records.bizapps-community.spaces.platform-architecture-commons.KeyFields.Name}}.",
+        "Forums {{world.records.bizapps-community.forums.playbooks-architecture-specs.KeyFields.Name}} and {{world.records.bizapps-community.forums.interactive-engineering-labs.KeyFields.Name}} are visible and navigable inside Community Hub.",
+        "The knowledge stream renders {{world.records.bizapps-community.artifact-posts.pinned-version.KeyFields.Name}} without raw markdown syntax tokens or browser console errors."
+      ]
+    },
+    "Configuration": {
+      "testId": "REG-COMMUNITY-0001",
+      "worldManifestPath": "world-manifest.community.json",
+      "dependsOnTests": [
+        "IT-COMMUNITY-0001"
+      ],
+      "playwrightBridge": {
+        "config": "playwright.config.mjs"
+      },
+      "oracles": [
+        {
+          "type": "llm-judge",
+          "config": {
+            "criteria": [
+              "Community Hub displays {{world.records.bizapps-community.spaces.platform-architecture-commons.KeyFields.Name}}, {{world.records.bizapps-community.forums.playbooks-architecture-specs.KeyFields.Name}}, and {{world.records.bizapps-community.artifact-posts.pinned-version.KeyFields.Name}} with healthy navigation."
+            ]
+          }
+        },
+        {
+          "type": "no-console-errors"
+        }
+      ]
+    },
+    "Status": "Active"
+  },
+  "primaryKey": {
+    "ID": "4AC9FE94-6BAF-48C6-B491-D18286051F94"
+  }
+}

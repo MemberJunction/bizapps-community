@@ -1,0 +1,972 @@
+{
+  "SchemaVersion": 1,
+  "GeneratedAt": "2026-12-22T00:00:00.000Z",
+  "Layer": {
+    "AppSlug": "bizapps-community",
+    "Version": "7.0.0",
+    "GitSha": "0000000000000000000000000000000000000000",
+    "HasNewCommitsSincePriorEdge": true,
+    "DependsOn": [
+      "core-mj",
+      "bizapps-common",
+      "bizapps-tasks",
+      "bizapps-collaboration",
+      "bizapps-forms"
+    ]
+  },
+  "Layers": [
+    {
+      "AppSlug": "bizapps-community",
+      "Version": "7.0.0",
+      "GitSha": "0000000000000000000000000000000000000000",
+      "HasNewCommitsSincePriorEdge": true,
+      "DependsOn": [
+        "core-mj",
+        "bizapps-common",
+        "bizapps-tasks",
+        "bizapps-collaboration",
+        "bizapps-forms"
+      ]
+    }
+  ],
+  "Identities": {
+    "david-okafor": {
+      "UserId": "F3000000-0000-4000-8000-000000000004",
+      "Email": "david.okafor@northstar.example",
+      "AppSlug": "bizapps-community",
+      "Description": "David Okafor (Director of Platform Security; Active)",
+      "RoleNames": [
+        "Forum Moderator"
+      ],
+      "TenantKey": "northstar-regulated-services"
+    },
+    "elena-rostova": {
+      "UserId": "F3000000-0000-4000-8000-000000000001",
+      "Email": "elena.rostova@apexcloud.example",
+      "AppSlug": "bizapps-community",
+      "Description": "Elena Rostova (Principal Platform Architect; Active)",
+      "RoleNames": [
+        "Forum Moderator"
+      ],
+      "TenantKey": "apex-cloud-systems"
+    },
+    "marcus-chen": {
+      "UserId": "F3000000-0000-4000-8000-000000000002",
+      "Email": "marcus.chen@apexcloud.example",
+      "AppSlug": "bizapps-community",
+      "Description": "Marcus Chen (Staff Distributed Systems Engineer; Active)",
+      "RoleNames": [
+        "Forum Contributor"
+      ],
+      "TenantKey": "apex-cloud-systems"
+    },
+    "priya-nair": {
+      "UserId": "F3000000-0000-4000-8000-000000000003",
+      "Email": "priya.nair@meridianlabs.example",
+      "AppSlug": "bizapps-community",
+      "Description": "Priya Nair (Partner Solutions Architect; Active)",
+      "RoleNames": [
+        "Forum Contributor"
+      ],
+      "TenantKey": "meridian-partner-labs"
+    },
+    "sofia-lindholm": {
+      "UserId": "F3000000-0000-4000-8000-000000000005",
+      "Email": "sofia.lindholm@apexcloud.example",
+      "AppSlug": "bizapps-community",
+      "Description": "Sofia Lindholm (Release Operations Engineer; Muted)",
+      "RoleNames": [
+        "Forum Contributor"
+      ],
+      "TenantKey": "apex-cloud-systems"
+    },
+    "tomasz-kowalski": {
+      "UserId": "F3000000-0000-4000-8000-000000000006",
+      "Email": "tomasz.kowalski@meridianlabs.example",
+      "AppSlug": "bizapps-community",
+      "Description": "Tomasz Kowalski (Former External Consultant; Removed)",
+      "RoleNames": [
+        "External Guest"
+      ],
+      "TenantKey": "meridian-partner-labs"
+    }
+  },
+  "Records": {
+    "bizapps-community.artifact-posts.cross-tenant-restricted": {
+      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
+      "Id": "F8000000-0000-4000-8000-000000000006",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ArtifactModality": "Document",
+        "CollaborationMode": "Comment Only",
+        "Name": "Northstar HSM Key Ceremony Runbook (Enclave Only)",
+        "Period": "2026-Q4",
+        "ScenarioTag": "cross-tenant-restricted",
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.artifact-posts.invalid-pinned-version": {
+      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
+      "Id": "F8000000-0000-4000-8000-000000000004",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ArtifactModality": "Document",
+        "CollaborationMode": "Comment Only",
+        "Name": "API Key Rotation Snapshot (Stale Pinned Version)",
+        "Period": "2026-Q3",
+        "ScenarioTag": "invalid-pinned-version",
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.artifact-posts.missing-revoked-artifact": {
+      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
+      "Id": "F8000000-0000-4000-8000-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ArtifactModality": "Document",
+        "CollaborationMode": "Comment Only",
+        "Name": "Archived Legacy Gateway Runbook (Revoked Artifact)",
+        "Period": "2026-Q2",
+        "ScenarioTag": "missing-revoked-artifact",
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.artifact-posts.partner-tenant-pinned": {
+      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
+      "Id": "F8000000-0000-4000-8000-000000000005",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ArtifactModality": "Presentation",
+        "CollaborationMode": "Comment Only",
+        "Name": "Partner OAuth2 Federation Architecture Deck",
+        "Period": "2026-Q3",
+        "ScenarioTag": "partner-tenant-pinned",
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.artifact-posts.pinned-version": {
+      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
+      "Id": "F8000000-0000-4000-8000-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ArtifactModality": "Document",
+        "CollaborationMode": "Suggest",
+        "Name": "Zero-Downtime API Key Rotation Playbook (Pinned v2)",
+        "Period": "2026-Q1",
+        "ScenarioTag": "pinned-version",
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.artifact-posts.unpinned-latest": {
+      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
+      "Id": "F8000000-0000-4000-8000-000000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ArtifactModality": "Spreadsheet",
+        "CollaborationMode": "Edit",
+        "Name": "Multi-Region Replication SLA Matrix (Live Latest)",
+        "Period": "2026-Q2",
+        "ScenarioTag": "unpinned-latest",
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.artifact-versions.multi-region-replication-sla-matrix-v1": {
+      "Entity": "MJ: Artifact Versions",
+      "Id": "F7000000-0000-4000-8000-000000000201",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Artifact": "Multi-Region Replication SLA Matrix",
+        "MimeType": "application/json",
+        "Name": "v1.0 Q1 Baseline",
+        "VersionNumber": 1
+      }
+    },
+    "bizapps-community.artifact-versions.multi-region-replication-sla-matrix-v2": {
+      "Entity": "MJ: Artifact Versions",
+      "Id": "F7000000-0000-4000-8000-000000000202",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Artifact": "Multi-Region Replication SLA Matrix",
+        "MimeType": "application/json",
+        "Name": "v2.0 Q2 Updated Targets",
+        "VersionNumber": 2
+      }
+    },
+    "bizapps-community.artifact-versions.northstar-hsm-key-ceremony-runbook-v1": {
+      "Entity": "MJ: Artifact Versions",
+      "Id": "F7000000-0000-4000-8000-000000000501",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Artifact": "Northstar HSM Key Ceremony Runbook",
+        "MimeType": "text/markdown",
+        "Name": "v1.0 Regulated Quorum Procedure",
+        "VersionNumber": 1
+      }
+    },
+    "bizapps-community.artifact-versions.partner-oauth2-federation-architecture-deck-v1": {
+      "Entity": "MJ: Artifact Versions",
+      "Id": "F7000000-0000-4000-8000-000000000401",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Artifact": "Partner OAuth2 Federation Architecture Deck",
+        "MimeType": "text/markdown",
+        "Name": "v1.0 Partner Enablement Release",
+        "VersionNumber": 1
+      }
+    },
+    "bizapps-community.artifact-versions.webhook-backoff-capacity-simulator-v1": {
+      "Entity": "MJ: Artifact Versions",
+      "Id": "F7000000-0000-4000-8000-000000000301",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Artifact": "Webhook Backoff & Capacity Simulator",
+        "MimeType": "text/html",
+        "Name": "v1.0 Basic Retry Estimator",
+        "VersionNumber": 1
+      }
+    },
+    "bizapps-community.artifact-versions.webhook-backoff-capacity-simulator-v2": {
+      "Entity": "MJ: Artifact Versions",
+      "Id": "F7000000-0000-4000-8000-000000000302",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Artifact": "Webhook Backoff & Capacity Simulator",
+        "MimeType": "text/html",
+        "Name": "v2.0 Jitter & Queue Depth Simulator",
+        "VersionNumber": 2
+      }
+    },
+    "bizapps-community.artifact-versions.zero-downtime-api-key-rotation-playbook-v1": {
+      "Entity": "MJ: Artifact Versions",
+      "Id": "F7000000-0000-4000-8000-000000000101",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Artifact": "Zero-Downtime API Key Rotation Playbook",
+        "MimeType": "text/markdown",
+        "Name": "v1.0 Initial Draft",
+        "VersionNumber": 1
+      }
+    },
+    "bizapps-community.artifact-versions.zero-downtime-api-key-rotation-playbook-v2": {
+      "Entity": "MJ: Artifact Versions",
+      "Id": "F7000000-0000-4000-8000-000000000102",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Artifact": "Zero-Downtime API Key Rotation Playbook",
+        "MimeType": "text/markdown",
+        "Name": "v2.0 Cutover Verified",
+        "VersionNumber": 2
+      }
+    },
+    "bizapps-community.artifact-versions.zero-downtime-api-key-rotation-playbook-v3": {
+      "Entity": "MJ: Artifact Versions",
+      "Id": "F7000000-0000-4000-8000-000000000103",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Artifact": "Zero-Downtime API Key Rotation Playbook",
+        "MimeType": "text/markdown",
+        "Name": "v3.0 Next Quarter Candidate",
+        "VersionNumber": 3
+      }
+    },
+    "bizapps-community.artifacts.multi-region-replication-sla-matrix": {
+      "Entity": "MJ: Artifacts",
+      "Id": "F6000000-0000-4000-8000-000000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Multi-Region Replication SLA Matrix",
+        "Space": "platform-architecture-commons",
+        "Type": "Spreadsheet",
+        "Visibility": "Always"
+      }
+    },
+    "bizapps-community.artifacts.northstar-hsm-key-ceremony-runbook": {
+      "Entity": "MJ: Artifacts",
+      "Id": "F6000000-0000-4000-8000-000000000005",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Northstar HSM Key Ceremony Runbook",
+        "Space": "security-reliability-council",
+        "Type": "Document",
+        "Visibility": "Restricted"
+      }
+    },
+    "bizapps-community.artifacts.partner-oauth2-federation-architecture-deck": {
+      "Entity": "MJ: Artifacts",
+      "Id": "F6000000-0000-4000-8000-000000000004",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Partner OAuth2 Federation Architecture Deck",
+        "Space": "partner-integration-network",
+        "Type": "Presentation",
+        "Visibility": "Always"
+      }
+    },
+    "bizapps-community.artifacts.webhook-backoff-capacity-simulator": {
+      "Entity": "MJ: Artifacts",
+      "Id": "F6000000-0000-4000-8000-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Webhook Backoff & Capacity Simulator",
+        "Space": "platform-architecture-commons",
+        "Type": "Interactive",
+        "Visibility": "Always"
+      }
+    },
+    "bizapps-community.artifacts.zero-downtime-api-key-rotation-playbook": {
+      "Entity": "MJ: Artifacts",
+      "Id": "F6000000-0000-4000-8000-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Zero-Downtime API Key Rotation Playbook",
+        "Space": "platform-architecture-commons",
+        "Type": "Document",
+        "Visibility": "Always"
+      }
+    },
+    "bizapps-community.forums.confidential-enclave-runbooks": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "F5000000-0000-4000-8000-000000000005",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Confidential Enclave Runbooks",
+        "PostingPolicy": "Moderated",
+        "Slug": "confidential-enclave-runbooks",
+        "Space": "security-reliability-council",
+        "Status": "Active",
+        "VisibilityBand": "Team"
+      }
+    },
+    "bizapps-community.forums.incident-postmortems-qa": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "F5000000-0000-4000-8000-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Incident Postmortems & Q&A",
+        "PostingPolicy": "Open",
+        "Slug": "incident-postmortems-qa",
+        "Space": "platform-architecture-commons",
+        "Status": "Active",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.forums.interactive-engineering-labs": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "F5000000-0000-4000-8000-000000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Interactive Engineering Labs",
+        "PostingPolicy": "Open",
+        "Slug": "interactive-engineering-labs",
+        "Space": "platform-architecture-commons",
+        "Status": "Active",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.forums.partner-sdk-playbooks": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "F5000000-0000-4000-8000-000000000004",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Partner SDK Playbooks",
+        "PostingPolicy": "Open",
+        "Slug": "partner-sdk-playbooks",
+        "Space": "partner-integration-network",
+        "Status": "Active",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.forums.playbooks-architecture-specs": {
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Id": "F5000000-0000-4000-8000-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Playbooks & Architecture Specs",
+        "PostingPolicy": "Open",
+        "Slug": "playbooks-architecture-specs",
+        "Space": "platform-architecture-commons",
+        "Status": "Active",
+        "VisibilityBand": "Shared"
+      }
+    },
+    "bizapps-community.interactive-posts.interactive-missing-component": {
+      "Entity": "MJ_BizApps_Community: Forum Interactive Posts",
+      "Id": "F8000000-0000-4000-8000-000000000008",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ExperienceKind": "Simulation",
+        "Name": "Retired Failover Drill Sandbox (Revoked Component)",
+        "Period": "2026-Q1",
+        "ScenarioTag": "interactive-missing-component",
+        "Status": "Archived"
+      }
+    },
+    "bizapps-community.interactive-posts.interactive-pinned-version": {
+      "Entity": "MJ_BizApps_Community: Forum Interactive Posts",
+      "Id": "F8000000-0000-4000-8000-000000000007",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "ExperienceKind": "Calculator",
+        "Name": "Webhook Backoff & Capacity Simulator (Pinned v2)",
+        "Period": "2026-Q3",
+        "ScenarioTag": "interactive-pinned-version",
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.organizations.apex-cloud-systems": {
+      "Entity": "MJ_BizApps_Common: Organizations",
+      "Id": "F1000000-0000-4000-8000-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsolationMode": "Standard",
+        "Name": "Apex Cloud Systems",
+        "Slug": "apex-cloud-systems",
+        "Tier": "Enterprise"
+      }
+    },
+    "bizapps-community.organizations.meridian-partner-labs": {
+      "Entity": "MJ_BizApps_Common: Organizations",
+      "Id": "F1000000-0000-4000-8000-000000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsolationMode": "PartnerFederated",
+        "Name": "Meridian Partner Labs",
+        "Slug": "meridian-partner-labs",
+        "Tier": "Partner"
+      }
+    },
+    "bizapps-community.organizations.northstar-regulated-services": {
+      "Entity": "MJ_BizApps_Common: Organizations",
+      "Id": "F1000000-0000-4000-8000-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "IsolationMode": "StrictTenantIsolated",
+        "Name": "Northstar Regulated Services",
+        "Slug": "northstar-regulated-services",
+        "Tier": "Regulated"
+      }
+    },
+    "bizapps-community.people.david-okafor": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "F3000000-0000-4000-8000-000000000004",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Email": "david.okafor@northstar.example",
+        "Name": "David Okafor",
+        "Organization": "northstar-regulated-services",
+        "Status": "Active",
+        "Title": "Director of Platform Security"
+      }
+    },
+    "bizapps-community.people.elena-rostova": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "F3000000-0000-4000-8000-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Email": "elena.rostova@apexcloud.example",
+        "Name": "Elena Rostova",
+        "Organization": "apex-cloud-systems",
+        "Status": "Active",
+        "Title": "Principal Platform Architect"
+      }
+    },
+    "bizapps-community.people.marcus-chen": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "F3000000-0000-4000-8000-000000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Email": "marcus.chen@apexcloud.example",
+        "Name": "Marcus Chen",
+        "Organization": "apex-cloud-systems",
+        "Status": "Active",
+        "Title": "Staff Distributed Systems Engineer"
+      }
+    },
+    "bizapps-community.people.priya-nair": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "F3000000-0000-4000-8000-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Email": "priya.nair@meridianlabs.example",
+        "Name": "Priya Nair",
+        "Organization": "meridian-partner-labs",
+        "Status": "Active",
+        "Title": "Partner Solutions Architect"
+      }
+    },
+    "bizapps-community.people.sofia-lindholm": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "F3000000-0000-4000-8000-000000000005",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Email": "sofia.lindholm@apexcloud.example",
+        "Name": "Sofia Lindholm",
+        "Organization": "apex-cloud-systems",
+        "Status": "Muted",
+        "Title": "Release Operations Engineer"
+      }
+    },
+    "bizapps-community.people.tomasz-kowalski": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "F3000000-0000-4000-8000-000000000006",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Email": "tomasz.kowalski@meridianlabs.example",
+        "Name": "Tomasz Kowalski",
+        "Organization": "meridian-partner-labs",
+        "Status": "Removed",
+        "Title": "Former External Consultant"
+      }
+    },
+    "bizapps-community.permissions.david-okafor--confidential-enclave-runbooks": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "F4500000-0000-4000-8000-000000000006",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Band": "Team",
+        "CanRead": true,
+        "CanWrite": true,
+        "Name": "David Okafor @ confidential-enclave-runbooks",
+        "RoleCode": "forum-moderator",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.permissions.elena-rostova--interactive-engineering-labs": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "F4500000-0000-4000-8000-000000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Band": "Team",
+        "CanRead": true,
+        "CanWrite": true,
+        "Name": "Elena Rostova @ interactive-engineering-labs",
+        "RoleCode": "forum-moderator",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.permissions.elena-rostova--playbooks-architecture-specs": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "F4500000-0000-4000-8000-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Band": "Team",
+        "CanRead": true,
+        "CanWrite": true,
+        "Name": "Elena Rostova @ playbooks-architecture-specs",
+        "RoleCode": "forum-moderator",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.permissions.marcus-chen--interactive-engineering-labs": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "F4500000-0000-4000-8000-000000000004",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Band": "Shared",
+        "CanRead": true,
+        "CanWrite": true,
+        "Name": "Marcus Chen @ interactive-engineering-labs",
+        "RoleCode": "forum-contributor",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.permissions.marcus-chen--playbooks-architecture-specs": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "F4500000-0000-4000-8000-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Band": "Shared",
+        "CanRead": true,
+        "CanWrite": true,
+        "Name": "Marcus Chen @ playbooks-architecture-specs",
+        "RoleCode": "forum-contributor",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.permissions.priya-nair--partner-sdk-playbooks": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "F4500000-0000-4000-8000-000000000005",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Band": "Shared",
+        "CanRead": true,
+        "CanWrite": true,
+        "Name": "Priya Nair @ partner-sdk-playbooks",
+        "RoleCode": "forum-contributor",
+        "Status": "Active"
+      }
+    },
+    "bizapps-community.permissions.sofia-lindholm--playbooks-architecture-specs": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "F4500000-0000-4000-8000-000000000007",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Band": "Shared",
+        "CanRead": true,
+        "CanWrite": false,
+        "Name": "Sofia Lindholm @ playbooks-architecture-specs",
+        "RoleCode": "forum-contributor",
+        "Status": "Muted"
+      }
+    },
+    "bizapps-community.permissions.tomasz-kowalski--partner-sdk-playbooks": {
+      "Entity": "MJ_BizApps_Community: Forum Members",
+      "Id": "F4500000-0000-4000-8000-000000000008",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Band": "Shared",
+        "CanRead": false,
+        "CanWrite": false,
+        "Name": "Tomasz Kowalski @ partner-sdk-playbooks",
+        "RoleCode": "forum-guest",
+        "Status": "Removed"
+      }
+    },
+    "bizapps-community.replies.reply-01": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 01 (2026-Q1)",
+        "Period": "2026-Q1",
+        "ReplyDepth": 1,
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.replies.reply-02": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 02 (2026-Q1)",
+        "Period": "2026-Q1",
+        "ReplyDepth": 2,
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.replies.reply-03": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 03 (2026-Q2)",
+        "Period": "2026-Q2",
+        "ReplyDepth": 3,
+        "Status": "Resolved"
+      }
+    },
+    "bizapps-community.replies.reply-04": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000004",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 04 (2026-Q3)",
+        "Period": "2026-Q3",
+        "ReplyDepth": 1,
+        "Status": "Answered"
+      }
+    },
+    "bizapps-community.replies.reply-05": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000005",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 05 (2026-Q4)",
+        "Period": "2026-Q4",
+        "ReplyDepth": 1,
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.replies.reply-06": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000006",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 06 (2026-Q2)",
+        "Period": "2026-Q2",
+        "ReplyDepth": 1,
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.replies.reply-07": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000007",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 07 (2026-Q3)",
+        "Period": "2026-Q3",
+        "ReplyDepth": 2,
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.replies.reply-08": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000008",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 08 (2026-Q2)",
+        "Period": "2026-Q2",
+        "ReplyDepth": 1,
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.replies.reply-09": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000009",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 09 (2026-Q3)",
+        "Period": "2026-Q3",
+        "ReplyDepth": 2,
+        "Status": "Resolved"
+      }
+    },
+    "bizapps-community.replies.reply-10": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000010",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 10 (2026-Q4)",
+        "Period": "2026-Q4",
+        "ReplyDepth": 1,
+        "Status": "Archived"
+      }
+    },
+    "bizapps-community.replies.reply-11": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000011",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 11 (2026-Q3)",
+        "Period": "2026-Q3",
+        "ReplyDepth": 1,
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.replies.reply-12": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000012",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 12 (2026-Q4)",
+        "Period": "2026-Q4",
+        "ReplyDepth": 2,
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.replies.reply-13": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000013",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 13 (2026-Q3)",
+        "Period": "2026-Q3",
+        "ReplyDepth": 1,
+        "Status": "Published"
+      }
+    },
+    "bizapps-community.replies.reply-14": {
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Id": "F9000000-0000-4000-8000-000000000014",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "Name": "Reply 14 (2026-Q4)",
+        "Period": "2026-Q4",
+        "ReplyDepth": 1,
+        "Status": "Draft"
+      }
+    },
+    "bizapps-community.roles.forum-contributor": {
+      "Entity": "MJ_BizApps_Community: Forum Role Types",
+      "Id": "F4000000-0000-4000-8000-000000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "CanCreateRootPost": true,
+        "CanModerateQueue": false,
+        "Code": "forum-contributor",
+        "Level": 50,
+        "Name": "Forum Contributor"
+      }
+    },
+    "bizapps-community.roles.forum-guest": {
+      "Entity": "MJ_BizApps_Community: Forum Role Types",
+      "Id": "F4000000-0000-4000-8000-000000000004",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "CanCreateRootPost": false,
+        "CanModerateQueue": false,
+        "Code": "forum-guest",
+        "Level": 10,
+        "Name": "External Guest"
+      }
+    },
+    "bizapps-community.roles.forum-moderator": {
+      "Entity": "MJ_BizApps_Community: Forum Role Types",
+      "Id": "F4000000-0000-4000-8000-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "CanCreateRootPost": true,
+        "CanModerateQueue": true,
+        "Code": "forum-moderator",
+        "Level": 80,
+        "Name": "Forum Moderator"
+      }
+    },
+    "bizapps-community.roles.forum-reader": {
+      "Entity": "MJ_BizApps_Community: Forum Role Types",
+      "Id": "F4000000-0000-4000-8000-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "CanCreateRootPost": false,
+        "CanModerateQueue": false,
+        "Code": "forum-reader",
+        "Level": 20,
+        "Name": "Read-Only Member"
+      }
+    },
+    "bizapps-community.spaces.partner-integration-network": {
+      "Entity": "MJ_BizApps_Community: Community Spaces",
+      "Id": "F2000000-0000-4000-8000-000000000002",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "AnonymousReadMode": "Teaser Only",
+        "CommunityKind": "Special Interest Group",
+        "Name": "Partner Integration Network",
+        "Organization": "meridian-partner-labs",
+        "Slug": "partner-integration-network"
+      }
+    },
+    "bizapps-community.spaces.platform-architecture-commons": {
+      "Entity": "MJ_BizApps_Community: Community Spaces",
+      "Id": "F2000000-0000-4000-8000-000000000001",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "AnonymousReadMode": "Full Read",
+        "CommunityKind": "Association Wide",
+        "Name": "Platform Architecture Commons",
+        "Organization": "apex-cloud-systems",
+        "Slug": "platform-architecture-commons"
+      }
+    },
+    "bizapps-community.spaces.security-reliability-council": {
+      "Entity": "MJ_BizApps_Community: Community Spaces",
+      "Id": "F2000000-0000-4000-8000-000000000003",
+      "AppSlug": "bizapps-community",
+      "KeyFields": {
+        "AnonymousReadMode": "None",
+        "CommunityKind": "Working Group",
+        "Name": "Security & Reliability Council",
+        "Organization": "northstar-regulated-services",
+        "Slug": "security-reliability-council"
+      }
+    }
+  },
+  "SecurityExpectations": [
+    {
+      "Identity": "elena-rostova",
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "elena-rostova",
+      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
+      "Operation": "create",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "elena-rostova",
+      "Entity": "MJ: Artifacts",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "marcus-chen",
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "marcus-chen",
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Operation": "create",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "marcus-chen",
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Operation": "update",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "priya-nair",
+      "Entity": "MJ_BizApps_Community: Community Spaces",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "priya-nair",
+      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "david-okafor",
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "david-okafor",
+      "Entity": "MJ: Artifacts",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "sofia-lindholm",
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "sofia-lindholm",
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Operation": "create",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "sofia-lindholm",
+      "Entity": "MJ_BizApps_Community: Forum Artifact Posts",
+      "Operation": "update",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "tomasz-kowalski",
+      "Entity": "MJ_BizApps_Community: Forums",
+      "Operation": "read",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "tomasz-kowalski",
+      "Entity": "MJ_BizApps_Community: Forum Posts",
+      "Operation": "read",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "tomasz-kowalski",
+      "Entity": "MJ: Artifacts",
+      "Operation": "read",
+      "Expect": "deny"
+    }
+  ],
+  "UiCoverageMap": [
+    {
+      "AppName": "Community",
+      "RequiredTestIds": [
+        "REG-COMMUNITY-0001",
+        "REG-COMMUNITY-0002"
+      ],
+      "DashboardOrResource": "Community Hub"
+    }
+  ]
+}

@@ -1,0 +1,431 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  buildCommunityWorldManifest,
+  COMMUNITY_APP_SLUG,
+  COMMUNITY_DEPENDS_ON,
+  isValidRfc4122Uuid,
+  isValidUuid,
+  mergeManifests,
+  readAppVersion,
+  resolveUpstreamManifestPaths,
+  resolveWorldVariables,
+  serializeWorldManifest,
+  validateWorldManifest,
+} from './export-world-manifest.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = join(HERE, '..', '..', '..');
+const SNAPSHOT_PATH = join(HERE, '__fixtures__', 'world-manifest.community.snapshot.json');
+const FIXED_GENERATED_AT = '2026-12-22T00:00:00.000Z';
+const FIXED_GIT_SHA = '0000000000000000000000000000000000000000';
+const RAW_UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
+const PLACEHOLDER_RE = /\{\{(world\.[A-Za-z0-9_.-]+)\}\}/g;
+
+function makeUpstreamManifest({
+  appSlug,
+  version,
+  gitSha,
+  dependsOn,
+  identities = {},
+  records = {},
+  securityExpectations = [],
+  uiCoverageMap = [],
+}) {
+  const layer = {
+    AppSlug: appSlug,
+    Version: version,
+    GitSha: gitSha,
+    HasNewCommitsSincePriorEdge: true,
+    DependsOn: dependsOn,
+  };
+  return {
+    SchemaVersion: 1,
+    GeneratedAt: FIXED_GENERATED_AT,
+    Layer: layer,
+    Layers: [layer],
+    Identities: identities,
+    Records: records,
+    SecurityExpectations: securityExpectations,
+    UiCoverageMap: uiCoverageMap,
+  };
+}
+
+describe('bizapps-community WorldManifest emitter', () => {
+  it('matches the locked byte-for-byte snapshot fixture', () => {
+    const manifest = buildCommunityWorldManifest({
+      generatedAt: FIXED_GENERATED_AT,
+      gitSha: FIXED_GIT_SHA,
+    });
+    const actual = serializeWorldManifest(manifest);
+    const expected = readFileSync(SNAPSHOT_PATH, 'utf8');
+    assert.equal(actual, expected);
+  });
+
+  it('reads Layer.Version from mj-app.json and uses strict PascalCase fields', () => {
+    const expectedVersion = readAppVersion(REPO_ROOT);
+    const manifest = buildCommunityWorldManifest({
+      generatedAt: FIXED_GENERATED_AT,
+      gitSha: FIXED_GIT_SHA,
+    });
+
+    assert.equal(manifest.SchemaVersion, 1);
+    assert.equal(manifest.GeneratedAt, FIXED_GENERATED_AT);
+    assert.equal(manifest.Layer.AppSlug, COMMUNITY_APP_SLUG);
+    assert.equal(manifest.Layer.Version, expectedVersion);
+    assert.equal(manifest.Layer.HasNewCommitsSincePriorEdge, true);
+    assert.deepEqual(manifest.Layer.DependsOn, [...COMMUNITY_DEPENDS_ON]);
+    assert.equal(manifest.Layers.length, 1);
+    assert.equal(Object.keys(manifest.Identities).length, 6);
+    assert.equal(Object.keys(manifest.Records).length, 65);
+
+    for (const [key, identity] of Object.entries(manifest.Identities)) {
+      assert.equal(isValidRfc4122Uuid(identity.UserId), true, `Identity ${key} must be RFC-4122 UUID`);
+      assert.equal(identity.AppSlug, COMMUNITY_APP_SLUG);
+      assert.ok(identity.Email.includes('@'));
+    }
+
+    const peopleRecords = Object.entries(manifest.Records).filter(([k]) =>
+      k.startsWith('bizapps-community.people.'),
+    );
+    assert.equal(peopleRecords.length, 6, 'People must remain in Records');
+
+    for (const [key, record] of Object.entries(manifest.Records)) {
+      assert.ok(key.startsWith('bizapps-community.'), `Unexpected record key: ${key}`);
+      assert.equal(record.AppSlug, COMMUNITY_APP_SLUG);
+      assert.equal(isValidRfc4122Uuid(record.Id), true, `Record ${key} must be RFC-4122 UUID`);
+      assert.equal(typeof record.KeyFields.Name, 'string');
+    }
+
+    for (const exp of manifest.SecurityExpectations) {
+      assert.ok(exp.Identity in manifest.Identities, `Security expectation references unknown identity: ${exp.Identity}`);
+    }
+  });
+
+  it('merges 4-way upstream manifests (common, tasks, collaboration, forms) plus optional core-mj', () => {
+    const coreMj = makeUpstreamManifest({
+      appSlug: 'core-mj',
+      version: '6.3.0-edge.4',
+      gitSha: '1111111111111111111111111111111111111111',
+      dependsOn: [],
+      identities: {
+        'core-admin': {
+          UserId: '10000000-0000-0000-0000-000000000001',
+          Email: 'admin@core.example',
+          AppSlug: 'core-mj',
+        },
+      },
+      records: {
+        'core-mj.roles.admin': {
+          Entity: 'MJ: Roles',
+          Id: 'core-role-composite|admin',
+          AppSlug: 'core-mj',
+          KeyFields: { Name: 'UI' },
+        },
+      },
+    });
+    const common = makeUpstreamManifest({
+      appSlug: 'bizapps-common',
+      version: '7.1.0',
+      gitSha: '2222222222222222222222222222222222222222',
+      dependsOn: ['core-mj'],
+      records: {
+        'bizapps-common.organizations.bcp': {
+          Entity: 'MJ_BizApps_Common: Organizations',
+          Id: '20000000-0000-4000-8000-000000000001',
+          AppSlug: 'bizapps-common',
+          KeyFields: { Name: 'Blue Cloud Partners' },
+        },
+      },
+    });
+    const tasks = makeUpstreamManifest({
+      appSlug: 'bizapps-tasks',
+      version: '7.0.0',
+      gitSha: '3333333333333333333333333333333333333333',
+      dependsOn: ['core-mj', 'bizapps-common'],
+      records: {
+        'bizapps-tasks.tasks.alpha': {
+          Entity: 'MJ_BizApps_Tasks: Tasks',
+          Id: 'TASK|COMPOSITE|001',
+          AppSlug: 'bizapps-tasks',
+          KeyFields: { Name: 'Alpha Task' },
+        },
+      },
+    });
+    const collab = makeUpstreamManifest({
+      appSlug: 'bizapps-collaboration',
+      version: '7.2.0',
+      gitSha: '4444444444444444444444444444444444444444',
+      dependsOn: ['core-mj', 'bizapps-common', 'bizapps-tasks'],
+      identities: {
+        ada: {
+          UserId: 'D2000001-0000-4000-8000-000000000001',
+          Email: 'ada.owner@collab-world.example',
+          AppSlug: 'bizapps-collaboration',
+        },
+      },
+      records: {
+        'bizapps-collaboration.spaces.northwind': {
+          Entity: 'MJ_BizApps_Collaboration: Spaces',
+          Id: '40000000-0000-4000-8000-000000000001',
+          AppSlug: 'bizapps-collaboration',
+          KeyFields: { Name: 'Northwind' },
+        },
+      },
+      uiCoverageMap: [
+        {
+          AppName: 'Collaboration',
+          DashboardOrResource: 'Spaces',
+          RequiredTestIds: ['REG-COLLAB-0001'],
+        },
+      ],
+    });
+    const forms = makeUpstreamManifest({
+      appSlug: 'bizapps-forms',
+      version: '7.0.0',
+      gitSha: '5555555555555555555555555555555555555555',
+      dependsOn: ['core-mj', 'bizapps-common', 'bizapps-tasks', 'bizapps-collaboration'],
+      records: {
+        'bizapps-forms.forms.intake': {
+          Entity: 'MJ_BizApps_Forms: Forms',
+          Id: '50000000-0000-4000-8000-000000000001',
+          AppSlug: 'bizapps-forms',
+          KeyFields: { Name: 'Partner Intake Form' },
+        },
+      },
+    });
+
+    const merged = buildCommunityWorldManifest({
+      generatedAt: FIXED_GENERATED_AT,
+      gitSha: FIXED_GIT_SHA,
+      upstreamManifests: [coreMj, common, tasks, collab, forms],
+    });
+
+    assert.deepEqual(
+      merged.Layers.map((l) => l.AppSlug),
+      ['core-mj', 'bizapps-common', 'bizapps-tasks', 'bizapps-collaboration', 'bizapps-forms', 'bizapps-community'],
+    );
+    assert.equal(merged.Identities['core-admin'].UserId, '10000000-0000-0000-0000-000000000001');
+    assert.equal(merged.Records['core-mj.roles.admin'].Id, 'core-role-composite|admin');
+    assert.equal(merged.Records['bizapps-tasks.tasks.alpha'].Id, 'TASK|COMPOSITE|001');
+    assert.equal(merged.Records['bizapps-forms.forms.intake'].Id, '50000000-0000-4000-8000-000000000001');
+    assert.equal(Object.keys(merged.Records).length, 65 + 5);
+    assert.equal(Object.keys(merged.Identities).length, 6 + 2);
+  });
+
+  it('rejects malformed or nil upstream identity UUIDs and non-RFC-4122 community IDs', () => {
+    assert.equal(isValidUuid('00000000-0000-0000-0000-000000000000'), false);
+    assert.equal(isValidUuid('not-a-uuid'), false);
+    assert.equal(isValidUuid('10000000-0000-0000-0000-000000000001'), true);
+    assert.equal(isValidRfc4122Uuid('10000000-0000-0000-0000-000000000001'), false);
+
+    const badUpstream = makeUpstreamManifest({
+      appSlug: 'core-mj',
+      version: '6.3.0',
+      gitSha: 'aaaa',
+      dependsOn: [],
+      identities: {
+        bad: {
+          UserId: 'not-a-uuid',
+          Email: 'bad@core.example',
+          AppSlug: 'core-mj',
+        },
+      },
+    });
+    const badRes = validateWorldManifest(badUpstream);
+    assert.equal(badRes.valid, false);
+    assert.ok(badRes.errors.some((e) => e.includes('8-4-4-4-12')));
+
+    const badCommunity = makeUpstreamManifest({
+      appSlug: COMMUNITY_APP_SLUG,
+      version: '7.0.0',
+      gitSha: 'bbbb',
+      dependsOn: [...COMMUNITY_DEPENDS_ON],
+      records: {
+        'bizapps-community.forums.bad': {
+          Entity: 'MJ_BizApps_Community: Forums',
+          Id: 'composite-not-allowed-for-self',
+          AppSlug: COMMUNITY_APP_SLUG,
+          KeyFields: { Name: 'Bad' },
+        },
+      },
+    });
+    const selfRes = validateWorldManifest(badCommunity);
+    assert.equal(selfRes.valid, false);
+    assert.ok(selfRes.errors.some((e) => e.includes('RFC-4122')));
+  });
+
+  it('warns on missing configured upstream files but fails on missing explicit env paths', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'rf-community-manifest-'));
+    const savedCommonEnv = process.env.COMMON_WORLD_MANIFEST_PATH;
+    const savedWarnings = [];
+    const origWarn = console.warn;
+    console.warn = (...args) => savedWarnings.push(args.join(' '));
+
+    try {
+      delete process.env.COMMON_WORLD_MANIFEST_PATH;
+      const missingConfigured = join(tmpDir, 'missing-common.json');
+      const paths = resolveUpstreamManifestPaths({
+        config: { commonManifestPath: missingConfigured },
+      });
+      assert.deepEqual(paths, []);
+      assert.ok(savedWarnings.some((w) => w.includes('missing-common.json')));
+
+      const existingPath = join(tmpDir, 'present-common.json');
+      writeFileSync(
+        existingPath,
+        JSON.stringify(
+          makeUpstreamManifest({
+            appSlug: 'bizapps-common',
+            version: '7.1.0',
+            gitSha: '2222',
+            dependsOn: ['core-mj'],
+          }),
+        ),
+      );
+      process.env.COMMON_WORLD_MANIFEST_PATH = existingPath;
+      assert.deepEqual(resolveUpstreamManifestPaths({}), [existingPath]);
+
+      process.env.COMMON_WORLD_MANIFEST_PATH = missingConfigured;
+      assert.throws(() => resolveUpstreamManifestPaths({}), /COMMON_WORLD_MANIFEST_PATH/);
+    } finally {
+      console.warn = origWarn;
+      if (savedCommonEnv === undefined) {
+        delete process.env.COMMON_WORLD_MANIFEST_PATH;
+      } else {
+        process.env.COMMON_WORLD_MANIFEST_PATH = savedCommonEnv;
+      }
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects conflicting layers, identities, and records during merge', () => {
+    const self = buildCommunityWorldManifest({
+      generatedAt: FIXED_GENERATED_AT,
+      gitSha: FIXED_GIT_SHA,
+    });
+    const conflictingLayer = makeUpstreamManifest({
+      appSlug: COMMUNITY_APP_SLUG,
+      version: '9.9.9',
+      gitSha: 'ffff',
+      dependsOn: [...COMMUNITY_DEPENDS_ON],
+    });
+    assert.throws(() => mergeManifests([conflictingLayer], self), /Conflicting layer metadata/);
+
+    const conflictingIdentity = makeUpstreamManifest({
+      appSlug: 'bizapps-common',
+      version: '7.1.0',
+      gitSha: 'aaaa',
+      dependsOn: ['core-mj'],
+      identities: {
+        'elena-rostova': {
+          UserId: '99999999-9999-4999-8999-999999999999',
+          Email: 'elena@other.example',
+          AppSlug: 'bizapps-common',
+        },
+      },
+    });
+    assert.throws(() => mergeManifests([conflictingIdentity], self), /Conflicting identity UUID/);
+  });
+
+  it('cross-checks UiCoverageMap against REG-COMMUNITY-*.json and enforces KeyFields.Name in judge criteria', () => {
+    const manifest = buildCommunityWorldManifest({
+      generatedAt: FIXED_GENERATED_AT,
+      gitSha: FIXED_GIT_SHA,
+    });
+    const regDir = join(REPO_ROOT, 'metadata-optional', 'regression-test', 'tests');
+    const regFiles = readdirSync(regDir).filter((f) => f.endsWith('.json') && !f.startsWith('.'));
+    const regByTestId = new Map();
+
+    for (const filename of regFiles) {
+      const parsed = JSON.parse(readFileSync(join(regDir, filename), 'utf8'));
+      const testId = parsed?.fields?.Configuration?.testId;
+      assert.ok(testId, `Missing Configuration.testId in ${filename}`);
+      regByTestId.set(testId, { filename, parsed });
+
+      // Every {{world.*}} placeholder in the entire file must resolve cleanly
+      const allPlaceholders = JSON.stringify(parsed).matchAll(PLACEHOLDER_RE);
+      for (const match of allPlaceholders) {
+        const resolved = resolveWorldVariables(`{{${match[1]}}}`, manifest);
+        assert.ok(resolved.length > 0, `Empty resolution for {{${match[1]}}} in ${filename}`);
+      }
+
+      // No bare record UUID or bare {{world.records.<key>}} in judgeValidationCriteria or oracle criteria
+      const judgeCriteria = [
+        ...(parsed?.fields?.ExpectedOutcomes?.judgeValidationCriteria ?? []),
+        ...(parsed?.fields?.Configuration?.oracles ?? []).flatMap((o) => o?.config?.criteria ?? []),
+      ];
+      assert.ok(judgeCriteria.length > 0, `Expected judge criteria in ${filename}`);
+      for (const criterion of judgeCriteria) {
+        assert.equal(
+          RAW_UUID_RE.test(criterion),
+          false,
+          `Raw UUID literal forbidden in judge criterion (${filename}): ${criterion}`,
+        );
+        for (const match of criterion.matchAll(PLACEHOLDER_RE)) {
+          const path = match[1];
+          assert.ok(
+            path.startsWith('world.records.') && path.includes('.KeyFields.'),
+            `Judge criterion must use .KeyFields.Name (found {{${path}}} in ${filename})`,
+          );
+        }
+      }
+    }
+
+    // Every UiCoverageMap RequiredTestId must map to a real REG-* test that genuinely visits that surface
+    for (const entry of manifest.UiCoverageMap) {
+      assert.ok(entry.RequiredTestIds.length > 0, `UiCoverageMap entry for ${entry.AppName} must list RequiredTestIds`);
+      for (const requiredId of entry.RequiredTestIds) {
+        assert.ok(requiredId.startsWith('REG-'), `RequiredTestId must be a REG-* test: ${requiredId}`);
+        const reg = regByTestId.get(requiredId);
+        assert.ok(reg, `UiCoverageMap RequiredTestId "${requiredId}" has no matching metadata-optional regression test file`);
+        const startUrl = String(reg.parsed?.fields?.InputDefinition?.startUrl ?? '');
+        const goal = String(reg.parsed?.fields?.InputDefinition?.goal ?? '');
+        assert.ok(
+          startUrl.includes('/app/community'),
+          `${requiredId} startUrl must target real /app/community route (saw "${startUrl}")`,
+        );
+        if (entry.DashboardOrResource) {
+          assert.ok(
+            goal.toLowerCase().includes(entry.DashboardOrResource.toLowerCase()),
+            `${requiredId} goal must genuinely visit "${entry.DashboardOrResource}"`,
+          );
+        }
+      }
+    }
+
+    // Confirm unknown placeholder fails loudly
+    assert.throws(
+      () => resolveWorldVariables('{{world.records.bizapps-community.forums.does-not-exist}}', manifest),
+      /Unknown WorldManifest record placeholder/,
+    );
+  });
+
+  it('validates IT-COMMUNITY-*.json metadata and root .gitignore anchor', () => {
+    const itDir = join(REPO_ROOT, 'metadata-optional', 'integration-test', 'tests');
+    const itFiles = readdirSync(itDir).filter((f) => f.endsWith('.json') && !f.startsWith('.')).sort();
+    assert.deepEqual(itFiles, ['IT-COMMUNITY-0001.json', 'IT-COMMUNITY-0002.json']);
+
+    const it1 = JSON.parse(readFileSync(join(itDir, 'IT-COMMUNITY-0001.json'), 'utf8'));
+    assert.equal(it1.fields.Status, 'Active');
+    assert.equal(it1.fields.Configuration.noTeardown, true);
+    assert.equal(it1.fields.Configuration.checks[0].type, 'community-world');
+
+    const it2 = JSON.parse(readFileSync(join(itDir, 'IT-COMMUNITY-0002.json'), 'utf8'));
+    assert.equal(it2.fields.Status, 'Active');
+    assert.equal(
+      it2.fields.Configuration.bundleRegistrationStatus,
+      'declarative-descriptor-pending-driver-bundle',
+    );
+
+    const gitignore = readFileSync(join(REPO_ROOT, '.gitignore'), 'utf8');
+    assert.ok(
+      gitignore.split(/\r?\n/).includes('/world-manifest.*.json'),
+      'Root .gitignore must anchor /world-manifest.*.json',
+    );
+  });
+});
