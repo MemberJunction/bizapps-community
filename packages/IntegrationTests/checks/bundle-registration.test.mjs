@@ -26,6 +26,8 @@ import {
   ARCH_INTERACTIVE_ARTIFACT_ID,
   ARCH_INTERACTIVE_ARTIFACT_VERSION_ID,
   buildCommunityWorldManifest,
+  memberSlug,
+  REQUIRED_UPSTREAM_APP_SLUGS,
   serializeWorldManifest,
 } from '../world/export-world-manifest.mjs';
 import {
@@ -398,6 +400,198 @@ describe('Integration check bundles & mj.config.cjs registration parity', () => 
         /WorldManifest not found/,
       );
     } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('CW4 validates merged manifests with extra/shared upstream identities and fails on missing or mismatched canonical identities', async () => {
+    const cw4 = COMMUNITY_WORLD_CHECKS.find((c) => c.Id === 'community-world.CW4');
+    const ctx = {
+      User: { ID: ARCH_MEMBERS[0].ID, Name: ARCH_MEMBERS[0].Name },
+      Provider: makeMockProvider(buildArchWorldRowsByEntity()),
+      Config: {},
+    };
+    const rachel = ARCH_MEMBERS.find((m) => memberSlug(m) === 'rachel-goldstein');
+    assert.ok(rachel, 'Expected ARCH_MEMBERS to include rachel-goldstein');
+
+    const makeUpstream = (appSlug, identities = {}) => {
+      const layer = {
+        AppSlug: appSlug,
+        Version: '6.3.0-edge.1',
+        GitSha: FIXED_GIT_SHA,
+        HasNewCommitsSincePriorEdge: true,
+        DependsOn: ['core-mj'],
+      };
+      return {
+        SchemaVersion: 1,
+        GeneratedAt: FIXED_GENERATED_AT,
+        Layer: layer,
+        Layers: [layer],
+        Identities: identities,
+        Records: {},
+        SecurityExpectations: [],
+        UiCoverageMap: [],
+      };
+    };
+
+    const upstreams = [
+      makeUpstream('mj-bizapps-common', {
+        'common-admin': {
+          UserId: '11111111-1111-4111-8111-111111111111',
+          Email: 'common.admin@example.org',
+          AppSlug: 'mj-bizapps-common',
+          Description: 'Extra upstream identity',
+          RoleNames: ['Space Participant'],
+        },
+        // Shared canonical identity owned by upstream AppSlug — mergeManifests keeps this entry
+        'rachel-goldstein': {
+          UserId: rachel.ID,
+          Email: rachel.Email,
+          AppSlug: 'mj-bizapps-common',
+          Description: 'Shared canonical identity from upstream layer',
+          RoleNames: ['Space Participant'],
+        },
+      }),
+      makeUpstream('mj-bizapps-tasks', {
+        'tasks-owner': {
+          UserId: '22222222-2222-4222-8222-222222222222',
+          Email: 'tasks.owner@example.org',
+          AppSlug: 'mj-bizapps-tasks',
+          Description: 'Extra tasks identity',
+          RoleNames: ['Space Participant'],
+        },
+      }),
+      makeUpstream('mj-bizapps-collaboration'),
+      makeUpstream('mj-bizapps-forms'),
+    ];
+
+    const tempDir = mkdtempSync(join(tmpdir(), 'mj-community-cw4-merged-'));
+    try {
+      const merged = buildCommunityWorldManifest({
+        generatedAt: FIXED_GENERATED_AT,
+        gitSha: FIXED_GIT_SHA,
+        upstreamManifests: upstreams,
+        requireUpstreamManifests: true,
+      });
+      assert.equal(Object.keys(merged.Identities).length, 9, 'Expected 7 canonical + 2 extra upstream identities.');
+      assert.equal(
+        merged.Identities['rachel-goldstein'].AppSlug,
+        'mj-bizapps-common',
+        'Upstream merge must keep shared canonical entry under upstream AppSlug.',
+      );
+
+      const mergedPath = join(tempDir, 'world-manifest.merged.json');
+      writeFileSync(mergedPath, serializeWorldManifest(merged), 'utf8');
+
+      // Passes with extra upstream identities, shared AppSlug, and requireUpstreamLayers enabled
+      await cw4.Fn({
+        ...ctx,
+        Config: { worldManifestPath: mergedPath, requireUpstreamLayers: true },
+      });
+
+      // Negative check: drop one canonical identity from the merged manifest
+      const missingIdentity = {
+        ...merged,
+        Identities: { ...merged.Identities },
+      };
+      delete missingIdentity.Identities['samuel-okafor'];
+      const missingPath = join(tempDir, 'world-manifest.missing-id.json');
+      writeFileSync(missingPath, serializeWorldManifest(missingIdentity), 'utf8');
+      await assert.rejects(
+        () => cw4.Fn({ ...ctx, Config: { worldManifestPath: missingPath } }),
+        /Manifest missing canonical identity "samuel-okafor"/,
+      );
+
+      // Negative check: mismatch UserId on a canonical identity
+      const wrongUserId = {
+        ...merged,
+        Identities: {
+          ...merged.Identities,
+          'samuel-okafor': {
+            ...merged.Identities['samuel-okafor'],
+            UserId: '33333333-3333-4333-8333-333333333333',
+          },
+        },
+      };
+      const wrongUserPath = join(tempDir, 'world-manifest.wrong-user.json');
+      writeFileSync(wrongUserPath, serializeWorldManifest(wrongUserId), 'utf8');
+      await assert.rejects(
+        () => cw4.Fn({ ...ctx, Config: { worldManifestPath: wrongUserPath } }),
+        /Manifest identity "samuel-okafor" UserId mismatch/,
+      );
+
+      // Negative check: requireUpstreamLayers fails on community-only manifest
+      const communityOnly = buildCommunityWorldManifest({
+        generatedAt: FIXED_GENERATED_AT,
+        gitSha: FIXED_GIT_SHA,
+      });
+      const communityOnlyPath = join(tempDir, 'world-manifest.community-only.json');
+      writeFileSync(communityOnlyPath, serializeWorldManifest(communityOnly), 'utf8');
+
+      // Without requireUpstreamLayers, community-only manifest still passes
+      await cw4.Fn({ ...ctx, Config: { worldManifestPath: communityOnlyPath } });
+
+      // With requireUpstreamLayers: true, all 4 missing upstream layers are reported
+      await assert.rejects(
+        () => cw4.Fn({ ...ctx, Config: { worldManifestPath: communityOnlyPath, requireUpstreamLayers: true } }),
+        (err) => {
+          assert.match(err.message, /missing required upstream layer\(s\)/);
+          for (const slug of REQUIRED_UPSTREAM_APP_SLUGS) {
+            assert.ok(err.message.includes(slug), `Expected error to mention missing layer "${slug}": ${err.message}`);
+          }
+          return true;
+        },
+      );
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('CW4 resolves manifest path via MJ_WORLD_MANIFEST_PATH > WORLD_MANIFEST_OUTPUT > WORLD_MANIFEST_PATH > config', async () => {
+    const cw4 = COMMUNITY_WORLD_CHECKS.find((c) => c.Id === 'community-world.CW4');
+    const ctx = {
+      User: { ID: ARCH_MEMBERS[0].ID, Name: ARCH_MEMBERS[0].Name },
+      Provider: makeMockProvider(buildArchWorldRowsByEntity()),
+      Config: {},
+    };
+    const tempDir = mkdtempSync(join(tmpdir(), 'mj-community-cw4-env-'));
+    const envKeys = ['MJ_WORLD_MANIFEST_PATH', 'WORLD_MANIFEST_OUTPUT', 'WORLD_MANIFEST_PATH'];
+    const saved = Object.fromEntries(envKeys.map((k) => [k, process.env[k]]));
+    try {
+      const validPath = join(tempDir, 'valid-manifest.json');
+      const missingPath = join(tempDir, 'missing-manifest.json');
+      const manifest = buildCommunityWorldManifest({
+        generatedAt: FIXED_GENERATED_AT,
+        gitSha: FIXED_GIT_SHA,
+      });
+      writeFileSync(validPath, serializeWorldManifest(manifest), 'utf8');
+
+      // WORLD_MANIFEST_OUTPUT honored ahead of WORLD_MANIFEST_PATH and Config.worldManifestPath
+      delete process.env.MJ_WORLD_MANIFEST_PATH;
+      process.env.WORLD_MANIFEST_OUTPUT = validPath;
+      process.env.WORLD_MANIFEST_PATH = missingPath;
+      await cw4.Fn({ ...ctx, Config: { worldManifestPath: missingPath } });
+
+      // Whitespace-only MJ_WORLD_MANIFEST_PATH falls through to WORLD_MANIFEST_OUTPUT
+      process.env.MJ_WORLD_MANIFEST_PATH = '   ';
+      process.env.WORLD_MANIFEST_OUTPUT = validPath;
+      await cw4.Fn({ ...ctx, Config: { worldManifestPath: missingPath } });
+
+      // MJ_WORLD_MANIFEST_PATH takes precedence over WORLD_MANIFEST_OUTPUT
+      process.env.MJ_WORLD_MANIFEST_PATH = missingPath;
+      process.env.WORLD_MANIFEST_OUTPUT = validPath;
+      await assert.rejects(
+        () => cw4.Fn({ ...ctx, Config: { worldManifestPath: validPath } }),
+        new RegExp(`WorldManifest not found at .*missing-manifest\\.json`),
+      );
+    } finally {
+      for (const k of envKeys) {
+        if (saved[k] === undefined) {
+          delete process.env[k];
+        } else {
+          process.env[k] = saved[k];
+        }
+      }
       rmSync(tempDir, { recursive: true, force: true });
     }
   });

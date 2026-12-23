@@ -41,7 +41,7 @@ mj sync push --dir=metadata-optional/regression-test
      - `DEV_AUTH_EMAIL_SUFFIX=@agpa-guild.org`
      - The `X-MJ-Dev-User` header binding applies **only** when Explorer is reached through `docker/regression/scripts/dev-auth-proxy.cjs`.
 
-4. **Emit `world-manifest.community.json`** (until the declarative `community-world` descriptor in `IT-COMMUNITY-0001` is bound to a registered `IntegrationTestDriver` bundle):
+4. **Emit `world-manifest.community.json`** (validated by the registered `community-world` CW1–CW4 bundle in [`packages/IntegrationTests/index.mjs`](../../packages/IntegrationTests/index.mjs), loaded via repo-root `mj.config.cjs` `testing.checkModules`):
    - The bare command below emits a **community-only** manifest (1 layer: `mj-bizapps-community`, resolving `Layer.GitSha` via `git rev-parse HEAD` when `GIT_SHA` / `--git-sha` is unset):
 
      ```bash

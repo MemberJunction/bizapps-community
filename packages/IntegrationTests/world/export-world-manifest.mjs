@@ -92,7 +92,7 @@ const ARTIFACT_VERSIONS_ENTITY = 'MJ: Artifact Versions';
 const FORUM_INTERACTIVE_POSTS_ENTITY = 'MJ_BizApps_Community: Forum Interactive Posts';
 const FORUM_POSTS_ENTITY = 'MJ_BizApps_Community: Forum Posts';
 
-const CANONICAL_IDENTITY_EMAIL_SLUGS = Object.freeze([
+export const CANONICAL_IDENTITY_EMAIL_SLUGS = Object.freeze([
   'rachel-goldstein',
   'eleanor-vance',
   'kenji-takahashi',
@@ -102,7 +102,7 @@ const CANONICAL_IDENTITY_EMAIL_SLUGS = Object.freeze([
   'victor-kroll',
 ]);
 
-function memberSlug(member) {
+export function memberSlug(member) {
   return slugify(String(member.Email ?? member.Name).split('@')[0].replace(/\./g, '-'));
 }
 

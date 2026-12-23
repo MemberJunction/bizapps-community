@@ -26,9 +26,12 @@ import {
 import {
   ARCH_INTERACTIVE_ARTIFACT_ID,
   ARCH_INTERACTIVE_ARTIFACT_VERSION_ID,
+  CANONICAL_IDENTITY_EMAIL_SLUGS,
   COMMUNITY_APP_SLUG,
   DEFAULT_WORLD_MANIFEST_FILENAME,
+  REQUIRED_UPSTREAM_APP_SLUGS,
   loadWorldManifestFile,
+  memberSlug,
   resolveRepoRoot,
 } from '../world/export-world-manifest.mjs';
 import {
@@ -100,7 +103,11 @@ function assertAllChunkIdsReturned(meta, results, specs) {
 
 function resolveManifestPathForCheck(ctx) {
   const repoRoot = resolveRepoRoot();
-  const envPath = (process.env.MJ_WORLD_MANIFEST_PATH ?? process.env.WORLD_MANIFEST_PATH ?? '').trim();
+  const envPath =
+    process.env.MJ_WORLD_MANIFEST_PATH?.trim() ||
+    process.env.WORLD_MANIFEST_OUTPUT?.trim() ||
+    process.env.WORLD_MANIFEST_PATH?.trim() ||
+    '';
   const cfgRaw = typeof ctx?.Config?.worldManifestPath === 'string' ? ctx.Config.worldManifestPath.trim() : '';
   const candidate = envPath || cfgRaw || DEFAULT_WORLD_MANIFEST_FILENAME;
   return isAbsolute(candidate) ? candidate : resolve(repoRoot, candidate);
@@ -235,11 +242,32 @@ export const COMMUNITY_WORLD_CHECKS = Object.freeze([
       );
       const manifest = loadWorldManifestFile(manifestPath);
       assert.equal(manifest.Layer.AppSlug, COMMUNITY_APP_SLUG, `Unexpected Layer.AppSlug: ${manifest.Layer.AppSlug}`);
-      assert.equal(
-        Object.keys(manifest.Identities).length,
-        7,
-        `Expected 7 canonical Identities in ${manifestPath}`,
-      );
+      if (ctx?.Config?.requireUpstreamLayers === true) {
+        const presentLayers = new Set(manifest.Layers.map((l) => l.AppSlug));
+        const missingUpstreams = REQUIRED_UPSTREAM_APP_SLUGS.filter((slug) => !presentLayers.has(slug));
+        assert.equal(
+          missingUpstreams.length,
+          0,
+          `WorldManifest at ${manifestPath} is missing required upstream layer(s): ${missingUpstreams.join(', ')}`,
+        );
+      }
+
+      const memberBySlug = new Map(ARCH_MEMBERS.map((m) => [memberSlug(m), m]));
+      for (const slug of CANONICAL_IDENTITY_EMAIL_SLUGS) {
+        const expectedMember = memberBySlug.get(slug);
+        assert.ok(expectedMember, `ARCH_MEMBERS missing canonical identity slug "${slug}"`);
+        assert.equal(
+          Object.hasOwn(manifest.Identities, slug),
+          true,
+          `Manifest missing canonical identity "${slug}" in ${manifestPath}`,
+        );
+        const identity = manifest.Identities[slug];
+        assert.equal(
+          String(identity.UserId).trim().toUpperCase(),
+          expectedMember.ID.trim().toUpperCase(),
+          `Manifest identity "${slug}" UserId mismatch: expected ${expectedMember.ID}, found ${String(identity.UserId)}`,
+        );
+      }
 
       const recordIds = new Set(
         Object.values(manifest.Records).map((r) => String(r.Id).trim().toUpperCase()),
