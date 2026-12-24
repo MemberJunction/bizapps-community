@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
+import { MJButtonDirective } from '@memberjunction/ng-ui-components';
 import {
   ClampSlideIndex,
   ResolveLightboxKeyboardAction,
@@ -46,7 +47,7 @@ import {
 @Component({
   standalone: true,
   selector: 'mjc-media-library',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MJButtonDirective],
   templateUrl: './community-media-library.component.html',
   styleUrl: './community-media-library.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

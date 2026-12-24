@@ -1109,14 +1109,15 @@ export class CommunityGraduationResolver extends ResolverBase {
 
     try {
       const validPostId = AssertValidUUID(input.PostID, 'PostID');
+      const validUserId = AssertValidUUID(contextUser.ID, 'contextUser.ID');
       const md = new Metadata();
-      
-      // Load existing reaction
-      const existingReactions = await new RunView().RunView<mjBizAppsCommunityForumPostReactionEntity>({
+
+      // Load existing reaction ID with a narrow simple projection before entity mutation
+      const existingReactions = await new RunView().RunView<{ ID: string }>({
         EntityName: COMMUNITY_ENTITY_NAMES.ForumPostReactions,
-        ExtraFilter: `PostID = '${validPostId}' AND UserID = '${contextUser.ID}' AND ReactionType = '${EscapeSqlLiteral(input.ReactionType)}'`,
+        ExtraFilter: `PostID = '${validPostId}' AND UserID = '${validUserId}' AND ReactionType = '${EscapeSqlLiteral(input.ReactionType)}'`,
         Fields: ['ID'],
-        ResultType: 'entity_object',
+        ResultType: 'simple',
         MaxRows: 1,
       }, contextUser);
 

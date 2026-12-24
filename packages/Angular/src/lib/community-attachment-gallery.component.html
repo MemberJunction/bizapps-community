@@ -11,6 +11,9 @@
         <figure class="mjc-att-single-figure">
           @if (singleMedia.safeUrl; as safeImgUrl) {
             <button
+              mjButton
+              Variant="flat"
+              Size="sm"
               type="button"
               class="mjc-att-zoom-trigger"
               [attr.aria-label]="'Expand full-size image preview: ' + singleMedia.altText"
@@ -82,6 +85,9 @@
           <div class="mjc-att-carousel__actions">
             @if (slide.isImage && slide.safeUrl) {
               <button
+                mjButton
+                Variant="secondary"
+                Size="sm"
                 type="button"
                 class="mjc-att-btn mjc-att-btn--sm"
                 [attr.aria-label]="'Open slide ' + (activeSlideIndex + 1) + ' in lightbox: ' + slide.altText"
@@ -102,6 +108,9 @@
           [attr.aria-label]="(activeSlideIndex + 1) + ' of ' + model.visualMedia.length + ': ' + slide.altText"
         >
           <button
+            mjButton
+            Variant="icon"
+            Size="sm"
             type="button"
             class="mjc-att-carousel__nav mjc-att-carousel__nav--prev"
             aria-label="Previous slide"
@@ -113,6 +122,9 @@
           @if (slide.isImage) {
             @if (slide.safeUrl; as safeSlideImg) {
               <button
+                mjButton
+                Variant="flat"
+                Size="sm"
                 type="button"
                 class="mjc-att-carousel__img-btn"
                 [attr.aria-label]="'Open lightbox for ' + slide.altText"
@@ -151,6 +163,9 @@
           }
 
           <button
+            mjButton
+            Variant="icon"
+            Size="sm"
             type="button"
             class="mjc-att-carousel__nav mjc-att-carousel__nav--next"
             aria-label="Next slide"
@@ -165,6 +180,9 @@
         <nav class="mjc-att-thumbs" aria-label="Choose a media slide">
           @for (media of model.visualMedia; track media.id; let idx = $index) {
             <button
+              mjButton
+              Variant="flat"
+              Size="sm"
               type="button"
               class="mjc-att-thumb"
               [class.mjc-att-thumb--active]="idx === activeSlideIndex"
@@ -235,6 +253,9 @@
           </div>
           <div class="mjc-att-audio-switcher__controls">
             <button
+              mjButton
+              Variant="secondary"
+              Size="sm"
               type="button"
               class="mjc-att-btn mjc-att-btn--sm"
               aria-label="Previous audio track"
@@ -244,6 +265,9 @@
               <span>Previous</span>
             </button>
             <button
+              mjButton
+              Variant="secondary"
+              Size="sm"
               type="button"
               class="mjc-att-btn mjc-att-btn--sm"
               aria-label="Next audio track"
@@ -274,6 +298,9 @@
         <div class="mjc-att-audio-pills" role="group" aria-label="Select audio track">
           @for (track of model.audioTracks; track track.id; let idx = $index) {
             <button
+              mjButton
+              Variant="flat"
+              Size="sm"
               type="button"
               class="mjc-att-track-pill"
               [class.mjc-att-track-pill--active]="idx === activeAudioIndex"
@@ -326,6 +353,9 @@
               <div class="mjc-att-artifact-card__actions">
                 @if (artifact.preview.hasPreview) {
                   <button
+                    mjButton
+                    Variant="secondary"
+                    Size="sm"
                     type="button"
                     class="mjc-att-btn mjc-att-btn--sm"
                     [attr.aria-expanded]="isArtifactExpanded(artifact.id)"
@@ -339,6 +369,9 @@
                   </button>
                 }
                 <button
+                  mjButton
+                  Variant="primary"
+                  Size="sm"
                   type="button"
                   class="mjc-att-btn mjc-att-btn--sm mjc-att-btn--primary"
                   [attr.aria-label]="'Full preview of ' + artifact.artifactName"
@@ -471,6 +504,9 @@
           <h3 [id]="lightboxTitleId" class="mjc-att-modal-title">{{ lbItem.caption || lbItem.fileName }}</h3>
         </div>
         <button
+          mjButton
+          Variant="icon"
+          Size="sm"
           type="button"
           class="mjc-att-modal-close"
           aria-label="Close lightbox"
@@ -483,6 +519,9 @@
       <div class="mjc-att-lightbox-body">
         @if (model.visualMedia.length > 1) {
           <button
+            mjButton
+            Variant="icon"
+            Size="sm"
             type="button"
             class="mjc-att-lightbox-nav"
             aria-label="Previous media item"
@@ -513,6 +552,9 @@
 
         @if (model.visualMedia.length > 1) {
           <button
+            mjButton
+            Variant="icon"
+            Size="sm"
             type="button"
             class="mjc-att-lightbox-nav"
             aria-label="Next media item"
@@ -571,6 +613,9 @@
           <h3 [id]="artifactModalTitleId" class="mjc-att-modal-title">{{ modalArt.artifactName }}</h3>
         </div>
         <button
+          mjButton
+          Variant="icon"
+          Size="sm"
           type="button"
           class="mjc-att-modal-close"
           aria-label="Close artifact preview"

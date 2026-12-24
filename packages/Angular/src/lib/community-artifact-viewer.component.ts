@@ -15,6 +15,7 @@ import {
   inject,
 } from '@angular/core';
 import { Metadata, RunView, type UserInfo } from '@memberjunction/core';
+import { MJButtonDirective } from '@memberjunction/ng-ui-components';
 import {
   ArtifactsModule,
   type ArtifactVersionSavedEvent,
@@ -54,7 +55,7 @@ let nextArtifactViewerInstanceId = 0;
 @Component({
   standalone: true,
   selector: 'mjc-community-artifact-viewer',
-  imports: [CommonModule, ArtifactsModule],
+  imports: [CommonModule, ArtifactsModule, MJButtonDirective],
   templateUrl: './community-artifact-viewer.component.html',
   styleUrl: './community-artifact-viewer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -22,7 +22,7 @@ import { CompositeKey, Metadata, RunView, type UserInfo } from '@memberjunction/
 import { GraphQLActionClient, GraphQLDataProvider } from '@memberjunction/graphql-dataprovider';
 import { RegisterClass, UUIDsEqual } from '@memberjunction/global';
 import { BaseResourceComponent } from '@memberjunction/ng-shared';
-import { MJPageLayoutComponent, MJPageBodyComponent } from '@memberjunction/ng-ui-components';
+import { MJButtonDirective, MJPageLayoutComponent, MJPageBodyComponent } from '@memberjunction/ng-ui-components';
 import type { ResourceData } from '@memberjunction/core-entities';
 import { CommunityEngineBase } from '@mj-biz-apps/community-engine-base';
 import {
@@ -505,6 +505,7 @@ function buildMiniAppSrcdoc(title: string, kind: string): string {
   imports: [
     CommonModule,
     FormsModule,
+    MJButtonDirective,
     MJPageLayoutComponent,
     MJPageBodyComponent,
     KnowledgeStreamComponent,

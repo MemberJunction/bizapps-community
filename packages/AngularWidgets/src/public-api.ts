@@ -215,3 +215,5 @@ export function RegisterBuiltInCommunityUIDrivers(): void {
   PostUIDriverRegistry.Instance.Register('InteractivePostUIDriver', new InteractivePostUIDriver());
   PostUIDriverRegistry.Instance.Register('interactive-experience', new InteractivePostUIDriver());
 }
+
+export * from './community-display-widgets.ts';

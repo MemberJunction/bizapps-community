@@ -26,6 +26,9 @@
   >
     <div class="mjc-picker-dropzone__controls">
       <button
+        mjButton
+        Variant="secondary"
+        Size="sm"
         type="button"
         class="mjc-picker-btn"
         [disabled]="disabled"
@@ -36,6 +39,9 @@
       </button>
 
       <button
+        mjButton
+        Variant="outline"
+        Size="sm"
         type="button"
         class="mjc-picker-btn mjc-picker-btn--accent"
         [disabled]="disabled"
@@ -81,6 +87,9 @@
           />
         </div>
         <button
+          mjButton
+          Variant="icon"
+          Size="sm"
           type="button"
           class="mjc-picker-icon-btn"
           aria-label="Close MJ Artifact picker"
@@ -95,7 +104,7 @@
       } @else if (catalogState === 'error') {
         <div class="mjc-picker-popover__empty" role="alert">
           Couldn’t load documents.
-          <button type="button" class="mjc-picker-btn" (click)="catalogRequested.emit()">Try again</button>
+          <button mjButton Variant="secondary" Size="sm" type="button" class="mjc-picker-btn" (click)="catalogRequested.emit()">Try again</button>
         </div>
       } @else if (filteredArtifacts.length === 0) {
         <p class="mjc-picker-popover__empty">
@@ -125,11 +134,14 @@
                 </div>
               </div>
               <div class="mjc-picker-actions">
-                <button type="button" class="mjc-picker-btn mjc-picker-btn--sm" (click)="insertLink(art)">
+                <button mjButton Variant="outline" Size="sm" type="button" class="mjc-picker-btn mjc-picker-btn--sm" (click)="insertLink(art)">
                   Insert link
                 </button>
                 @if (!filedElsewhere(art)) {
                   <button
+                    mjButton
+                    Variant="primary"
+                    Size="sm"
                     type="button"
                     class="mjc-picker-btn mjc-picker-btn--sm mjc-picker-btn--primary"
                     (click)="attachArtifact(art)"
@@ -196,6 +208,9 @@
 
             <div class="mjc-picker-chip__order-actions">
               <button
+                mjButton
+                Variant="icon"
+                Size="sm"
                 type="button"
                 class="mjc-picker-icon-btn"
                 [disabled]="disabled || idx === 0"
@@ -206,6 +221,9 @@
                 <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
               </button>
               <button
+                mjButton
+                Variant="icon"
+                Size="sm"
                 type="button"
                 class="mjc-picker-icon-btn"
                 [disabled]="disabled || idx === drafts.length - 1"
@@ -216,6 +234,9 @@
                 <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
               </button>
               <button
+                mjButton
+                Variant="danger"
+                Size="sm"
                 type="button"
                 class="mjc-picker-icon-btn mjc-picker-icon-btn--danger"
                 [disabled]="disabled"

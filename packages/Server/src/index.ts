@@ -6,6 +6,7 @@ import { LoadBizAppsCommunityEntities } from '@mj-biz-apps/community-entities';
 import { CommunityGraduationResolver } from './resolvers.ts';
 
 export * from './document-blocks.ts';
+export * from './fls-projection.ts';
 export * from './resolvers.ts';
 export * from './attachments.ts';
 
