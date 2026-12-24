@@ -205,6 +205,7 @@ pnpm run test:browser
 
 ## Documentation
 
+- [**Built-In Views Guide (`docs/BUILT_IN_VIEWS.md`)**](docs/BUILT_IN_VIEWS.md) — Out-of-the-box Data Explorer views (Forums Hierarchy & Cards, Discussions Master-Detail & Kanban, Engagement Pivot, Quadratic Ideation Chart, Activity Timeline) with stable View IDs and governance controls.
 - [**More Cheese (ICF) Public Showcase & Architecture Guide (`docs/SHOWCASE_GUIDE.md`)**](docs/SHOWCASE_GUIDE.md) — End-to-end member journeys, screenshots, AI Chief of Staff prompts, and multi-persona RLS matrix.
 - [**README Screenshots Playbook (`docs/README_SCREENSHOTS_PLAYBOOK.md`)**](docs/README_SCREENSHOTS_PLAYBOOK.md) — Reproducible HiDPI screenshot refresh workflow & agent skill (`.claude/skills/refresh-readme-screenshots/SKILL.md`).
 - [**Feature & Architecture Guide (`docs/COMMUNITY_GUIDE.md`)**](docs/COMMUNITY_GUIDE.md) — Deep dive into Personalized Digests, HMAC Reply-by-Email, Ask-First Deflection, Epistemic Q&A, Living Synthesis, and Quadratic Voting.
