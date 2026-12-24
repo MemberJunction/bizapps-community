@@ -1,4 +1,5 @@
 import type { UserInfo } from '@memberjunction/core';
+import type { MJAIModelEntityExtended } from '@memberjunction/ai-core-plus';
 import { AIEngine } from '@memberjunction/aiengine';
 import {
   CommunityEmbeddingPersonalizationService,
@@ -10,16 +11,14 @@ import {
 /** Identifies whether embeddings came from a live `AIEngine` / configured provider or the offline deterministic fallback. */
 export type CommunityEmbeddingSource = 'ai-engine' | 'deterministic-fallback';
 
-/** Minimal model metadata required to invoke an `AIEngine` embedding model. */
-export interface AIEngineEmbeddingModelLike {
-  readonly ID: string;
-  readonly Name: string;
-  readonly DriverClass?: string | null;
-  readonly ModelType?: string | null;
-  readonly Status?: string | null;
-  readonly IsActive?: boolean | null;
-  readonly PowerRank?: number | null;
-}
+/**
+ * Minimal model metadata required to invoke an `AIEngine` embedding model, derived directly from
+ * `MJAIModelEntityExtended` so any field rename/mismatch fails at compile time.
+ */
+export type AIEngineEmbeddingModelLike = Pick<
+  MJAIModelEntityExtended,
+  'ID' | 'Name' | 'AIModelType' | 'IsActive' | 'PowerRank' | 'DriverClass'
+>;
 
 /** Minimal embedding vector result shape returned by `AIEngine`. */
 export interface AIEngineEmbeddingResultLike {
@@ -68,32 +67,29 @@ function isUsableVector(vector: ReadonlyArray<number> | null | undefined): vecto
 
 /**
  * Adapts a live `AIEngine` embedding model client to {@link ICommunityEmbeddingProvider}.
- * Falls back cleanly to {@link DeterministicSemanticEmbeddingProvider} only if the underlying
- * model call fails or returns an empty vector, recording {@link usedFallback} so callers can
- * surface an accurate `embeddingSource`.
+ *
+ * Never substitutes deterministic fallback vectors per call: any failure or empty vector throws
+ * so callers rerun the entire operation in a single consistent vector space and fallback vectors
+ * are never cached under the `AIEngine:<modelName>` cache key.
  */
 export class AIEngineCommunityEmbeddingProvider implements ICommunityEmbeddingProvider {
   public readonly Name: string;
   private _dimensions = 384;
-  private _usedFallback = false;
   private readonly _client: AIEngineEmbeddingClientLike;
   private readonly _mode: 'local' | 'model';
   private readonly _model: AIEngineEmbeddingModelLike;
   private readonly _inputType: 'query' | 'document';
-  private readonly _fallback: ICommunityEmbeddingProvider;
 
   public constructor(params: {
     client: AIEngineEmbeddingClientLike;
     mode: 'local' | 'model';
     model: AIEngineEmbeddingModelLike;
     inputType?: 'query' | 'document';
-    fallback?: ICommunityEmbeddingProvider;
   }) {
     this._client = params.client;
     this._mode = params.mode;
     this._model = params.model;
     this._inputType = params.inputType ?? 'document';
-    this._fallback = params.fallback ?? new DeterministicSemanticEmbeddingProvider();
     this.Name = `AIEngine:${params.model.Name}`;
   }
 
@@ -105,28 +101,18 @@ export class AIEngineCommunityEmbeddingProvider implements ICommunityEmbeddingPr
     return this._model.Name;
   }
 
-  public get UsedFallback(): boolean {
-    return this._usedFallback;
-  }
-
   public async EmbedText(text: string): Promise<number[]> {
     const trimmed = text.trim();
     if (!trimmed) {
       return [];
     }
 
-    try {
-      const vector = await this.invokeAIEngine(trimmed);
-      if (isUsableVector(vector)) {
-        this._dimensions = vector.length;
-        return NormalizeVector(vector);
-      }
-    } catch {
-      // Degrade cleanly to the deterministic fallback when AIEngine fails at runtime.
+    const vector = await this.invokeAIEngine(trimmed);
+    if (!isUsableVector(vector)) {
+      throw new Error(`AIEngine embedding model "${this._model.Name}" returned an empty or invalid vector.`);
     }
-
-    this._usedFallback = true;
-    return this._fallback.EmbedText(trimmed);
+    this._dimensions = vector.length;
+    return NormalizeVector(vector);
   }
 
   public async EmbedBatch(texts: ReadonlyArray<string>): Promise<number[][]> {
@@ -152,7 +138,7 @@ export class AIEngineCommunityEmbeddingProvider implements ICommunityEmbeddingPr
 
 function getDefaultAIEngineClient(): AIEngineEmbeddingClientLike | null {
   try {
-    return AIEngine.Instance as AIEngineEmbeddingClientLike;
+    return AIEngine.Instance;
   } catch {
     return null;
   }
@@ -162,11 +148,10 @@ function pickHostedEmbeddingModel(client: AIEngineEmbeddingClientLike): AIEngine
   if (!Array.isArray(client.Models) || typeof client.EmbedText !== 'function') {
     return null;
   }
-  const typeName = (client.EmbeddingModelTypeName ?? 'Embedding').trim().toLowerCase();
+  const typeName = (client.EmbeddingModelTypeName ?? 'Embeddings').trim().toLowerCase();
   const candidates = client.Models.filter((model) => {
-    const modelType = model.ModelType?.trim().toLowerCase() ?? '';
-    const isActive = model.IsActive !== false && (!model.Status || model.Status.trim().toLowerCase() === 'active');
-    return isActive && modelType === typeName;
+    const modelType = model.AIModelType?.trim().toLowerCase() ?? '';
+    return model.IsActive === true && modelType === typeName;
   });
   if (candidates.length === 0) {
     return null;
@@ -181,7 +166,7 @@ function pickHostedEmbeddingModel(client: AIEngineEmbeddingClientLike): AIEngine
  * Precedence:
  * 1. An explicitly configured non-default provider installed on `CommunityEmbeddingPersonalizationService.Instance`
  *    (reported as `'ai-engine'`).
- * 2. Live `AIEngine` embedding model (`DefaultLocalEmbeddingModel` first, then active hosted `Embedding` model)
+ * 2. Live `AIEngine` embedding model (`DefaultLocalEmbeddingModel` first, then active hosted `Embeddings` model)
  *    when `preferAIEngine !== false` and configured (reported as `'ai-engine'`).
  * 3. Deterministic zero-key offline fallback ({@link DeterministicSemanticEmbeddingProvider}),
  *    reported as `'deterministic-fallback'`.
@@ -220,7 +205,6 @@ export async function ResolveCommunityEmbeddingProvider(
             mode: 'local',
             model: client.DefaultLocalEmbeddingModel,
             inputType: options?.inputType,
-            fallback: active,
           }),
           embeddingSource: 'ai-engine',
           modelName: client.DefaultLocalEmbeddingModel.Name,
@@ -235,7 +219,6 @@ export async function ResolveCommunityEmbeddingProvider(
             mode: 'model',
             model: hostedModel,
             inputType: options?.inputType,
-            fallback: active,
           }),
           embeddingSource: 'ai-engine',
           modelName: hostedModel.Name,

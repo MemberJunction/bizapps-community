@@ -43,10 +43,10 @@ function makeLocalMockAIEngine(calls: string[]): AIEngineEmbeddingClientLike {
     DefaultLocalEmbeddingModel: {
       ID: '11111111-1111-4111-8111-111111111111',
       Name: 'mock-local-embed-v1',
-      ModelType: 'Embedding',
-      Status: 'Active',
+      AIModelType: 'Embeddings',
       IsActive: true,
       PowerRank: 100,
+      DriverClass: 'LocalEmbeddingDriver',
     },
     async EmbedTextLocal(text: string) {
       calls.push(text);
@@ -55,6 +55,10 @@ function makeLocalMockAIEngine(calls: string[]): AIEngineEmbeddingClientLike {
         model: {
           ID: '11111111-1111-4111-8111-111111111111',
           Name: 'mock-local-embed-v1',
+          AIModelType: 'Embeddings',
+          IsActive: true,
+          PowerRank: 100,
+          DriverClass: 'LocalEmbeddingDriver',
         },
       };
     },
@@ -108,20 +112,35 @@ describe('C2 — AIEngine Embedding Integration for Ask-First Deflection', () =>
     );
   });
 
-  it('invokes active hosted AIEngine embedding model when no local model is configured', async () => {
+  it('invokes active hosted AIEngine embedding model using real AIModelType="Embeddings" shape', async () => {
     CommunityEmbeddingPersonalizationService.Instance.ResetToDefaultProvider();
     let hostedCalls = 0;
     const mockEngine: AIEngineEmbeddingClientLike = {
-      EmbeddingModelTypeName: 'Embedding',
       DefaultLocalEmbeddingModel: null,
       Models: [
         {
           ID: '22222222-2222-4222-8222-222222222222',
+          Name: 'mock-hosted-embed-inactive',
+          AIModelType: 'Embeddings',
+          IsActive: false,
+          PowerRank: 999,
+          DriverClass: 'OpenAIEmbedding',
+        },
+        {
+          ID: '22222222-2222-4222-8222-222222222223',
           Name: 'mock-hosted-embed-v2',
-          ModelType: 'Embedding',
-          Status: 'Active',
+          AIModelType: 'Embeddings',
           IsActive: true,
           PowerRank: 90,
+          DriverClass: 'OpenAIEmbedding',
+        },
+        {
+          ID: '22222222-2222-4222-8222-222222222224',
+          Name: 'mock-llm-not-embedding',
+          AIModelType: 'LLM',
+          IsActive: true,
+          PowerRank: 1000,
+          DriverClass: 'OpenAILLM',
         },
       ],
       async EmbedTextLocal() {
@@ -144,6 +163,36 @@ describe('C2 — AIEngine Embedding Integration for Ask-First Deflection', () =>
     const vec = await resolved.provider.EmbedText('graphql webhook api');
     assert.equal(vec.length, 4);
     assert.equal(hostedCalls, 1);
+  });
+
+  it('ignores inactive or non-Embeddings models when selecting hosted AIEngine model', async () => {
+    CommunityEmbeddingPersonalizationService.Instance.ResetToDefaultProvider();
+    const mockEngine: AIEngineEmbeddingClientLike = {
+      DefaultLocalEmbeddingModel: null,
+      Models: [
+        {
+          ID: '22222222-2222-4222-8222-222222222225',
+          Name: 'mock-wrong-type',
+          AIModelType: 'Embedding',
+          IsActive: true,
+          PowerRank: 100,
+          DriverClass: 'OpenAIEmbedding',
+        },
+      ],
+      async EmbedTextLocal() {
+        return null;
+      },
+      async EmbedText() {
+        return { vector: [1, 0, 0, 0] };
+      },
+    };
+
+    const resolved = await ResolveCommunityEmbeddingProvider({
+      contextUser: TEST_USER,
+      aiEngine: mockEngine,
+    });
+    assert.equal(resolved.embeddingSource, 'deterministic-fallback');
+    assert.equal(resolved.modelName, null);
   });
 
   it('falls back cleanly to deterministic embeddings when AIEngine has no configured model', async () => {
@@ -173,6 +222,10 @@ describe('C2 — AIEngine Embedding Integration for Ask-First Deflection', () =>
       DefaultLocalEmbeddingModel: {
         ID: '33333333-3333-4333-8333-333333333333',
         Name: 'broken-local-embed',
+        AIModelType: 'Embeddings',
+        IsActive: true,
+        PowerRank: 50,
+        DriverClass: 'LocalEmbeddingDriver',
       },
       async EmbedTextLocal() {
         throw new Error('ONNX runtime unavailable');
@@ -186,6 +239,81 @@ describe('C2 — AIEngine Embedding Integration for Ask-First Deflection', () =>
 
     assert.equal(result.embeddingSource, 'deterministic-fallback');
     assert.equal(result.embeddingModelName, undefined);
+  });
+
+  it('reruns whole operation on partial failure and never poisons AIEngine cache after fail-then-recover', async () => {
+    CommunityEmbeddingPersonalizationService.Instance.ResetToDefaultProvider();
+    const sharedModel = {
+      ID: '44444444-4444-4444-8444-444444444444',
+      Name: 'recoverable-local-embed',
+      AIModelType: 'Embeddings',
+      IsActive: true,
+      PowerRank: 80,
+      DriverClass: 'LocalEmbeddingDriver',
+    };
+
+    // 1. Fail on 2nd call (partial failure after query embedding succeeded with 4-dim vector)
+    let callCount = 0;
+    const partiallyFailingEngine: AIEngineEmbeddingClientLike = {
+      DefaultLocalEmbeddingModel: sharedModel,
+      async EmbedTextLocal(text: string) {
+        callCount += 1;
+        if (callCount === 2) {
+          throw new Error('Transient inference error on candidate 1');
+        }
+        return {
+          result: { vector: makeMockEmbeddingVector(text) },
+          model: sharedModel,
+        };
+      },
+    };
+
+    const partialResult = await ComputeSemanticAskFirstDeflection('State tax compliance rules?', candidates, {
+      contextUser: TEST_USER,
+      aiEngine: partiallyFailingEngine,
+    });
+    assert.equal(partialResult.embeddingSource, 'deterministic-fallback');
+    assert.equal(partialResult.embeddingModelName, undefined);
+    assert.equal(partialResult.deflected, true);
+    assert.equal(partialResult.citations[0]?.postId, 'ans-tax-1');
+
+    // 2. Model recovers: same model name MUST compute & cache 4-dim vectors (not stale 128-dim fallback vectors)
+    let recoveredCalls = 0;
+    const recoveredEngine: AIEngineEmbeddingClientLike = {
+      DefaultLocalEmbeddingModel: sharedModel,
+      async EmbedTextLocal(text: string) {
+        recoveredCalls += 1;
+        return {
+          result: { vector: makeMockEmbeddingVector(text) },
+          model: sharedModel,
+        };
+      },
+    };
+
+    const recoveredResult = await ComputeSemanticAskFirstDeflection('State tax compliance rules?', candidates, {
+      contextUser: TEST_USER,
+      aiEngine: recoveredEngine,
+    });
+    assert.equal(recoveredResult.embeddingSource, 'ai-engine');
+    assert.equal(recoveredResult.embeddingModelName, 'recoverable-local-embed');
+    assert.ok(recoveredCalls >= 3, `expected fresh live calls for query + candidates, got ${recoveredCalls}`);
+
+    // Verify cached vector for candidate 0 under AIEngine key is genuinely 4-dim (not 128-dim deterministic)
+    const resolved = await ResolveCommunityEmbeddingProvider({
+      contextUser: TEST_USER,
+      aiEngine: recoveredEngine,
+    });
+    const cachedVec = await CommunityEmbeddingPersonalizationService.Instance.ComputePostEmbedding(
+      {
+        postId: candidates[0].postId,
+        title: candidates[0].title,
+        bodyMarkdown: candidates[0].bodyMarkdown,
+        topicTags: candidates[0].topicTags,
+        forumName: candidates[0].forumSlug,
+      },
+      resolved.provider,
+    );
+    assert.equal(cachedVec.length, 4, 'cached AIEngine vector must preserve 4-dim live model vector space');
   });
 
   it('honors explicit preferAIEngine=false offline override', async () => {
@@ -271,6 +399,72 @@ describe('C2 — AIEngine Embedding Integration for Personalized Digest Ranking'
     assert.equal(result.embeddingSource, 'deterministic-fallback');
     assert.equal(result.embeddingModelName, null);
     assert.equal(result.ranked[0]?.post.postId, 'cand-tax');
+  });
+
+  it('reruns whole digest ranking on partial failure and recovers cleanly with unpoisoned cache', async () => {
+    CommunityEmbeddingPersonalizationService.Instance.ResetToDefaultProvider();
+    const sharedModel = {
+      ID: '55555555-5555-4555-8555-555555555555',
+      Name: 'recoverable-digest-embed',
+      AIModelType: 'Embeddings',
+      IsActive: true,
+      PowerRank: 80,
+      DriverClass: 'LocalEmbeddingDriver',
+    };
+
+    // Fail partway through candidate ranking (after interaction + candidate 1 succeed)
+    let calls = 0;
+    const partialEngine: AIEngineEmbeddingClientLike = {
+      DefaultLocalEmbeddingModel: sharedModel,
+      async EmbedTextLocal(text: string) {
+        calls += 1;
+        if (calls === 3) {
+          throw new Error('Mid-batch embedding failure');
+        }
+        return { result: { vector: makeMockEmbeddingVector(text) }, model: sharedModel };
+      },
+    };
+
+    const fallbackRun = await RankDigestPostsWithEmbeddings({
+      userId: TEST_USER.ID,
+      interactions,
+      candidates: digestCandidates,
+      options: { now, maxItems: 2 },
+      contextUser: TEST_USER,
+      aiEngine: partialEngine,
+    });
+    assert.equal(fallbackRun.embeddingSource, 'deterministic-fallback');
+    assert.equal(fallbackRun.embeddingModelName, null);
+    assert.equal(fallbackRun.ranked[0]?.post.postId, 'cand-tax');
+
+    // Recover and confirm live 4-dim vectors are returned and cached cleanly (never 128-dim fallback)
+    const liveEngine: AIEngineEmbeddingClientLike = {
+      DefaultLocalEmbeddingModel: sharedModel,
+      async EmbedTextLocal(text: string) {
+        return { result: { vector: makeMockEmbeddingVector(text) }, model: sharedModel };
+      },
+    };
+    const recoveredRun = await RankDigestPostsWithEmbeddings({
+      userId: TEST_USER.ID,
+      interactions,
+      candidates: digestCandidates,
+      options: { now, maxItems: 2 },
+      contextUser: TEST_USER,
+      aiEngine: liveEngine,
+    });
+    assert.equal(recoveredRun.embeddingSource, 'ai-engine');
+    assert.equal(recoveredRun.embeddingModelName, 'recoverable-digest-embed');
+    assert.equal(recoveredRun.ranked[0]?.post.postId, 'cand-tax');
+
+    const resolved = await ResolveCommunityEmbeddingProvider({
+      contextUser: TEST_USER,
+      aiEngine: liveEngine,
+    });
+    const cachedCandidateVec = await CommunityEmbeddingPersonalizationService.Instance.ComputePostEmbedding(
+      digestCandidates[1],
+      resolved.provider,
+    );
+    assert.equal(cachedCandidateVec.length, 4, 'recovered digest cache entry must have 4-dim live vector');
   });
 });
 

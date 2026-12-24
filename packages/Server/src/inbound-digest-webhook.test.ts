@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { UserInfo } from '@memberjunction/core';
+import { EntityInfo, UserInfo } from '@memberjunction/core';
+import { UserCache } from '@memberjunction/generic-database-provider';
 import {
   ClearDigestReplyTokenRegistry,
   SignDigestReplyToken,
@@ -25,6 +26,8 @@ import {
 const WEBHOOK_SECRET = 'test-webhook-hmac-secret-c2';
 const REPLY_SECRET = 'test-reply-token-secret-c2';
 const MEMBER_ID = '11111111-1111-4111-8111-111111111111';
+const MEMBER_ROLE_ID = '55555555-5555-4555-8555-555555555555';
+const INACTIVE_MEMBER_ID = '66666666-6666-4666-8666-666666666666';
 const FORUM_ID = '22222222-2222-4222-8222-222222222222';
 const ROOT_POST_ID = '33333333-3333-4333-8333-333333333333';
 const CREATED_POST_ID = '44444444-4444-4444-8444-444444444444';
@@ -320,5 +323,267 @@ describe('C2 — ApiRoute() Inbound Digest Reply Webhook', () => {
     await handler(signedRequest(rawBody), res);
     assert.equal(state.statusCode, 500);
     assert.equal(state.body?.errorCode, 'WEBHOOK_SECRET_NOT_CONFIGURED');
+  });
+
+  it('resolves hydrated UserInfo with UserRoles from UserCache via default path without resolveContextUser override', async () => {
+    const previousUsers = [...UserCache.Instance.Users];
+    try {
+      const hydratedUser = new UserInfo(undefined, {
+        ID: MEMBER_ID,
+        Name: 'Hydrated Member',
+        Email: 'member@example.com',
+        IsActive: true,
+        UserRoles: [
+          {
+            ID: '77777777-7777-4777-8777-777777777777',
+            UserID: MEMBER_ID,
+            RoleID: MEMBER_ROLE_ID,
+            RoleName: 'Community Member',
+          },
+        ],
+      });
+      UserCache.Instance.SetUsers([hydratedUser]);
+
+      const forumPostEntity = new EntityInfo({
+        ID: '88888888-8888-4888-8888-888888888888',
+        Name: 'MJ_BizApps_Community: Forum Posts',
+        AllowCreateAPI: true,
+        AllowUpdateAPI: true,
+        AllowDeleteAPI: false,
+        EntityPermissions: [
+          {
+            ID: '99999999-9999-4999-8999-999999999999',
+            EntityID: '88888888-8888-4888-8888-888888888888',
+            RoleID: MEMBER_ROLE_ID,
+            CanRead: true,
+            CanCreate: true,
+            CanUpdate: false,
+            CanDelete: false,
+          },
+        ],
+      });
+
+      const token = makeSignedReplyToken();
+      const rawBody = JSON.stringify({
+        replyToAddress: `reply+${token}@reply.bizapps.local`,
+        rawBodyText: 'Default UserCache resolver verification',
+        senderEmail: 'member@example.com',
+        messageId: 'msg-default-cache-1',
+      });
+
+      let capturedUser: UserInfo | null = null;
+      const handler = CreateInboundDigestWebhookHandler({
+        resolveWebhookSecret: () => WEBHOOK_SECRET,
+        resolveReplySigningSecret: () => REPLY_SECRET,
+        nowSeconds: () => NOW_SECONDS,
+        idempotencyStore: new InMemoryWebhookIdempotencyStore(),
+        // Intentionally NO resolveContextUser override to exercise the live default path.
+        invokeAction: async ({ ContextUser }) => {
+          capturedUser = ContextUser;
+          return { Success: true, ResultCode: 'SUCCESS', Message: 'OK' };
+        },
+      });
+
+      const { res, state } = createMockResponse();
+      await handler(signedRequest(rawBody), res);
+
+      assert.equal(state.statusCode, 200);
+      assert.ok(capturedUser, 'expected ContextUser passed to invokeAction');
+      assert.equal(capturedUser.ID, MEMBER_ID);
+      assert.ok(Array.isArray(capturedUser.UserRoles) && capturedUser.UserRoles.length === 1);
+      assert.equal(capturedUser.UserRoles[0]?.RoleID, MEMBER_ROLE_ID);
+
+      const perms = forumPostEntity.GetUserPermisions(capturedUser);
+      assert.equal(perms.CanRead, true);
+      assert.equal(perms.CanCreate, true);
+      assert.equal(perms.CanDelete, false);
+    } finally {
+      UserCache.Instance.SetUsers(previousUsers);
+    }
+  });
+
+  it('rejects inactive users from UserCache via default path with 403 and never falls back to system user', async () => {
+    const previousUsers = [...UserCache.Instance.Users];
+    try {
+      const inactiveUser = new UserInfo(undefined, {
+        ID: INACTIVE_MEMBER_ID,
+        Name: 'Inactive Member',
+        Email: 'inactive@example.com',
+        IsActive: false,
+        UserRoles: [
+          {
+            ID: '77777777-7777-4777-8777-777777777778',
+            UserID: INACTIVE_MEMBER_ID,
+            RoleID: MEMBER_ROLE_ID,
+          },
+        ],
+      });
+      UserCache.Instance.SetUsers([inactiveUser]);
+
+      ClearDigestReplyTokenRegistry();
+      const token = SignDigestReplyToken({
+        memberUserId: INACTIVE_MEMBER_ID,
+        forumId: FORUM_ID,
+        rootPostId: ROOT_POST_ID,
+        recipientEmail: 'inactive@example.com',
+        signingSecret: REPLY_SECRET,
+        now: new Date(NOW_SECONDS * 1000),
+        ttlSeconds: 3600,
+      });
+      const rawBody = JSON.stringify({
+        replyToAddress: `reply+${token}@reply.bizapps.local`,
+        rawBodyText: 'Should be blocked for inactive account',
+        senderEmail: 'inactive@example.com',
+        messageId: 'msg-inactive-1',
+      });
+
+      let actionInvoked = false;
+      const handler = CreateInboundDigestWebhookHandler({
+        resolveWebhookSecret: () => WEBHOOK_SECRET,
+        resolveReplySigningSecret: () => REPLY_SECRET,
+        nowSeconds: () => NOW_SECONDS,
+        idempotencyStore: new InMemoryWebhookIdempotencyStore(),
+        invokeAction: async () => {
+          actionInvoked = true;
+          return { Success: true, ResultCode: 'SUCCESS', Message: 'OK' };
+        },
+      });
+
+      const { res, state } = createMockResponse();
+      await handler(signedRequest(rawBody), res);
+
+      assert.equal(state.statusCode, 403);
+      assert.equal(state.body?.errorCode, 'USER_INACTIVE');
+      assert.equal(actionInvoked, false);
+    } finally {
+      UserCache.Instance.SetUsers(previousUsers);
+    }
+  });
+
+  it('prevents replay bypass when unsigned x-community-delivery-id header is mutated', async () => {
+    const token = makeSignedReplyToken();
+    const rawBody = JSON.stringify({
+      replyToAddress: `reply+${token}@reply.bizapps.local`,
+      rawBodyText: 'Signed body replay check',
+      senderEmail: 'member@example.com',
+      messageId: 'msg-header-tamper-1',
+    });
+
+    let calls = 0;
+    const handler = CreateInboundDigestWebhookHandler({
+      resolveWebhookSecret: () => WEBHOOK_SECRET,
+      resolveReplySigningSecret: () => REPLY_SECRET,
+      nowSeconds: () => NOW_SECONDS,
+      idempotencyStore: new InMemoryWebhookIdempotencyStore(),
+      resolveContextUser: async () => new UserInfo(undefined, { ID: MEMBER_ID, Email: 'member@example.com' }),
+      invokeAction: async () => {
+        calls += 1;
+        return { Success: true, ResultCode: 'SUCCESS', Message: 'OK' };
+      },
+    });
+
+    const d1 = createMockResponse();
+    await handler(signedRequest(rawBody, { deliveryId: 'd1' }), d1.res);
+    assert.equal(d1.state.statusCode, 200);
+
+    const d2 = createMockResponse();
+    await handler(signedRequest(rawBody, { deliveryId: 'd2' }), d2.res);
+    assert.equal(d2.state.statusCode, 409);
+    assert.equal(d2.state.body?.errorCode, 'DUPLICATE_DELIVERY');
+
+    const d3 = createMockResponse();
+    await handler(signedRequest(rawBody, { deliveryId: 'd3' }), d3.res);
+    assert.equal(d3.state.statusCode, 409);
+    assert.equal(d3.state.body?.errorCode, 'DUPLICATE_DELIVERY');
+    assert.equal(calls, 1);
+  });
+
+  it('prevents replay of re-signed redelivery carrying the same signed messageId', async () => {
+    const token = makeSignedReplyToken();
+    const rawBody = JSON.stringify({
+      replyToAddress: `reply+${token}@reply.bizapps.local`,
+      rawBodyText: 'Same messageId re-signed check',
+      senderEmail: 'member@example.com',
+      messageId: 'msg-resigned-001',
+    });
+
+    let calls = 0;
+    const handler = CreateInboundDigestWebhookHandler({
+      resolveWebhookSecret: () => WEBHOOK_SECRET,
+      resolveReplySigningSecret: () => REPLY_SECRET,
+      nowSeconds: () => NOW_SECONDS,
+      idempotencyStore: new InMemoryWebhookIdempotencyStore(),
+      resolveContextUser: async () => new UserInfo(undefined, { ID: MEMBER_ID, Email: 'member@example.com' }),
+      invokeAction: async () => {
+        calls += 1;
+        return { Success: true, ResultCode: 'SUCCESS', Message: 'OK' };
+      },
+    });
+
+    const first = createMockResponse();
+    await handler(signedRequest(rawBody, { timestamp: String(NOW_SECONDS) }), first.res);
+    assert.equal(first.state.statusCode, 200);
+
+    // Re-signed with a different timestamp inside the replay window, same signed messageId.
+    const second = createMockResponse();
+    await handler(signedRequest(rawBody, { timestamp: String(NOW_SECONDS + 10) }), second.res);
+    assert.equal(second.state.statusCode, 409);
+    assert.equal(second.state.body?.errorCode, 'DUPLICATE_DELIVERY');
+    assert.equal(calls, 1);
+  });
+
+  it('keeps idempotency claim alive for timestampSeconds + replayWindowSeconds on future-skewed requests', async () => {
+    const replayWindow = 300;
+    let currentClock = NOW_SECONDS;
+    const futureTs = String(NOW_SECONDS + replayWindow);
+    const token = makeSignedReplyToken();
+    const rawBody = JSON.stringify({
+      replyToAddress: `reply+${token}@reply.bizapps.local`,
+      rawBodyText: 'Future skewed timestamp replay test',
+      senderEmail: 'member@example.com',
+      messageId: 'msg-future-skew-001',
+    });
+
+    let calls = 0;
+    const handler = CreateInboundDigestWebhookHandler({
+      resolveWebhookSecret: () => WEBHOOK_SECRET,
+      resolveReplySigningSecret: () => REPLY_SECRET,
+      replayWindowSeconds: replayWindow,
+      nowSeconds: () => currentClock,
+      idempotencyStore: new InMemoryWebhookIdempotencyStore(),
+      resolveContextUser: async () => new UserInfo(undefined, { ID: MEMBER_ID, Email: 'member@example.com' }),
+      invokeAction: async () => {
+        calls += 1;
+        return { Success: true, ResultCode: 'SUCCESS', Message: 'OK' };
+      },
+    });
+
+    // Accepted at t = NOW_SECONDS (timestamp is NOW_SECONDS + 300, right on the edge of valid skew).
+    const first = createMockResponse();
+    await handler(signedRequest(rawBody, { timestamp: futureTs }), first.res);
+    assert.equal(first.state.statusCode, 200);
+
+    // Advance past NOW_SECONDS + 300 (where a buggy `now + window` claim would already have expired),
+    // but still within `futureTs + replayWindow` (NOW_SECONDS + 600).
+    currentClock = NOW_SECONDS + replayWindow + 1;
+    const replayMidWindow = createMockResponse();
+    await handler(signedRequest(rawBody, { timestamp: futureTs }), replayMidWindow.res);
+    assert.equal(replayMidWindow.state.statusCode, 409);
+    assert.equal(replayMidWindow.state.body?.errorCode, 'DUPLICATE_DELIVERY');
+
+    // Right at the boundary NOW_SECONDS + 600 it is still rejected as duplicate.
+    currentClock = NOW_SECONDS + replayWindow * 2;
+    const replayBoundary = createMockResponse();
+    await handler(signedRequest(rawBody, { timestamp: futureTs }), replayBoundary.res);
+    assert.equal(replayBoundary.state.statusCode, 409);
+
+    // At NOW_SECONDS + 601 the timestamp check itself rejects it as stale.
+    currentClock = NOW_SECONDS + replayWindow * 2 + 1;
+    const replayExpired = createMockResponse();
+    await handler(signedRequest(rawBody, { timestamp: futureTs }), replayExpired.res);
+    assert.equal(replayExpired.state.statusCode, 401);
+    assert.equal(replayExpired.state.body?.errorCode, 'STALE_TIMESTAMP');
+
+    assert.equal(calls, 1);
   });
 });

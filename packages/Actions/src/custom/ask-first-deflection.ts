@@ -2,8 +2,10 @@ import type { UserInfo } from '@memberjunction/core';
 import {
   CommunityEmbeddingPersonalizationService,
   CosineSimilarity,
+  DeterministicSemanticEmbeddingProvider,
   NormalizeVector,
   type EpistemicAnswerStatus,
+  type ICommunityEmbeddingProvider,
 } from '@mj-biz-apps/community-core';
 import {
   AIEngineCommunityEmbeddingProvider,
@@ -252,12 +254,71 @@ export function ComputeAskFirstDeflection(
   return buildDeflectionResult(queryText, scored, minConfidence, maxCitations);
 }
 
+async function scoreCandidatesWithProvider(params: {
+  trimmedQuery: string;
+  candidates: ReadonlyArray<AskFirstCandidate>;
+  provider: ICommunityEmbeddingProvider;
+  maxScan: number;
+  semanticWeight: number;
+  lexicalWeight: number;
+}): Promise<ScoredAskFirstCandidate[]> {
+  const personalization = CommunityEmbeddingPersonalizationService.Instance;
+  const queryTokens = tokenize(params.trimmedQuery);
+  const rawQueryVector = await params.provider.EmbedText(params.trimmedQuery);
+  const queryVector = NormalizeVector(rawQueryVector);
+  const hasQueryVectorSignal = queryVector.some((v) => Math.abs(v) > 1e-9);
+
+  const scored: ScoredAskFirstCandidate[] = [];
+  for (const candidate of params.candidates.slice(0, params.maxScan)) {
+    const lexicalOverlap = computeLexicalAndTagScore(queryTokens, candidate);
+    let semanticSimilarity = 0;
+    if (hasQueryVectorSignal) {
+      const candidateVector =
+        candidate.precomputedEmbedding && candidate.precomputedEmbedding.length > 0
+          ? NormalizeVector(candidate.precomputedEmbedding)
+          : await personalization.ComputePostEmbedding(
+              {
+                postId: candidate.postId,
+                title: candidate.title,
+                bodyMarkdown: candidate.bodyMarkdown,
+                topicTags: candidate.topicTags,
+                forumName: candidate.forumSlug,
+              },
+              params.provider,
+            );
+      semanticSimilarity = Math.max(0, CosineSimilarity(queryVector, candidateVector));
+    }
+
+    const fusedBase =
+      hasQueryVectorSignal && semanticSimilarity > 0
+        ? params.semanticWeight * semanticSimilarity + params.lexicalWeight * lexicalOverlap
+        : lexicalOverlap;
+    const canonBoost = ComputeEpistemicCanonBoost(candidate);
+    const confidenceScore = Math.min(1, fusedBase * canonBoost);
+
+    if (confidenceScore > 0) {
+      scored.push({
+        candidate,
+        confidenceScore,
+        semanticSimilarity,
+        lexicalOverlap,
+        canonBoost,
+      });
+    }
+  }
+
+  scored.sort((a, b) => b.confidenceScore - a.confidenceScore || b.canonBoost - a.canonBoost);
+  return scored;
+}
+
 /**
  * Hybrid semantic + lexical Ask-First deflection search backed by MJ `AIEngine` embeddings
  * (or an explicitly configured {@link CommunityEmbeddingPersonalizationService} provider),
  * falling back cleanly to the deterministic offline vector helper only when no live embedding
- * model/provider is available or invocation fails. Surfaces `embeddingSource` (`'ai-engine'` or
- * `'deterministic-fallback'`) on the returned result.
+ * model/provider is available or invocation fails. On an `AIEngine` failure (including partial
+ * failures partway through candidate scoring), reruns the entire operation with the
+ * deterministic provider so vector spaces are never mixed and fallback vectors are never cached
+ * under the `AIEngine` key.
  */
 export async function ComputeSemanticAskFirstDeflection(
   queryText: string,
@@ -285,65 +346,42 @@ export async function ComputeSemanticAskFirstDeflection(
   const semanticWeight = weightSum > 0 ? rawSemWeight / weightSum : 0.65;
   const lexicalWeight = weightSum > 0 ? rawLexWeight / weightSum : 0.35;
 
-  const personalization = CommunityEmbeddingPersonalizationService.Instance;
   const resolved = await ResolveCommunityEmbeddingProvider({
     contextUser: options?.contextUser,
     aiEngine: options?.aiEngine,
     preferAIEngine: options?.preferAIEngine,
     inputType: 'query',
   });
-  const queryTokens = tokenize(trimmedQuery);
-  const rawQueryVector = await resolved.provider.EmbedText(trimmedQuery);
-  const queryVector = NormalizeVector(rawQueryVector);
-  const hasQueryVectorSignal = queryVector.some((v) => Math.abs(v) > 1e-9);
 
-  const scored: ScoredAskFirstCandidate[] = [];
-  for (const candidate of candidates.slice(0, maxScan)) {
-    const lexicalOverlap = computeLexicalAndTagScore(queryTokens, candidate);
-    let semanticSimilarity = 0;
-    if (hasQueryVectorSignal) {
-      const candidateVector =
-        candidate.precomputedEmbedding && candidate.precomputedEmbedding.length > 0
-          ? NormalizeVector(candidate.precomputedEmbedding)
-          : await personalization.ComputePostEmbedding(
-              {
-                postId: candidate.postId,
-                title: candidate.title,
-                bodyMarkdown: candidate.bodyMarkdown,
-                topicTags: candidate.topicTags,
-                forumName: candidate.forumSlug,
-              },
-              resolved.provider,
-            );
-      semanticSimilarity = Math.max(0, CosineSimilarity(queryVector, candidateVector));
+  let scored: ScoredAskFirstCandidate[];
+  let effectiveSource: CommunityEmbeddingSource = resolved.embeddingSource;
+  let effectiveModelName: string | null = resolved.modelName;
+
+  try {
+    scored = await scoreCandidatesWithProvider({
+      trimmedQuery,
+      candidates,
+      provider: resolved.provider,
+      maxScan,
+      semanticWeight,
+      lexicalWeight,
+    });
+  } catch (err) {
+    if (!(resolved.provider instanceof AIEngineCommunityEmbeddingProvider)) {
+      throw err;
     }
-
-    const fusedBase =
-      hasQueryVectorSignal && semanticSimilarity > 0
-        ? semanticWeight * semanticSimilarity + lexicalWeight * lexicalOverlap
-        : lexicalOverlap;
-    const canonBoost = ComputeEpistemicCanonBoost(candidate);
-    const confidenceScore = Math.min(1, fusedBase * canonBoost);
-
-    if (confidenceScore > 0) {
-      scored.push({
-        candidate,
-        confidenceScore,
-        semanticSimilarity,
-        lexicalOverlap,
-        canonBoost,
-      });
-    }
+    scored = await scoreCandidatesWithProvider({
+      trimmedQuery,
+      candidates,
+      provider: new DeterministicSemanticEmbeddingProvider(),
+      maxScan,
+      semanticWeight,
+      lexicalWeight,
+    });
+    effectiveSource = 'deterministic-fallback';
+    effectiveModelName = null;
   }
 
-  const usedFallback =
-    resolved.provider instanceof AIEngineCommunityEmbeddingProvider && resolved.provider.UsedFallback;
-  const effectiveSource: CommunityEmbeddingSource = usedFallback
-    ? 'deterministic-fallback'
-    : resolved.embeddingSource;
-  const effectiveModelName = usedFallback ? null : resolved.modelName;
-
-  scored.sort((a, b) => b.confidenceScore - a.confidenceScore || b.canonBoost - a.canonBoost);
   return buildDeflectionResult(
     trimmedQuery,
     scored,

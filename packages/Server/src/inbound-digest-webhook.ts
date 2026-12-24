@@ -1,7 +1,8 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { RunView, UserInfo } from '@memberjunction/core';
-import { IsValidUUID } from '@memberjunction/global';
-import { ApiRoute, getSystemUser } from '@memberjunction/server';
+import { DatabaseProviderBase, Metadata, UserInfo } from '@memberjunction/core';
+import { UserCache } from '@memberjunction/generic-database-provider';
+import { IsValidUUID, UUIDsEqual } from '@memberjunction/global';
+import { ApiRoute } from '@memberjunction/server';
 import {
   ProcessInboundDigestReplyAction,
   ResolveDigestReplySigningSecret,
@@ -21,16 +22,6 @@ export interface WebhookActionResult {
   ResultCode?: string;
   Message?: string;
   Params?: ReadonlyArray<WebhookActionParam>;
-}
-
-interface ResolvedUserRow {
-  ID: string;
-  Name: string;
-  Email: string;
-  FirstName?: string;
-  LastName?: string;
-  IsActive?: boolean;
-  Type?: string;
 }
 
 /** Relative route subpath composed through `ApiRoute()` so `MJAPI_BASE_PATH` is always respected. */
@@ -140,7 +131,15 @@ interface RawBodyReadResult {
   reason?: string;
 }
 
-/** Bounded in-memory idempotency/replay cache preventing duplicate webhook delivery within the replay window. */
+/**
+ * Bounded **in-memory, single-instance** idempotency/replay cache preventing duplicate webhook
+ * delivery within the replay window.
+ *
+ * **Limitation:** Claims live only in the current Node.js process heap. Process restarts or
+ * multi-instance MJAPI deployments do not share this state, so production multi-instance hosts
+ * should supply a shared durable idempotency store via `InboundDigestWebhookOptions.idempotencyStore`
+ * (or enforce replay deduplication at the API gateway / persistent database layer).
+ */
 export class InMemoryWebhookIdempotencyStore {
   private readonly _seen = new Map<string, number>();
   private readonly _maxEntries: number;
@@ -518,36 +517,53 @@ function mapActionFailureStatus(resultCode: string | undefined): 400 | 401 | 403
   }
 }
 
-async function defaultResolveContextUser(
-  _payload: InboundDigestWebhookPayload,
-  verifiedMemberUserId: string | null,
-): Promise<UserInfo | null> {
+interface DefaultContextUserResolution {
+  ok: boolean;
+  user?: UserInfo;
+  reason?: 'invalid_id' | 'inactive' | 'not_found';
+}
+
+function findCachedUserById(userId: string): UserInfo | undefined {
+  return UserCache.Instance.Users.find((candidate) => UUIDsEqual(candidate.ID, userId));
+}
+
+async function resolveContextUserFromCache(verifiedMemberUserId: string | null): Promise<DefaultContextUserResolution> {
   if (!verifiedMemberUserId || !IsValidUUID(verifiedMemberUserId)) {
-    return null;
+    return { ok: false, reason: 'invalid_id' };
   }
   try {
-    const systemUser = await getSystemUser();
-    if (!systemUser) {
-      return null;
+    let user = findCachedUserById(verifiedMemberUserId);
+    if (!user) {
+      const provider = Metadata.Provider;
+      if (provider instanceof DatabaseProviderBase) {
+        await UserCache.Instance.Refresh(provider);
+        user = findCachedUserById(verifiedMemberUserId);
+      }
     }
-    const res = await new RunView().RunView<ResolvedUserRow>(
-      {
-        EntityName: 'MJ: Users',
-        ExtraFilter: `ID = '${verifiedMemberUserId}'`,
-        Fields: ['ID', 'Name', 'Email', 'FirstName', 'LastName', 'IsActive', 'Type'],
-        ResultType: 'simple',
-        MaxRows: 1,
-      },
-      systemUser,
-    );
-    const row = res?.Success ? res.Results?.[0] : null;
-    if (!row || row.IsActive === false) {
-      return null;
+    if (!user) {
+      return { ok: false, reason: 'not_found' };
     }
-    return new UserInfo(undefined, row);
+    if (user.IsActive === false) {
+      return { ok: false, reason: 'inactive' };
+    }
+    return { ok: true, user };
   } catch {
-    return null;
+    return { ok: false, reason: 'not_found' };
   }
+}
+
+/**
+ * Computes the canonical SHA-256 idempotency key strictly from HMAC-signed inputs
+ * (`${timestamp}.${rawBody}`). Unsigned transport headers (such as `x-community-delivery-id`)
+ * are intentionally excluded so attackers cannot bypass replay protection by mutating headers.
+ */
+export function ComputeSignedRequestIdempotencyKey(timestampHeader: string, rawBody: string): string {
+  return `sig:${createHash('sha256').update(`${timestampHeader}.${rawBody}`).digest('hex')}`;
+}
+
+/** Computes a secondary idempotency key from the signed `messageId` field to catch re-signed redeliveries. */
+export function ComputeMessageIdIdempotencyKey(messageId: string): string {
+  return `msg:${createHash('sha256').update(messageId).digest('hex')}`;
 }
 
 async function defaultInvokeProcessInboundDigestReply(params: {
@@ -618,21 +634,50 @@ export function CreateInboundDigestWebhookHandler(options?: InboundDigestWebhook
       return;
     }
 
-    const deliveryIdHeader = getHeaderValue(req.headers, INBOUND_DIGEST_DELIVERY_ID_HEADER);
-    const idempotencyKey =
-      deliveryIdHeader ??
-      parsedPayload.payload.messageId ??
-      createHash('sha256')
-        .update(`${timestampHeader ?? ''}.${signatureHeader ?? ''}.${bodyRead.rawBody}`)
-        .digest('hex');
+    // Note: `x-community-delivery-id` is intentionally informational only because it is not covered
+    // by the HMAC-SHA256 signature (`${timestamp}.${rawBody}`). Always claim a key derived solely
+    // from signed content, plus a secondary key for the signed `messageId` when present to catch
+    // re-signed redeliveries of the same message.
+    // Keep claims strictly unexpired (`expiresAt > nowSeconds`) through and including
+    // `timestampSeconds + replayWindowSeconds` (the final second accepted by `|now - ts| <= window`)
+    // so future-skewed requests cannot be replayed at or before the boundary.
+    const claimExpirySeconds = Math.max(
+      nowSeconds + replayWindowSeconds + 1,
+      sigResult.timestampSeconds + replayWindowSeconds + 1,
+    );
+    const claimTtlSeconds = Math.max(1, claimExpirySeconds - nowSeconds);
 
-    if (!idempotencyStore.TryClaim(idempotencyKey, nowSeconds, replayWindowSeconds)) {
+    const signedRequestKey = ComputeSignedRequestIdempotencyKey(timestampHeader ?? '', bodyRead.rawBody);
+    const claimedKeys: string[] = [];
+    const releaseClaimedKeys = (): void => {
+      for (const key of claimedKeys) {
+        idempotencyStore.Release(key);
+      }
+      claimedKeys.length = 0;
+    };
+
+    if (!idempotencyStore.TryClaim(signedRequestKey, nowSeconds, claimTtlSeconds)) {
       res.status(409).json({
         ok: false,
         errorCode: 'DUPLICATE_DELIVERY',
         message: 'Inbound digest reply webhook delivery has already been processed.',
       });
       return;
+    }
+    claimedKeys.push(signedRequestKey);
+
+    if (parsedPayload.payload.messageId) {
+      const messageIdKey = ComputeMessageIdIdempotencyKey(parsedPayload.payload.messageId);
+      if (!idempotencyStore.TryClaim(messageIdKey, nowSeconds, claimTtlSeconds)) {
+        releaseClaimedKeys();
+        res.status(409).json({
+          ok: false,
+          errorCode: 'DUPLICATE_DELIVERY',
+          message: 'Inbound digest reply webhook messageId has already been processed.',
+        });
+        return;
+      }
+      claimedKeys.push(messageIdKey);
     }
 
     const replyTarget = parsedPayload.payload.replyToAddress ?? parsedPayload.payload.replyToken ?? '';
@@ -651,16 +696,34 @@ export function CreateInboundDigestWebhookHandler(options?: InboundDigestWebhook
       verifiedMemberUserId = null;
     }
 
-    const resolveContextUserFn = options?.resolveContextUser ?? defaultResolveContextUser;
-    const contextUser = await resolveContextUserFn(parsedPayload.payload, verifiedMemberUserId);
+    let contextUser: UserInfo | null = null;
+    let inactiveUser = false;
+    if (options?.resolveContextUser) {
+      contextUser = await options.resolveContextUser(parsedPayload.payload, verifiedMemberUserId);
+    } else {
+      const defaultResolution = await resolveContextUserFromCache(verifiedMemberUserId);
+      if (defaultResolution.ok && defaultResolution.user) {
+        contextUser = defaultResolution.user;
+      } else if (defaultResolution.reason === 'inactive') {
+        inactiveUser = true;
+      }
+    }
 
     if (!contextUser) {
-      idempotencyStore.Release(idempotencyKey);
+      releaseClaimedKeys();
+      if (inactiveUser) {
+        res.status(403).json({
+          ok: false,
+          errorCode: 'USER_INACTIVE',
+          message: 'The bound community member account is inactive.',
+        });
+        return;
+      }
       res.status(verifiedMemberUserId ? 500 : 401).json({
         ok: false,
         errorCode: verifiedMemberUserId ? 'CONTEXT_USER_UNAVAILABLE' : 'INVALID_REPLY_TOKEN',
         message: verifiedMemberUserId
-          ? 'Could not resolve the server ContextUser for inbound digest reply dispatch.'
+          ? 'Could not resolve the hydrated server ContextUser from UserCache for inbound digest reply dispatch.'
           : 'Reply token failed verification or is not bound to an active member.',
       });
       return;
@@ -682,7 +745,7 @@ export function CreateInboundDigestWebhookHandler(options?: InboundDigestWebhook
     try {
       actionResult = await invokeAction({ Params: actionParams, ContextUser: contextUser });
     } catch (err) {
-      idempotencyStore.Release(idempotencyKey);
+      releaseClaimedKeys();
       res.status(500).json({
         ok: false,
         errorCode: 'ACTION_THROW',
@@ -694,7 +757,7 @@ export function CreateInboundDigestWebhookHandler(options?: InboundDigestWebhook
     if (!actionResult.Success) {
       const status = mapActionFailureStatus(actionResult.ResultCode);
       if (status >= 500) {
-        idempotencyStore.Release(idempotencyKey);
+        releaseClaimedKeys();
       }
       res.status(status).json({
         ok: false,

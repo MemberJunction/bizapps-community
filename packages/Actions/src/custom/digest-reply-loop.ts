@@ -19,6 +19,7 @@ import type { UserInfo } from '@memberjunction/core';
 import { GetGlobalObjectStore, IsValidUUID } from '@memberjunction/global';
 import {
   CommunityEmbeddingPersonalizationService,
+  DeterministicSemanticEmbeddingProvider,
   type CommunityMemberInteraction,
   type MemberInterestProfile,
   type PersonalizationCandidatePost,
@@ -1331,8 +1332,9 @@ export interface RankDigestPostsWithEmbeddingsResult {
  * Ranks personalized digest candidates using live `AIEngine` embeddings (or an explicitly
  * configured {@link CommunityEmbeddingPersonalizationService} provider) by default, falling
  * back cleanly to the deterministic offline vector helper only when no live embedding model
- * is configured or invocation fails. Surfaces `embeddingSource` (`'ai-engine'` or
- * `'deterministic-fallback'`) in the returned metadata.
+ * is configured or invocation fails. On an `AIEngine` failure (including partial failures
+ * partway through ranking), reruns the entire operation with the deterministic provider so
+ * vector spaces are never mixed and fallback vectors are never cached under the `AIEngine` key.
  */
 export async function RankDigestPostsWithEmbeddings(
   input: RankDigestPostsWithEmbeddingsInput,
@@ -1344,23 +1346,43 @@ export async function RankDigestPostsWithEmbeddings(
     inputType: 'document',
   });
 
-  const { profile, ranked } = await CommunityEmbeddingPersonalizationService.Instance.RankPostsForMember({
-    userId: input.userId,
-    interactions: input.interactions,
-    explicitTopicTags: input.explicitTopicTags,
-    candidates: input.candidates,
-    options: {
-      ...input.options,
-      embeddingProvider: resolved.provider,
-    },
-  });
-
-  const usedFallback =
-    resolved.provider instanceof AIEngineCommunityEmbeddingProvider && resolved.provider.UsedFallback;
-  return {
-    profile,
-    ranked,
-    embeddingSource: usedFallback ? 'deterministic-fallback' : resolved.embeddingSource,
-    embeddingModelName: usedFallback ? null : resolved.modelName,
-  };
+  const personalization = CommunityEmbeddingPersonalizationService.Instance;
+  try {
+    const { profile, ranked } = await personalization.RankPostsForMember({
+      userId: input.userId,
+      interactions: input.interactions,
+      explicitTopicTags: input.explicitTopicTags,
+      candidates: input.candidates,
+      options: {
+        ...input.options,
+        embeddingProvider: resolved.provider,
+      },
+    });
+    return {
+      profile,
+      ranked,
+      embeddingSource: resolved.embeddingSource,
+      embeddingModelName: resolved.modelName,
+    };
+  } catch (err) {
+    if (!(resolved.provider instanceof AIEngineCommunityEmbeddingProvider)) {
+      throw err;
+    }
+    const { profile, ranked } = await personalization.RankPostsForMember({
+      userId: input.userId,
+      interactions: input.interactions,
+      explicitTopicTags: input.explicitTopicTags,
+      candidates: input.candidates,
+      options: {
+        ...input.options,
+        embeddingProvider: new DeterministicSemanticEmbeddingProvider(),
+      },
+    });
+    return {
+      profile,
+      ranked,
+      embeddingSource: 'deterministic-fallback',
+      embeddingModelName: null,
+    };
+  }
 }
