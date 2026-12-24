@@ -1,0 +1,43 @@
+{
+  "fields": {
+    "TypeID": "@lookup:MJ: Test Types.Name=Integration Test",
+    "Name": "IT-COMMUNITY-0001 - ARCH-WORLD Verification & 4-Way Manifest Emission",
+    "Description": "Verifies the database-backed ARCH-WORLD (American Guild of Practicing Architects) dataset loaded by scripts/world/certify-seed-world.mjs or scripts/world/arch-world-loader.mjs --apply-db (27 FK-safe tables: 26 real MJ: Users rows, 4 spaces, 13 forums, 22 topic tags, 68 posts including 25 root threads, and the interactive quiz Artifact/ArtifactVersion) with noTeardown enabled, and verifies the emitted PascalCase world-manifest.community.json merging all 4 upstream manifests (mj-bizapps-common, mj-bizapps-tasks, mj-bizapps-collaboration, mj-bizapps-forms) plus optional core-mj. Check bundle 'community-world' (CW1-CW4) is registered in packages/IntegrationTests/index.mjs and loaded via mj.config.cjs testing.checkModules.",
+    "InputDefinition": {
+      "prerequisite": "Build @mj-biz-apps/community-entities and @mj-biz-apps/community-core-entities-server first, set ARCH_WORLD_MSSQL_URL (for --dialect sqlserver) or ARCH_WORLD_PG_URL / DATABASE_URL (for --dialect postgres), run node scripts/world/arch-world-loader.mjs --apply-db --dialect sqlserver (or --dialect postgres), grant the real MJ 'Space Participant' role in __mj.UserRole for the canonical ARCH-WORLD identities (arch-world-loader.mjs seeds __mj.User rows without __mj.UserRole rows; avoid unfiltered UI/Developer roles when testing RLS), and run node packages/IntegrationTests/world/export-world-manifest.mjs with *_WORLD_MANIFEST_PATH env vars or upstream flags plus --require-upstreams --git-sha <sha> to emit the full merged world-manifest.community.json (bare invocation emits a community-only manifest). (--dialect sqlite is offline-only and cannot back live MJ Explorer REG runs.)",
+      "loaderScript": "scripts/world/arch-world-loader.mjs",
+      "worldSource": "scripts/world/arch-world-data.mjs",
+      "emitterScript": "packages/IntegrationTests/world/export-world-manifest.mjs"
+    },
+    "ExpectedOutcomes": {
+      "summary": "All canonical ARCH-WORLD identities (MJ: Users) and records (spaces, forums, roles, topic tags, idea campaign, root posts, interactive post, and backing Artifact/ArtifactVersion) are present in the database with hardcoded RFC-4122 UUIDs, and PascalCase world-manifest.community.json is emitted with merged upstream layers."
+    },
+    "Configuration": {
+      "testId": "IT-COMMUNITY-0001",
+      "tier": "deterministic",
+      "transport": "server",
+      "noTeardown": true,
+      "bundleRegistrationStatus": "registered",
+      "checks": [
+        {
+          "type": "community-world",
+          "config": {
+            "worldCode": "ARCH-WORLD",
+            "loaderScript": "scripts/world/arch-world-loader.mjs",
+            "verifyPersistedIds": true,
+            "worldManifestPath": "world-manifest.community.json",
+            "coreMjManifestPath": "world-manifest.core-mj.json",
+            "commonManifestPath": "world-manifest.common.json",
+            "tasksManifestPath": "world-manifest.tasks.json",
+            "collaborationManifestPath": "world-manifest.collaboration.json",
+            "formsManifestPath": "world-manifest.forms.json"
+          }
+        }
+      ]
+    },
+    "Status": "Active"
+  },
+  "primaryKey": {
+    "ID": "BB6E3547-4FAE-4EA9-AAB1-033D79E60A64"
+  }
+}

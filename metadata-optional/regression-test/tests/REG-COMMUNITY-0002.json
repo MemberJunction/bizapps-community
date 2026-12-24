@@ -1,0 +1,62 @@
+{
+  "fields": {
+    "TypeID": "@lookup:MJ: Test Types.Name=Computer Use",
+    "Name": "REG-COMMUNITY-0002 - Community Hub Q&A, Ideas, Playbooks & Interactive Quiz Smoke",
+    "Description": "Verify Feed collaborative-doc display and tab navigation across Q&A, Ideas, and Playbooks in CommunityHubResource against what the UI actually queries from ARCH-WORLD (seeded by scripts/world/arch-world-loader.mjs --apply-db). Note: Feed filters RootPostID IS NULL AND Status = 'Published' (so collaborative-doc posts appear in Feed, while Answered question posts do not); Q&A queries ForumAnswerPosts (ARCH-WORLD answer rows have null Title, rendering 'Community Answer' with epistemic badges and answer body text); Playbooks queries ForumArtifactPosts/ForumFormPosts/ForumInteractivePosts (ARCH-WORLD seeds only the interactive quiz post backed by a real MJ: Artifacts record).",
+    "InputDefinition": {
+      "prerequisite": "Build @mj-biz-apps/community-entities and @mj-biz-apps/community-core-entities-server, seed ARCH-WORLD via ARCH_WORLD_MSSQL_URL/ARCH_WORLD_PG_URL (or DATABASE_URL) with scripts/world/arch-world-loader.mjs --apply-db --dialect sqlserver (or postgres; --dialect sqlite cannot back live REG runs), ensure run identity rachel-goldstein (rachel.goldstein@agpa-guild.org, ARCH_MEMBERS[21], owner of the seeded quiz Artifact/ArtifactVersion and active member of all 3 open spaces) holds the MJ role 'Space Participant' in __mj.UserRole plus a role with read access to 'MJ_BizApps_Community: Forum Topic Tags' (e.g., 'UI' alongside 'Space Participant') to avoid denied queries/console errors on Hub load (OR execute as a non-RLS MJ role), when reaching Explorer through docker/regression/scripts/dev-auth-proxy.cjs set MJ_DEV_AUTH_ENABLED=1 and DEV_AUTH_EMAIL_SUFFIX=@agpa-guild.org (the proxy defaults DEV_AUTH_EMAIL_SUFFIX to @regression.test, and X-MJ-Dev-User applies only through that proxy), and emit world-manifest.community.json via packages/IntegrationTests/world/export-world-manifest.mjs.",
+      "auth": {
+        "bindings": [
+          {
+            "domains": [
+              "localhost"
+            ],
+            "method": {
+              "Type": "APIKey",
+              "HeaderName": "X-MJ-Dev-User",
+              "Key": "rachel.goldstein@agpa-guild.org"
+            }
+          }
+        ]
+      },
+      "goal": "Open the Community Hub at {{baseUrl}}/app/community. In the Feed tab, verify the published collaborative-doc post {{world.records.mj-bizapps-community.posts.agpa-mass-timber-moisture-management-playbook.KeyFields.Name}} (ID {{world.records.mj-bizapps-community.posts.agpa-mass-timber-moisture-management-playbook}}) renders cleanly. Switch to the Q&A tab and confirm ForumAnswerPost entries render with the 'Community Answer' fallback heading, epistemic status badges ('Canon Verified' / 'Partially Outdated'), accepted chip ('Accepted'), and answer body text covering IBC 2027 Section 602.4.2 and ANSI/APA PRG 320. Switch to the Ideas tab for campaign {{world.records.mj-bizapps-community.idea-campaigns.agpa-standards-ideation.KeyFields.Name}} (ID {{world.records.mj-bizapps-community.idea-campaigns.agpa-standards-ideation}}) and verify {{world.records.mj-bizapps-community.posts.open-source-mass-timber-connection-acoustic-library.KeyFields.Name}} (ID {{world.records.mj-bizapps-community.posts.open-source-mass-timber-connection-acoustic-library}}) is listed. Switch to the Playbooks tab and verify the seeded interactive quiz post {{world.records.mj-bizapps-community.interactive-posts.ibc-2027-type-iv-readiness-challenge.KeyFields.Name}} (ID {{world.records.mj-bizapps-community.interactive-posts.ibc-2027-type-iv-readiness-challenge}}) referencing artifact {{world.records.mj-bizapps-community.artifacts.ibc-2027-mass-timber-readiness-challenge.KeyFields.Name}} renders with zero console errors.",
+      "startUrl": "{{baseUrl}}/app/community"
+    },
+    "ExpectedOutcomes": {
+      "summary": "Community Hub Feed renders the published collaborative-doc playbook, Q&A renders ForumAnswerPost entries with 'Community Answer' titles and epistemic verification badges, Ideas renders the seeded campaign and proposal, and Playbooks renders the interactive quiz artifact with zero console errors.",
+      "judgeValidationCriteria": [
+        "The Feed tab displays collaborative-doc playbook {{world.records.mj-bizapps-community.posts.agpa-mass-timber-moisture-management-playbook.KeyFields.Name}} cleanly.",
+        "The Q&A tab renders ForumAnswerPost entries with the 'Community Answer' heading, epistemic status badges ('Canon Verified'), accepted indicator, and answer body text referencing IBC 2027 Section 602.4.2 and ANSI/APA PRG 320 (without expecting null-Title answer rows to display a parent question title).",
+        "The Ideas tab displays campaign {{world.records.mj-bizapps-community.idea-campaigns.agpa-standards-ideation.KeyFields.Name}} including proposal {{world.records.mj-bizapps-community.posts.open-source-mass-timber-connection-acoustic-library.KeyFields.Name}}.",
+        "The Playbooks tab displays interactive post {{world.records.mj-bizapps-community.interactive-posts.ibc-2027-type-iv-readiness-challenge.KeyFields.Name}} backed by {{world.records.mj-bizapps-community.artifacts.ibc-2027-mass-timber-readiness-challenge.KeyFields.Name}} with zero browser console errors."
+      ]
+    },
+    "Configuration": {
+      "testId": "REG-COMMUNITY-0002",
+      "worldManifestPath": "world-manifest.community.json",
+      "dependsOnTests": [
+        "IT-COMMUNITY-0001"
+      ],
+      "playwrightBridge": {
+        "config": "playwright.config.mjs"
+      },
+      "oracles": [
+        {
+          "type": "llm-judge",
+          "config": {
+            "criteria": [
+              "Community Hub Feed renders {{world.records.mj-bizapps-community.posts.agpa-mass-timber-moisture-management-playbook.KeyFields.Name}}, Q&A renders 'Community Answer' rows with 'Canon Verified' status and IBC 2027 answer content, Ideas renders {{world.records.mj-bizapps-community.posts.open-source-mass-timber-connection-acoustic-library.KeyFields.Name}}, and Playbooks renders {{world.records.mj-bizapps-community.interactive-posts.ibc-2027-type-iv-readiness-challenge.KeyFields.Name}} with healthy navigation."
+            ]
+          }
+        },
+        {
+          "type": "no-console-errors"
+        }
+      ]
+    },
+    "Status": "Active"
+  },
+  "primaryKey": {
+    "ID": "95DE43C3-8D7F-41E5-A0BE-DC19F761B8B2"
+  }
+}
