@@ -147,6 +147,74 @@ describe('Field-Level Security (FLS) & restricted-user enforcement on real paths
     assert.match(sqlInjAttempt.ErrorMessage ?? '', /UUID|contextUser\.ID/i);
   });
 
+  it('returns Success: false with LatestResult.CompleteMessage when reaction.Save() or reaction.Delete() is denied for a restricted user', async () => {
+    const resolver = new CommunityGraduationResolver() as InstanceType<typeof CommunityGraduationResolver> & {
+      GetUserFromPayload: () => UserInfo;
+    };
+    resolver.GetUserFromPayload = () => RESTRICTED_USER;
+
+    const seenRunViewUsers: Array<UserInfo | undefined> = [];
+    const seenEntityUsers: Array<UserInfo | undefined> = [];
+    let existingReactionIds: Array<{ ID: string }> = [];
+
+    const rvMock = mock.method(RunView.prototype, 'RunView', async (_params: RunViewParams, user?: UserInfo) => {
+      seenRunViewUsers.push(user);
+      return { Success: true, Results: existingReactionIds };
+    });
+
+    const mdMock = mock.method(
+      Metadata.prototype,
+      'GetEntityObject',
+      async (_entityName: string, keyOrUser?: CompositeKey | UserInfo, maybeUser?: UserInfo) => {
+        const user = maybeUser ?? (keyOrUser as UserInfo | undefined);
+        seenEntityUsers.push(user);
+        return {
+          PostID: '',
+          UserID: '',
+          ReactionKind: '',
+          LatestResult: {
+            CompleteMessage:
+              existingReactionIds.length > 0
+                ? 'Permission denied: muted member cannot remove reaction.'
+                : 'Permission denied: caller lacks write access to forum post.',
+          },
+          Save: async () => false,
+          Delete: async () => false,
+        };
+      },
+    );
+
+    try {
+      // Denied Save() on create path
+      existingReactionIds = [];
+      const deniedSave = await resolver.ToggleCommunityPostReaction(
+        { PostID: QUESTION_POST_ID, ReactionType: 'Upvote' },
+        { userPayload: undefined },
+      );
+      assert.equal(deniedSave.Success, false);
+      assert.equal(deniedSave.Reacted, undefined);
+      assert.match(deniedSave.ErrorMessage ?? '', /lacks write access/i);
+
+      // Denied Delete() on remove path
+      existingReactionIds = [{ ID: ANSWER_POST_ID }];
+      const deniedDelete = await resolver.ToggleCommunityPostReaction(
+        { PostID: QUESTION_POST_ID, ReactionType: 'Upvote' },
+        { userPayload: undefined },
+      );
+      assert.equal(deniedDelete.Success, false);
+      assert.equal(deniedDelete.Reacted, undefined);
+      assert.match(deniedDelete.ErrorMessage ?? '', /muted member cannot remove reaction/i);
+
+      assert.equal(seenRunViewUsers.length, 2);
+      assert.equal(seenEntityUsers.length, 2);
+      assert.ok(seenRunViewUsers.every((u) => u === RESTRICTED_USER));
+      assert.ok(seenEntityUsers.every((u) => u === RESTRICTED_USER));
+    } finally {
+      rvMock.mock.restore();
+      mdMock.mock.restore();
+    }
+  });
+
   it('blocks a restricted contextUser from graduating threads or promoting canon answers and forwards contextUser verbatim', async () => {
     const resolver = new CommunityGraduationResolver() as InstanceType<typeof CommunityGraduationResolver> & {
       GetUserFromPayload: () => UserInfo;
@@ -536,7 +604,80 @@ describe('Field-Level Security (FLS) & restricted-user enforcement on real paths
     assert.equal('AuthorPersonID' in projected[0], false);
   });
 
-  it('propagates contextUser on every RunView/RunViews/GetEntityObject call and specifies Fields on Server/Actions RunView calls', () => {
+  function isNullishUserArg(expr: ts.Expression): boolean {
+    if (expr.kind === ts.SyntaxKind.NullKeyword) {
+      return true;
+    }
+    if (ts.isIdentifier(expr) && expr.text === 'undefined') {
+      return true;
+    }
+    if (ts.isVoidExpression(expr)) {
+      return true;
+    }
+    return false;
+  }
+
+  function looksLikeCompositeKeyArg(expr: ts.Expression, sf: ts.SourceFile): boolean {
+    if (ts.isNewExpression(expr) || ts.isObjectLiteralExpression(expr)) {
+      return true;
+    }
+    const text = expr.getText(sf);
+    return /\bCompositeKey\b|\bFromID\b|\bFromKeyValuePair|\bKeyValues\b|Key\b/i.test(text);
+  }
+
+  function scanSourceForContextUserViolations(file: string, src: string): string[] {
+    const violations: string[] = [];
+    const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+
+    function visit(node: ts.Node): void {
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+        const method = node.expression.name.text;
+        const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+        if (method === 'RunView' || method === 'RunViews') {
+          if (node.arguments.length < 2) {
+            violations.push(`${file}:${line}: ${method} missing contextUser argument`);
+          } else if (isNullishUserArg(node.arguments[1])) {
+            violations.push(`${file}:${line}: ${method} passes literal null/undefined as contextUser`);
+          }
+        } else if (method === 'GetEntityObject') {
+          if (node.arguments.length < 2) {
+            violations.push(`${file}:${line}: GetEntityObject missing contextUser argument`);
+          } else if (node.arguments.length === 2) {
+            if (looksLikeCompositeKeyArg(node.arguments[1], sf)) {
+              violations.push(`${file}:${line}: keyed GetEntityObject requires 3 arguments (missing contextUser)`);
+            } else if (isNullishUserArg(node.arguments[1])) {
+              violations.push(`${file}:${line}: GetEntityObject passes literal null/undefined as contextUser`);
+            }
+          } else {
+            if (isNullishUserArg(node.arguments[2])) {
+              violations.push(`${file}:${line}: keyed GetEntityObject passes literal null/undefined as contextUser`);
+            }
+          }
+        }
+      }
+      ts.forEachChild(node, visit);
+    }
+
+    visit(sf);
+    return violations;
+  }
+
+  it('propagates non-nullish contextUser on every RunView/RunViews/GetEntityObject call (including 3-arg keyed loads) and specifies Fields on Server/Actions RunView calls', () => {
+    // Negative self-checks proving the AST guard catches omitted, 2-arg keyed, and null/undefined contextUser calls.
+    const syntheticViolations = scanSourceForContextUserViolations(
+      'synthetic.ts',
+      `
+      await rv.RunView({ EntityName: 'MJ: Users' }, undefined);
+      await rv.RunViews([], null);
+      await md.GetEntityObject('MJ: Users', CompositeKey.FromID(id));
+      await md.GetEntityObject('MJ: Users', CompositeKey.FromID(id), undefined);
+      await md.GetEntityObject('MJ: Users', null);
+      await md.GetEntityObject('MJ: Users', new CompositeKey([]));
+      await md.GetEntityObject('MJ: Users', compositeKey);
+      `,
+    );
+    assert.equal(syntheticViolations.length, 7);
+
     const serverDirs = [
       join(REPO_ROOT, 'packages', 'Server', 'src'),
       join(REPO_ROOT, 'packages', 'Actions', 'src'),
@@ -550,22 +691,10 @@ describe('Field-Level Security (FLS) & restricted-user enforcement on real paths
 
     for (const file of files) {
       const src = readFileSync(file, 'utf8');
-      const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+      missingContextUser.push(...scanSourceForContextUserViolations(file, src));
 
-      function visit(node: ts.Node): void {
-        if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
-          const method = node.expression.name.text;
-          const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
-          if (method === 'RunView' || method === 'RunViews') {
-            if (node.arguments.length < 2) {
-              missingContextUser.push(`${file}:${line}: ${method} missing contextUser argument`);
-            }
-          } else if (method === 'GetEntityObject') {
-            if (node.arguments.length < 2) {
-              missingContextUser.push(`${file}:${line}: GetEntityObject missing contextUser argument`);
-            }
-          }
-        }
+      const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+      function visitFields(node: ts.Node): void {
         if (
           (file.includes(join('Server', 'src')) || file.includes(join('Actions', 'src'))) &&
           ts.isObjectLiteralExpression(node)
@@ -588,10 +717,10 @@ describe('Field-Level Security (FLS) & restricted-user enforcement on real paths
             missingFieldsProjection.push(`${file}:${line}: RunView query missing explicit Fields projection`);
           }
         }
-        ts.forEachChild(node, visit);
+        ts.forEachChild(node, visitFields);
       }
 
-      visit(sf);
+      visitFields(sf);
     }
 
     assert.deepEqual(missingContextUser, []);

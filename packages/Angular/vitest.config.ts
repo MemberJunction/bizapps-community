@@ -109,6 +109,7 @@ export default defineConfig({
       '@angular/platform-browser-dynamic',
       '@memberjunction/core',
       '@memberjunction/global',
+      '@memberjunction/ng-ui-components',
       '@memberjunction/ui-primitives-core',
       'rxjs',
     ],

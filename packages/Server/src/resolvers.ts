@@ -1121,25 +1121,40 @@ export class CommunityGraduationResolver extends ResolverBase {
         MaxRows: 1,
       }, contextUser);
 
-      if (existingReactions.Success && existingReactions.Results && existingReactions.Results.length > 0) {
-        // Delete
+      if (!existingReactions.Success) {
+        return {
+          Success: false,
+          PostID: validPostId,
+          ReactionType: input.ReactionType,
+          ErrorMessage: existingReactions.ErrorMessage || 'Failed to inspect existing reaction state.',
+        };
+      }
+
+      if (existingReactions.Results && existingReactions.Results.length > 0) {
+        // Delete existing reaction
         const reaction = await md.GetEntityObject<mjBizAppsCommunityForumPostReactionEntity>(
           COMMUNITY_ENTITY_NAMES.ForumPostReactions,
           CompositeKey.FromID(existingReactions.Results[0].ID),
           contextUser
         );
-        if (reaction) {
-          await reaction.Delete();
+        if (!reaction) {
+          return {
+            Success: false,
+            PostID: validPostId,
+            ReactionType: input.ReactionType,
+            ErrorMessage: 'Unable to load reaction record for deletion.',
+          };
         }
-        
-        // Recompute score
-        // We need a way to recompute the score. 
-        // Based on previous code analysis, recomputation logic is in ForumPostReactionServerEntity
-        // Calling reaction.Delete() should trigger it if it's in the entity, but let's be safe.
-        // Actually, the ForumPostReactionServerEntity already has recomputeParentReactionScore()
-        // but it's private.
-        // Wait, is it? Let me check the entity file again.
-        
+        const deleted = await reaction.Delete();
+        if (!deleted) {
+          return {
+            Success: false,
+            PostID: validPostId,
+            ReactionType: input.ReactionType,
+            ErrorMessage: reaction.LatestResult?.CompleteMessage || 'Reaction deletion was denied.',
+          };
+        }
+
         return {
           Success: true,
           PostID: validPostId,
@@ -1147,18 +1162,32 @@ export class CommunityGraduationResolver extends ResolverBase {
           Reacted: false,
         };
       } else {
-        // Create
+        // Create new reaction
         const reaction = await md.GetEntityObject<mjBizAppsCommunityForumPostReactionEntity>(
           COMMUNITY_ENTITY_NAMES.ForumPostReactions,
           contextUser
         );
-        if (reaction) {
-          reaction.PostID = validPostId;
-          reaction.UserID = contextUser.ID;
-          (reaction as ForumPostReactionServerEntity).ReactionKind = input.ReactionType as mjBizAppsCommunityForumPostReactionEntityType['ReactionKind'];
-          await reaction.Save();
+        if (!reaction) {
+          return {
+            Success: false,
+            PostID: validPostId,
+            ReactionType: input.ReactionType,
+            ErrorMessage: 'Unable to initialize reaction record.',
+          };
         }
-        
+        reaction.PostID = validPostId;
+        reaction.UserID = contextUser.ID;
+        (reaction as ForumPostReactionServerEntity).ReactionKind = input.ReactionType as mjBizAppsCommunityForumPostReactionEntityType['ReactionKind'];
+        const saved = await reaction.Save();
+        if (!saved) {
+          return {
+            Success: false,
+            PostID: validPostId,
+            ReactionType: input.ReactionType,
+            ErrorMessage: reaction.LatestResult?.CompleteMessage || 'Reaction save was denied.',
+          };
+        }
+
         return {
           Success: true,
           PostID: validPostId,

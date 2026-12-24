@@ -4,9 +4,13 @@ import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } fr
 import { TestBed, getTestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import { MJButtonDirective } from '@memberjunction/ng-ui-components';
-import { QuadraticVotingSliderComponent } from '@mj-biz-apps/community-ng-widgets';
+import {
+  CommunityAttachmentGalleryComponent,
+  CommunityButtonPressedDirective,
+  CommunityMediaLibraryComponent,
+  QuadraticVotingSliderComponent,
+} from '@mj-biz-apps/community-ng-widgets';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { CommunityButtonPressedDirective } from './community-button-pressed.directive.ts';
 
 beforeAll(() => {
   try {
@@ -169,5 +173,59 @@ describe('Promoted QuadraticVotingSliderComponent from @mj-biz-apps/community-ng
     const updatedText = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(updatedText).toContain('25 pts');
     expect(updatedText).toContain('Effective votes: 5');
+  });
+});
+
+describe('Promoted CommunityAttachmentGalleryComponent & CommunityMediaLibraryComponent from @mj-biz-apps/community-ng-widgets', () => {
+  it('renders CommunityAttachmentGalleryComponent with real MJButtonDirective & CommunityButtonPressedDirective', () => {
+    TestBed.configureTestingModule({
+      imports: [CommunityAttachmentGalleryComponent],
+      providers: [provideZonelessChangeDetection()],
+    });
+
+    const fixture = TestBed.createComponent(CommunityAttachmentGalleryComponent);
+    fixture.componentRef.setInput('attachments', [
+      {
+        id: 'att-audio-1',
+        postId: 'post-1',
+        kind: 'audio',
+        fileName: 'briefing-1.mp3',
+        mimeType: 'audio/mpeg',
+        sizeBytes: 1024,
+        url: 'https://cdn.example.com/briefing-1.mp3',
+        sequence: 1,
+      },
+      {
+        id: 'att-audio-2',
+        postId: 'post-1',
+        kind: 'audio',
+        fileName: 'briefing-2.mp3',
+        mimeType: 'audio/mpeg',
+        sizeBytes: 2048,
+        url: 'https://cdn.example.com/briefing-2.mp3',
+        sequence: 2,
+      },
+    ]);
+    fixture.detectChanges();
+
+    const pills = (fixture.nativeElement as HTMLElement).querySelectorAll('.mjc-att-track-pill');
+    expect(pills.length).toBe(2);
+    expect(pills[0].getAttribute('aria-pressed')).toBe('true');
+    expect(pills[1].getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('renders CommunityMediaLibraryComponent filter pills with preserved aria-pressed state', () => {
+    TestBed.configureTestingModule({
+      imports: [CommunityMediaLibraryComponent],
+      providers: [provideZonelessChangeDetection()],
+    });
+
+    const fixture = TestBed.createComponent(CommunityMediaLibraryComponent);
+    fixture.componentRef.setInput('entries', []);
+    fixture.detectChanges();
+
+    const kindPills = (fixture.nativeElement as HTMLElement).querySelectorAll('button[mjButton][aria-pressed]');
+    expect(kindPills.length).toBeGreaterThanOrEqual(2);
+    expect(kindPills[0].getAttribute('aria-pressed')).toBe('true');
   });
 });

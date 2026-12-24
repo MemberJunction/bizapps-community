@@ -776,7 +776,8 @@
   cursor: pointer;
 }
 
-.mjc-community-hub__btn--primary {
+.mjc-community-hub__btn.mjc-community-hub__btn--primary,
+.mjc-community-hub__btn.mjc-community-hub__btn--primary:hover:not(:disabled) {
   background: var(--mj-brand-primary);
   color: var(--mj-brand-on-primary);
   border-color: var(--mj-brand-primary);

@@ -342,7 +342,8 @@
   touch-action: manipulation;
 }
 
-.mjc-att-thumb--active {
+.mjc-att-thumb.mjc-att-thumb--active,
+.mjc-att-thumb.mjc-att-thumb--active:hover:not(:disabled) {
   border-color: var(--mj-brand-primary);
   box-shadow: 0 0 0 1px var(--mj-brand-primary);
 }

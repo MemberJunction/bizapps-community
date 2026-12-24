@@ -374,9 +374,10 @@ describe('Slice 2 — Embedded MJ Artifact Rendering & XSS/URL Sanitization', ()
 });
 
 describe('Slice 2 — Angular Component Architecture, Sandbox Security, Design Tokens & Surface Integration', () => {
-  const galleryTs = readFileSync(join(LIB_DIR, 'community-attachment-gallery.component.ts'), 'utf8');
-  const galleryHtml = readFileSync(join(LIB_DIR, 'community-attachment-gallery.component.html'), 'utf8');
-  const galleryCss = readFileSync(join(LIB_DIR, 'community-attachment-gallery.component.css'), 'utf8');
+  const WIDGETS_COMPONENTS_DIR = join(HERE, '..', '..', 'AngularWidgets', 'src', 'components');
+  const galleryTs = readFileSync(join(WIDGETS_COMPONENTS_DIR, 'community-attachment-gallery.component.ts'), 'utf8');
+  const galleryHtml = readFileSync(join(WIDGETS_COMPONENTS_DIR, 'community-attachment-gallery.component.html'), 'utf8');
+  const galleryCss = readFileSync(join(WIDGETS_COMPONENTS_DIR, 'community-attachment-gallery.component.css'), 'utf8');
   const publicApi = readFileSync(join(HERE, 'public-api.ts'), 'utf8');
 
   it('declares CommunityAttachmentGalleryComponent as standalone OnPush, exports it, and adheres to --mj-* tokens', () => {
