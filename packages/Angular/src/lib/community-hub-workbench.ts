@@ -10,7 +10,7 @@ import type { CommunityBadgeTone } from './community-hub-commons.ts';
 export type QaCanonFilterKey = 'all' | 'canon-verified' | 'novel-insight' | 'needs-review';
 export type LivingDocFilterKey = 'all' | 'playbooks' | 'forms' | 'mini-apps';
 
-export interface QaCanonItemInput {
+export interface QaCanonItemInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   questionPostId: string | null;
   title: string;
@@ -21,14 +21,14 @@ export interface QaCanonItemInput {
   attachments?: CommunityAttachmentItem[];
 }
 
-export interface QaCanonStats {
+export interface QaCanonStats {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   total: number;
   canonVerifiedCount: number;
   acceptedCount: number;
   averageConfidencePct: number;
 }
 
-export interface IdeationIdeaInput {
+export interface IdeationIdeaInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   campaignId: string;
   title: string;
@@ -40,7 +40,7 @@ export interface IdeationIdeaInput {
   attachments?: CommunityAttachmentItem[];
 }
 
-export interface IdeationWalletSummary {
+export interface IdeationWalletSummary {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   budgetPoints: number;
   spentPoints: number;
   remainingPoints: number;
@@ -48,7 +48,7 @@ export interface IdeationWalletSummary {
   backedIdeasCount: number;
 }
 
-export interface LivingDocItemInput {
+export interface LivingDocItemInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   title: string;
   bodyMarkdown: string;
@@ -64,20 +64,20 @@ export interface LivingDocItemInput {
   attachments?: CommunityAttachmentItem[];
 }
 
-export interface LivingDocTypeMeta {
+export interface LivingDocTypeMeta {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   label: string;
   badgeText: string;
   tone: CommunityBadgeTone;
   icon: string;
 }
 
-export interface SlaCapacityInput {
+export interface SlaCapacityInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   targetRps: number;
   maxP95LatencyMs: number;
   topologyProfile: 'single-region' | 'multi-region-active' | 'regulated-isolated';
 }
 
-export interface SlaCapacityResult {
+export interface SlaCapacityResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   recommendedReplicas: number;
   retryWindowMinutes: number;
   burstQueueCapacity: number;
@@ -85,7 +85,7 @@ export interface SlaCapacityResult {
   headlineSpec: string;
 }
 
-export interface SavedCapacityPreset {
+export interface SavedCapacityPreset {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   label: string;
   detail: string;

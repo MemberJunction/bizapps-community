@@ -1,13 +1,13 @@
 import PDFDocument from 'pdfkit';
 
-export interface CommunityDigestItem {
+export interface CommunityDigestItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   forumSlug: string;
   title: string;
   authorDisplayName: string;
   summary: string;
 }
 
-export interface CommunityDigestPDFOptions {
+export interface CommunityDigestPDFOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   spaceName: string;
   generatedAt?: Date;
   /** Hard cap on included items, enforced regardless of the caller's own value. Default 100, max 100. */

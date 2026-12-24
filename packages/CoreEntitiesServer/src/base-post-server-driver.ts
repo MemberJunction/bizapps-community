@@ -2,21 +2,21 @@ import { BaseSingleton, MJGlobal } from '@memberjunction/global';
 import type { IForumPostSummary, IForumSummary, IPostTypeDescriptor } from '@mj-biz-apps/community-entities';
 import type { ForumValidationResult } from './base-forum-server-driver.ts';
 
-export interface PostSearchChunk {
+export interface PostSearchChunk {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId: string;
   title: string;
   markdown: string;
   epistemicWeight: number;
 }
 
-export interface PostDriverContext {
+export interface PostDriverContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   post: IForumPostSummary;
   postType: IPostTypeDescriptor;
   forum: IForumSummary;
   currentUserId: string;
 }
 
-export interface PostReplyChangeContext extends PostDriverContext {
+export interface PostReplyChangeContext extends PostDriverContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   reply: IForumPostSummary;
 }
 

@@ -26,19 +26,19 @@ export interface IdeaAllocationAggregateRow {
   QuadraticVotes: number;
 }
 
-export interface ComputedIdeaAggregate {
+export interface ComputedIdeaAggregate {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   totalPointsAllocated: number;
   effectiveQuadraticVotes: number;
   uniqueBackerCount: number;
 }
 
-export interface PaginatedLoadResult<TRow> {
+export interface PaginatedLoadResult<TRow> {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   rows: TRow[];
   errorMessage?: string;
 }
 
-export interface AtomicAllocationResult {
+export interface AtomicAllocationResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   rolledBack: boolean;
   aggregate?: ComputedIdeaAggregate;
@@ -124,7 +124,7 @@ export async function LoadAllPaginatedRows<TRow>(params: {
   return { success: true, rows };
 }
 
-export interface PaginatedBatchQuerySpec {
+export interface PaginatedBatchQuerySpec {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   entityName: string;
   extraFilter: string;
   fields?: string[];
@@ -465,7 +465,7 @@ async function executePersistIdeaAllocationAtomic(params: {
   return { success: true, rolledBack: false, aggregate };
 }
 
-export interface ProposeIdeaPersistenceResult {
+export interface ProposeIdeaPersistenceResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   postId?: string;
   errorMessage?: string;

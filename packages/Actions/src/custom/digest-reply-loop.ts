@@ -33,7 +33,7 @@ const SLEEP_BUFFER = new Int32Array(new SharedArrayBuffer(4));
 export const RFC_5321_MAX_LOCAL_PART_OCTETS = 64;
 export const RFC_5321_MAX_ADDRESS_OCTETS = 254;
 
-export interface DigestReplyTokenPayload {
+export interface DigestReplyTokenPayload {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Schema version. */
   v: 1;
   /** Bound MemberJunction UserID of the digest recipient. */
@@ -54,14 +54,14 @@ export interface DigestReplyTokenPayload {
   n: string;
 }
 
-export interface StoredCompactReplyTokenEntry {
+export interface StoredCompactReplyTokenEntry {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   tokenId: string;
   payloadB64: string;
   binaryPayloadB64?: string;
   exp: number;
 }
 
-export interface DigestReplyCheckpointHooks {
+export interface DigestReplyCheckpointHooks {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Optional deterministic hook invoked inside the exclusive lock immediately after reading the snapshot & rotated WAL. */
   onAfterWalRead?: () => Promise<void> | void;
   /** Optional deterministic hook invoked inside the exclusive lock after renaming the merged snapshot and before unlinking the rotated `.ckpt` file. */
@@ -72,7 +72,7 @@ export interface DigestReplyCheckpointHooks {
  * Pluggable durable token store interface for compact RFC 5321 digest reply handles.
  * Enables cross-process sharing and restart survival without exceeding 64-octet email local-parts.
  */
-export interface IDigestReplyTokenStore {
+export interface IDigestReplyTokenStore {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   get(tokenId: string): StoredCompactReplyTokenEntry | undefined;
   set(tokenId: string, entry: StoredCompactReplyTokenEntry, nowEpoch: number): void;
   delete?(tokenId: string, nowEpoch?: number): boolean;
@@ -80,7 +80,7 @@ export interface IDigestReplyTokenStore {
   size(): number;
 }
 
-export interface SignDigestReplyTokenInput {
+export interface SignDigestReplyTokenInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   memberUserId: string;
   forumId: string;
   rootPostId: string;
@@ -91,7 +91,7 @@ export interface SignDigestReplyTokenInput {
   ttlSeconds?: number;
 }
 
-export type VerifyDigestReplyTokenResult =
+export type VerifyDigestReplyTokenResult =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { valid: true; payload: DigestReplyTokenPayload }
   | {
       valid: false;
@@ -105,25 +105,25 @@ export type VerifyDigestReplyTokenResult =
       reason: string;
     };
 
-export interface VerifyDigestReplyTokenOptions {
+export interface VerifyDigestReplyTokenOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   signingSecret?: string;
   expectedSenderEmail?: string | null;
   skipSenderBindingCheck?: boolean;
   now?: Date;
 }
 
-export interface ParsedInboundEmailReply {
+export interface ParsedInboundEmailReply {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   token: VerifyDigestReplyTokenResult;
   cleanedBody: string;
 }
 
-export interface DigestRenderItem {
+export interface DigestRenderItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ranked: PersonalizedPostScore;
   replyToAddress: string;
   replyToken: string;
 }
 
-export interface RenderedPersonalizedDigest {
+export interface RenderedPersonalizedDigest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   subject: string;
   htmlBody: string;
   textBody: string;
@@ -265,7 +265,7 @@ type PendingSnapshotMutation =
   | { op: 'set'; entry: StoredCompactReplyTokenEntry }
   | { op: 'delete'; tokenId: string };
 
-export interface CrossProcessLockOptions {
+export interface CrossProcessLockOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   timeoutMs?: number;
   staleLockMs?: number;
 }
@@ -364,7 +364,7 @@ function releaseCrossProcessLock(lockPath: string): void {
  * Executes `fn` while holding an exclusive cross-process file lock (`<targetPath>.lock` via
  * `openSync(..., 'wx')`) with PID/timestamp stale-lock recovery and bounded spin/retry.
  */
-export function withCrossProcessLock<T>(
+export function withCrossProcessLock<T>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   targetPath: string,
   fn: () => T,
   options?: CrossProcessLockOptions,
@@ -394,7 +394,7 @@ export function withCrossProcessLock<T>(
 /**
  * Async variant of {@link withCrossProcessLock} for checkpointing with async deterministic hooks.
  */
-export async function withCrossProcessLockAsync<T>(
+export async function withCrossProcessLockAsync<T>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   targetPath: string,
   fn: () => Promise<T>,
   options?: CrossProcessLockOptions,
@@ -647,7 +647,7 @@ export class FileBackedDigestReplyTokenStore implements IDigestReplyTokenStore {
   /**
    * Forces a cross-process locked checkpoint of the on-disk snapshot + WAL.
    */
-  public checkpoint(nowEpoch = Math.floor(Date.now() / 1000)): void {
+  public checkpoint(nowEpoch = Math.floor(Date.now() / 1000)): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const storePath = this.ensureCurrentPath();
     withCrossProcessLock(storePath, () => {
       this.writeSnapshotAtomicallyLocked(storePath, nowEpoch);
@@ -659,7 +659,7 @@ export class FileBackedDigestReplyTokenStore implements IDigestReplyTokenStore {
    * Executes a cross-process locked checkpoint with optional deterministic async test hooks
    * (`onAfterWalRead`, `onBeforeWalUnlink`) to exercise concurrent writer contention safely.
    */
-  public async checkpointWithHook(
+  public async checkpointWithHook(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     nowEpoch = Math.floor(Date.now() / 1000),
     hooks?: DigestReplyCheckpointHooks,
   ): Promise<void> {

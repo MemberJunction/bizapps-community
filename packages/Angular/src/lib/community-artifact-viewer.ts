@@ -30,7 +30,7 @@ export type CommunityArtifactPanelViewMode = 'edit' | 'suggest' | 'diff' | 'pres
  * Input describing a `ForumArtifactPost`, `ForumInteractivePost`, or embedded artifact
  * to render inside `CommunityArtifactViewerComponent`.
  */
-export interface CommunityArtifactViewerRequest {
+export interface CommunityArtifactViewerRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId: string;
   postTitle: string;
   postKind: CommunityArtifactPostKind;
@@ -71,7 +71,7 @@ export interface BatchedArtifactVersionRow {
 /**
  * Resolved artifact + pinned version metadata ready for `<mj-artifact-viewer-panel>` binding.
  */
-export interface ResolvedCommunityArtifactMetadata {
+export interface ResolvedCommunityArtifactMetadata {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   artifactId: string;
   artifactName: string;
   artifactTypeName: string;
@@ -88,7 +88,7 @@ export interface ResolvedCommunityArtifactMetadata {
  * Graceful fallback presentation model when an artifact or pinned version is unavailable.
  * All text fields are stripped of raw Markdown syntax (`###`, `**bold**`, fenced code).
  */
-export interface CommunityArtifactFallbackModel {
+export interface CommunityArtifactFallbackModel {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   reason: CommunityArtifactFallbackReason;
   headline: string;
   explanation: string;
@@ -100,7 +100,7 @@ export interface CommunityArtifactFallbackModel {
 /**
  * Immutable snapshot of `CommunityArtifactViewerController` state.
  */
-export interface CommunityArtifactViewerSnapshot {
+export interface CommunityArtifactViewerSnapshot {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   state: CommunityArtifactViewerState;
   requestToken: number;
   request: CommunityArtifactViewerRequest | null;
@@ -122,7 +122,7 @@ export interface CommunityArtifactRunViewLike {
 /**
  * Result of a batched `MJ: Artifacts` + `MJ: Artifact Versions` lookup.
  */
-export interface BatchedArtifactsLoadResult {
+export interface BatchedArtifactsLoadResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   artifactsById: Map<string, BatchedArtifactMetadataRow>;
   versionsById: Map<string, BatchedArtifactVersionRow>;
@@ -132,7 +132,7 @@ export interface BatchedArtifactsLoadResult {
   errorMessage?: string;
 }
 
-export interface ValidatedUuidInFilterResult {
+export interface ValidatedUuidInFilterResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   filter: string | null;
   validIds: string[];
   invalidIds: string[];
@@ -627,15 +627,15 @@ export class CommunityArtifactViewerController {
     }
   }
 
-  public get snapshot(): CommunityArtifactViewerSnapshot {
+  public get snapshot(): CommunityArtifactViewerSnapshot {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.currentSnapshot;
   }
 
-  public get isMaximized(): boolean {
+  public get isMaximized(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.maximized;
   }
 
-  public async open(
+  public async open(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     request: CommunityArtifactViewerRequest,
     options?: {
       preloaded?: ResolvedCommunityArtifactMetadata | null;
@@ -766,7 +766,7 @@ export class CommunityArtifactViewerController {
     return this.currentSnapshot;
   }
 
-  public close(): CommunityArtifactViewerSnapshot {
+  public close(): CommunityArtifactViewerSnapshot {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const token = ++this.requestToken;
     this.currentSnapshot = {
       state: 'closed',
@@ -784,7 +784,7 @@ export class CommunityArtifactViewerController {
    * Handles keyboard events for drawer dismissal (`Escape`). Returns `true` when Escape closed
    * an open viewer so callers can stop propagation and restore trigger focus.
    */
-  public handleKeydown(key: string): boolean {
+  public handleKeydown(key: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (key === 'Escape' && this.currentSnapshot.state !== 'closed') {
       this.close();
       return true;
@@ -792,7 +792,7 @@ export class CommunityArtifactViewerController {
     return false;
   }
 
-  public async toggleMaximized(): Promise<boolean> {
+  public async toggleMaximized(): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.maximized = !this.maximized;
     if (this.preferences) {
       await this.preferences.SetArtifactViewerMaximized(this.maximized);

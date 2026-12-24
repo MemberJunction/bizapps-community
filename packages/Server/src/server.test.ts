@@ -401,7 +401,7 @@ describe('@mj-biz-apps/community-server services and document blocks', () => {
 
     it('derives userCanPromoteToSpace server-side from contextUser — never accepts it as a caller-supplied parameter', () => {
       assert.doesNotMatch(resolversSource, /GraduateThreadToSpace\(params: \{[\s\S]{0,400}userCanPromoteToSpace/);
-      assert.match(resolversSource, /const userCanPromoteToSpace = await this\.ResolveForumPromoteToSpaceCapability/);
+      assert.match(resolversSource, /const userCanPromoteToSpace = await this\.resolveForumPromoteToSpaceCapability/);
     });
 
     it('resolves the SpaceType, Space Role Type, and Task Type prerequisites — and throws on any missing one — before the first SaveOrThrow', () => {

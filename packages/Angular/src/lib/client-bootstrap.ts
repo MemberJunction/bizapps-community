@@ -2,7 +2,7 @@ import { LoadBizAppsCommunityEntities } from '@mj-biz-apps/community-entities';
 import { RegisterBuiltInCommunityUIDrivers } from '@mj-biz-apps/community-ng-widgets';
 import { LoadCommunityDashboardWidgetParts } from './widgets/index.ts';
 
-export interface CommunityHubNavItem {
+export interface CommunityHubNavItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   key: string;
   label: string;
   icon: string;

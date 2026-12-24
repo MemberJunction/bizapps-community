@@ -152,7 +152,7 @@ interface AnswerEpistemicRow {
   AIEpistemicStatus: EpistemicAnswerStatus | null;
 }
 
-export interface DigestDeliverySummary {
+export interface DigestDeliverySummary {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   userId: string;
   email: string;
   itemCount: number;

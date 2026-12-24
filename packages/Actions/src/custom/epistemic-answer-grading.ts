@@ -25,7 +25,7 @@ export function ExtractAuthoritativeContent(
   return { questionBodyMarkdown, answerBodyMarkdown };
 }
 
-export interface EpistemicGradingInput {
+export interface EpistemicGradingInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questionBodyMarkdown: string;
   answerBodyMarkdown: string;
   /** The forum's existing canon/accepted answer, if any — used to detect a conflicting new answer. */
@@ -34,7 +34,7 @@ export interface EpistemicGradingInput {
 
 export type EpistemicVerificationStatus = 'AI_Verified' | 'Needs_Human_Review';
 
-export interface EpistemicGradingResult {
+export interface EpistemicGradingResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** 0.000-1.000, rounded to 3 decimal places. */
   confidenceScore: number;
   epistemicStatus: EpistemicAnswerStatus;

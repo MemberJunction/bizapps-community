@@ -6,21 +6,21 @@ import type {
   IPostTypeDescriptor,
 } from '@mj-biz-apps/community-entities';
 
-export interface CommunityHeaderChip {
+export interface CommunityHeaderChip {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   key: string;
   label: string;
   icon: string;
   tone?: 'neutral' | 'accent' | 'success' | 'warning';
 }
 
-export interface CommunityTabDescriptor {
+export interface CommunityTabDescriptor {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   key: string;
   label: string;
   icon: string;
   sequence: number;
 }
 
-export interface ForumVocabulary {
+export interface ForumVocabulary {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   threadSingular: string;
   threadPlural: string;
   replySingular: string;

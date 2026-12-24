@@ -76,7 +76,7 @@ export async function SaveOrThrow(entity: { Save(): Promise<boolean> }, message:
   }
 }
 
-export interface PublicCommunityThreadProjection {
+export interface PublicCommunityThreadProjection {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId: string;
   forumSlug: string;
   title: string;
@@ -129,12 +129,12 @@ export class CommunityPublicEdgeService {
   }
 }
 
-export interface CanonPromotionRequest {
+export interface CanonPromotionRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questionPostId: string;
   canonAnswerPostId: string;
 }
 
-export interface CanonPromotionResult {
+export interface CanonPromotionResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questionPostId: string;
   canonAnswerPostId: string;
   /** True when this promotion was already in effect (ForumQuestionPost.AICanonAnswerPostID already matched) — a no-op, not an error. */
@@ -287,7 +287,7 @@ export class ThreadGraduationService {
    * (never trusting a caller-supplied `isQuestionAuthorOrModerator`/`currentAICanonAnswerPostId`),
    * verifies the answer actually answers the question and both share a Forum
    * ({@link ValidateCanonPromotionCrossReferences}), derives author-or-moderator capability from
-   * `contextUser` ({@link ResolveForumModeratorCapability}), and only then calls
+   * `contextUser` ({@link resolveForumModeratorCapability}), and only then calls
    * {@link ValidateAndBuildCanonPromotion}. The question side (`AcceptedAnswerPostID` +
    * `AICanonAnswerPostID`) and the answer side (`AIEpistemicStatus = 'Canon Verified'`) are saved
    * INDEPENDENTLY, each skipped only when that specific record already reflects the promotion —
@@ -360,7 +360,7 @@ export class ThreadGraduationService {
     });
 
     const isAuthor = questionPost.AuthorUserID !== null && UUIDsEqual(questionPost.AuthorUserID, params.contextUser.ID);
-    const isModerator = isAuthor ? false : await this.ResolveForumModeratorCapability(questionPost.ForumID, params.contextUser);
+    const isModerator = isAuthor ? false : await this.resolveForumModeratorCapability(questionPost.ForumID, params.contextUser);
 
     const previouslyAcceptedAnswerPostId = question.AcceptedAnswerPostID;
     const answerAlreadyReflectsPromotion =
@@ -428,19 +428,19 @@ export class ThreadGraduationService {
   }
 
   /** True when `user` holds an active ForumMember seat in `forumId` whose ForumRoleType grants `CanModerateQueue`. */
-  private async ResolveForumModeratorCapability(forumId: string, user: UserInfo): Promise<boolean> {
-    const role = await this.GetForumRoleTypeForUser(forumId, user);
+  private async resolveForumModeratorCapability(forumId: string, user: UserInfo): Promise<boolean> {
+    const role = await this.getForumRoleTypeForUser(forumId, user);
     return role?.CanModerateQueue === true;
   }
 
   /** True when `user` holds an active ForumMember seat in `forumId` whose ForumRoleType grants `CanPromoteToSpace`. */
-  private async ResolveForumPromoteToSpaceCapability(forumId: string, user: UserInfo): Promise<boolean> {
-    const role = await this.GetForumRoleTypeForUser(forumId, user);
+  private async resolveForumPromoteToSpaceCapability(forumId: string, user: UserInfo): Promise<boolean> {
+    const role = await this.getForumRoleTypeForUser(forumId, user);
     return role?.CanPromoteToSpace === true;
   }
 
   /** Loads the ForumRoleType capability row for `user`'s active ForumMember seat in `forumId`, or null if they have none. */
-  private async GetForumRoleTypeForUser(
+  private async getForumRoleTypeForUser(
     forumId: string,
     user: UserInfo,
   ): Promise<Pick<mjBizAppsCommunityForumRoleTypeEntity, 'CanModerateQueue' | 'CanPromoteToSpace'> | null> {
@@ -571,8 +571,8 @@ export class ThreadGraduationService {
     }
 
     // Server-derived, never caller-supplied: rejects an unauthorized caller or widened child policy before any write.
-    const userCanPromoteToSpace = await this.ResolveForumPromoteToSpaceCapability(forum.ID, params.contextUser);
-    const authoritativeAllowedChildSpaceTypeCodes = await this.ResolveAuthoritativeChildSpaceTypeCodes(
+    const userCanPromoteToSpace = await this.resolveForumPromoteToSpaceCapability(forum.ID, params.contextUser);
+    const authoritativeAllowedChildSpaceTypeCodes = await this.resolveAuthoritativeChildSpaceTypeCodes(
       forum.SpaceID,
       params.allowedChildSpaceTypeCodes,
       params.contextUser,
@@ -867,7 +867,7 @@ export class ThreadGraduationService {
   }
 
   /** Resolves the first matching record's ID for a lookup entity, or null if none exists. */
-  private async ResolveIdByFilter(entityName: string, extraFilter: string, user: UserInfo): Promise<string | null> {
+  private async resolveIdByFilter(entityName: string, extraFilter: string, user: UserInfo): Promise<string | null> {
     const result = await new RunView().RunView<{ ID: string }>(
       { EntityName: entityName, ExtraFilter: extraFilter, Fields: ['ID'], ResultType: 'simple', MaxRows: 1 },
       user,
@@ -877,7 +877,7 @@ export class ThreadGraduationService {
 
   /** Derives the parent Space's SpaceType Configuration.Children.AllowedTypeCodes on the server
    * so callers cannot widen permitted child SpaceTypes past Collaboration policy. */
-  private async ResolveAuthoritativeChildSpaceTypeCodes(
+  private async resolveAuthoritativeChildSpaceTypeCodes(
     parentSpaceId: string,
     callerRequestedCodes: ReadonlyArray<string> | undefined,
     user: UserInfo,
@@ -945,8 +945,8 @@ export class ThreadGraduationService {
   /** The active Space Role Type a newly-invited participant should receive: prefers 'Member' or
    * 'Contributor' by Name (least-privilege, non-administrative seats), falling back only to
    * active non-owner, non-band-promoting roles ordered by Level ASC, Name ASC (never Admin/Owner). */
-  private async ResolveLeastPrivilegeSpaceRoleTypeId(user: UserInfo): Promise<string | null> {
-    const preferred = await this.ResolveIdByFilter(
+  private async resolveLeastPrivilegeSpaceRoleTypeId(user: UserInfo): Promise<string | null> {
+    const preferred = await this.resolveIdByFilter(
       'MJ_BizApps_Collaboration: Space Role Types',
       `IsActive = 1 AND Name IN ('Member', 'Contributor')`,
       user,

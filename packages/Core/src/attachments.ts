@@ -41,7 +41,7 @@ export const COMMUNITY_ATTACHMENT_MAX_AGGREGATE_BYTES_PER_POST = 50 * 1024 * 102
 export const COMMUNITY_ATTACHMENT_MAX_DATA_URL_BYTES = COMMUNITY_ATTACHMENT_MAX_FILE_BYTES;
 export const COMMUNITY_ATTACHMENT_MAX_CAPTION_LENGTH = 300;
 
-export interface CommunityAttachmentLimits {
+export interface CommunityAttachmentLimits {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   maxFileBytes: number;
   maxCountPerPost: number;
   maxAggregateBytesPerPost: number;
@@ -146,7 +146,7 @@ export type CommunityArtifactCollaborationMode = 'Suggest' | 'Edit' | 'Comment O
 /**
  * Common metadata shared by every Community post/reply attachment and Space Media Library entry.
  */
-export interface CommunityAttachmentBase {
+export interface CommunityAttachmentBase {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   kind: CommunityAttachmentKind;
   spaceId: string;
@@ -169,7 +169,7 @@ export interface CommunityAttachmentBase {
 /**
  * Embedded MJ Artifact (or Artifact Version) attached to a Community post/reply.
  */
-export interface CommunityArtifactAttachmentItem extends CommunityAttachmentBase {
+export interface CommunityArtifactAttachmentItem extends CommunityAttachmentBase {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   kind: 'artifact';
   artifactId: string;
   artifactVersionId?: string | null;
@@ -191,7 +191,7 @@ export interface CommunityArtifactAttachmentItem extends CommunityAttachmentBase
 /**
  * Regular media or document file attached to a Community post/reply (image, video, audio, PDF, Office doc).
  */
-export interface CommunityFileAttachmentItem extends CommunityAttachmentBase {
+export interface CommunityFileAttachmentItem extends CommunityAttachmentBase {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   kind: 'image' | 'video' | 'audio' | 'file';
   fileId?: string | null;
   fileName: string;
@@ -211,7 +211,7 @@ export type CommunityAttachmentItem =
   | CommunityArtifactAttachmentItem
   | CommunityFileAttachmentItem;
 
-export interface GroupedPostAttachments {
+export interface GroupedPostAttachments {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   visualMedia: CommunityFileAttachmentItem[];
   audioTracks: CommunityFileAttachmentItem[];
   artifacts: CommunityArtifactAttachmentItem[];
@@ -219,7 +219,7 @@ export interface GroupedPostAttachments {
   totalCount: number;
 }
 
-export interface CommunityAttachmentValidationResult {
+export interface CommunityAttachmentValidationResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   valid: boolean;
   errors: string[];
   normalizedMimeType?: string;
@@ -599,7 +599,7 @@ export interface AuthoritativeFileRowInput {
   Status?: string | null;
 }
 
-export interface AuthoritativeFileValidationResult {
+export interface AuthoritativeFileValidationResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   valid: boolean;
   error?: string;
   fileId?: string;
@@ -779,7 +779,7 @@ export interface AuthoritativeArtifactVersionRowInput {
   VersionNumber?: number | null;
 }
 
-export interface AuthoritativeArtifactVersionValidationResult {
+export interface AuthoritativeArtifactVersionValidationResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   valid: boolean;
   error?: string;
   versionId?: string;
@@ -1148,7 +1148,7 @@ export function ValidateAttachmentBatchLimits(
   };
 }
 
-export interface CommunityAttachmentValidationInput {
+export interface CommunityAttachmentValidationInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   kind: CommunityAttachmentKind;
   fileName?: string | null;
   mimeType?: string | null;

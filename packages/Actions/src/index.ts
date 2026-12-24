@@ -1,6 +1,6 @@
 import type { EpistemicAnswerStatus } from '@mj-biz-apps/community-core';
 
-export interface AskFirstCitation {
+export interface AskFirstCitation {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   postId: string;
   forumSlug: string;
   title: string;
@@ -13,7 +13,7 @@ export interface AskFirstCitation {
   isVerified?: boolean;
 }
 
-export interface AskFirstDeflectionResult {
+export interface AskFirstDeflectionResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   deflected: boolean;
   confidenceScore: number;
   synthesizedAnswerMarkdown: string | null;
@@ -23,7 +23,7 @@ export interface AskFirstDeflectionResult {
   suggestedTagSlugs: string[];
 }
 
-export interface ThreadGraduationRequest {
+export interface ThreadGraduationRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   rootPostId: string;
   targetSpaceTypeCode: string;
   targetSpaceName: string;
@@ -31,7 +31,7 @@ export interface ThreadGraduationRequest {
   includeParticipantUserIds: string[];
 }
 
-export interface ThreadGraduationResult {
+export interface ThreadGraduationResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   promotedToSpaceId: string;
   targetSpaceTypeCode: string;
   seededTaskId: string | null;

@@ -18,7 +18,7 @@ import type { CommunityCommonsItem, CommunitySpaceFilterId } from './community-h
 export type MediaLibraryKindFilter = 'all' | CommunityAttachmentKind;
 export type MediaLibraryScopeFilter = 'all' | 'featured' | 'my-uploads';
 
-export interface MediaLibraryFilterOption<T extends string> {
+export interface MediaLibraryFilterOption<T extends string> {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   key: T;
   label: string;
   icon: string;
@@ -39,7 +39,7 @@ export const MEDIA_LIBRARY_SCOPE_OPTIONS: ReadonlyArray<MediaLibraryFilterOption
   { key: 'my-uploads', label: 'My Uploads', icon: 'fa-solid fa-user-check' },
 ];
 
-export interface MediaLibraryEntry {
+export interface MediaLibraryEntry {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   attachment: CommunityAttachmentItem;
   kind: CommunityAttachmentKind;
@@ -71,14 +71,14 @@ export interface MediaLibraryEntry {
   artifactPreview: ResolvedArtifactPreview | null;
 }
 
-export interface MediaLibraryFilterCriteria {
+export interface MediaLibraryFilterCriteria {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   spaceFilter: CommunitySpaceFilterId;
   kindFilter: MediaLibraryKindFilter;
   scopeFilter: MediaLibraryScopeFilter;
   searchQuery: string;
 }
 
-export interface MediaLibraryKindCounts {
+export interface MediaLibraryKindCounts {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   all: number;
   image: number;
   video: number;
@@ -87,13 +87,13 @@ export interface MediaLibraryKindCounts {
   file: number;
 }
 
-export interface MediaLibraryScopeCounts {
+export interface MediaLibraryScopeCounts {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   all: number;
   featured: number;
   myUploads: number;
 }
 
-export interface PartitionedMediaLibrary {
+export interface PartitionedMediaLibrary {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   visualGrid: MediaLibraryEntry[];
   resourceCards: MediaLibraryEntry[];
 }
