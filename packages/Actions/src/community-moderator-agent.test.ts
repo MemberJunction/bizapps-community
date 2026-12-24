@@ -817,6 +817,201 @@ describe('ModerationEscalationAction — Deterministic Rubric & RLS Safety', () 
         expectedSeverity: 'critical',
         expectedAction: 'recommend_redaction',
       },
+      // Cycle 5 F-1 CLI flags, underscore/digit-leading keys, nested assignments, and multiline values
+      {
+        name: 'CLI flag --password=Sup3rSecret1',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'mysql -u root --password=Sup3rSecret1 -h db.example.com',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'CLI flag --token=a8f3k29d0s1',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'deploy --token=a8f3k29d0s1 --env prod',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'underscore-prefixed _authToken=a8f3k29d0s1b7',
+        reasonCategory: 'Other',
+        title: null,
+        body: '_authToken=a8f3k29d0s1b7',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'npmrc registry _authToken=a8f3k29d0s1b7',
+        reasonCategory: 'Other',
+        title: null,
+        body: '//registry.npmjs.org/:_authToken=a8f3k29d0s1b7',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'double-underscore __password: Sup3rSecret1',
+        reasonCategory: 'Other',
+        title: null,
+        body: '__password: Sup3rSecret1',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'digit-leading 2FA_SECRET=Sup3rSecret1',
+        reasonCategory: 'Other',
+        title: null,
+        body: '2FA_SECRET=Sup3rSecret1',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'JVM property -DdbPassword=Sup3rSecret1',
+        reasonCategory: 'Other',
+        title: null,
+        body: '-DdbPassword=Sup3rSecret1',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'URL query string api_key=a8f3k29d0s1b7',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'https://api.example.com/v1/users?api_key=a8f3k29d0s1b7',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'URL callback query access_token=a8f3k29d0s1b7',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'https://example.com/cb?access_token=a8f3k29d0s1b7',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'form-encoded user=bob&password=Sup3rSecret1',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'user=bob&password=Sup3rSecret1',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'JDBC URL with password query param',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'jdbc:mysql://h/db?user=sa&password=Sup3rSecret1',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'PowerShell $env:API_KEY assignment',
+        reasonCategory: 'Other',
+        title: null,
+        body: '$env:API_KEY="Sup3rSecret1"',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'systemd Environment=DB_PASSWORD=Sup3rSecret1',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Environment=DB_PASSWORD=Sup3rSecret1',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'nested colon-then-equals login:password=Sup3rSecret1',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'login:password=Sup3rSecret1',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'multiline YAML password value on next line',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'password:\n  Sup3rSecret!',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'multiline Markdown bold Password value on next line',
+        reasonCategory: 'Other',
+        title: null,
+        body: '**Password:**\nSup3rSecret!',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      // Cycle 5 F-3 curly apostrophes & "not going to stop"
+      {
+        name: 'curly apostrophe negated stop: He won\u2019t stop leaking customer SSNs',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'He won\u2019t stop leaking customer SSNs',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'not going to stop leaking customer SSNs',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'This user is not going to stop leaking customer SSNs',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'curly apostrophe preventive warning: Don\u2019t paste your API keys here',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Don\u2019t paste your API keys here',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      // Cycle 5 F-4 benign preventive security questions
+      {
+        name: 'preventive: How do I prevent my app from leaking API keys?',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'How do I prevent my app from leaking API keys?',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'preventive reverse: How do we prevent API keys from being leaked?',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'How do we prevent API keys from being leaked?',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'preventive: How do I block users from pasting credentials?',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'How do I block users from pasting credentials?',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'preventive detection: How can we detect leaked credentials?',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'How can we detect leaked credentials?',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'preventive tips: Tips to prevent accidental exposure of secrets',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Tips to prevent accidental exposure of secrets',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
       // Cycle 2 F-4 false alarms (MUST all stay low / needs_review)
       {
         name: 'benign SSH private key generation question',
@@ -1042,7 +1237,7 @@ describe('ModerationEscalationAction — Deterministic Rubric & RLS Safety', () 
   });
 
   it('evaluates 100 KB adversarial bodies in linear time without ReDoS and still detects leaks at the tail', () => {
-    const repeatedChunks = ['password_', 'token_a', 'a_pass_'] as const;
+    const repeatedChunks = ['password_', 'token_a', 'secret_', 'pass_', 'a_pass_'] as const;
     for (const chunk of repeatedChunks) {
       const body = chunk.repeat(Math.ceil(100_000 / chunk.length)).slice(0, 100_000);
       const startMs = performance.now();
@@ -1076,6 +1271,25 @@ DB_PASSWORD=Sup3rSecret!`;
     assert.ok(elapsedTailMs < 500, `100 KB tail-leak body took ${elapsedTailMs.toFixed(1)}ms (expected < 500ms)`);
     assert.equal(tailDecision.severity, 'critical');
     assert.equal(tailDecision.recommendedAction, 'recommend_redaction');
+
+    // Value normalization must also remain linear on 100 KB runs of trailing-delimiter characters
+    const adversarialValueBodies = [
+      `password=${'}'.repeat(100_000)}a`,
+      `bearer ${'}'.repeat(100_000)}a`,
+    ];
+    for (const adversarialBody of adversarialValueBodies) {
+      const startValMs = performance.now();
+      EvaluateModerationEscalation({
+        reasonCategory: 'Other',
+        reasonDetails: null,
+        postTitle: null,
+        postBodyMarkdown: adversarialBody,
+        openFlagCount: 1,
+        postStatus: 'Published',
+      });
+      const elapsedValMs = performance.now() - startValMs;
+      assert.ok(elapsedValMs < 500, `100 KB adversarial value body took ${elapsedValMs.toFixed(1)}ms (expected < 500ms)`);
+    }
   });
 
   it('rejects missing ContextUser, malformed UUIDs, and RLS-hidden posts without creating flags', async () => {

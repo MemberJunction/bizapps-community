@@ -35,16 +35,16 @@ const VALID_REASON_CATEGORIES: ReadonlySet<ModerationReasonCategory> = new Set([
 
 const PRIVATE_KEY_BLOCK_PATTERN = /-----BEGIN (?:[A-Z0-9 ]{1,32} )?PRIVATE KEY-----/;
 const SECRET_PREFIX_PATTERN =
-  /\b(?:sk[-_](?:live|test|proj|ant|or)[-_][A-Za-z0-9_-]{6,}|sk-[A-Za-z0-9_-]{10,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/i;
-const BEARER_TOKEN_PATTERN = /\bbearer[ \t]+([^\s"'`,;)\]]{12,})/gi;
+  /\b(?:sk[-_](?:live|test|proj|ant|or)[-_][A-Za-z0-9_-]{6,256}|sk-[A-Za-z0-9_-]{10,256}|gh[pousr]_[A-Za-z0-9]{20,256}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,256}|AIza[0-9A-Za-z_-]{20,256}|eyJ[A-Za-z0-9_-]{10,256}\.[A-Za-z0-9_-]{10,256}\.[A-Za-z0-9_-]{10,256})\b/i;
+const BEARER_TOKEN_PATTERN = /\bbearer[ \t]+([^\s"'`,;)\]]{12,256})/gi;
 
-// Linear-time O(n) assignment matchers: flat bounded identifier token or bounded 2-3 word label,
-// with credential-keyword classification performed on the short captured key in code.
+// Linear-time O(n) assignment matchers with bounded lookahead values so scanning resumes
+// immediately after `:` / `=` (catching nested assignments such as URL query strings and env chains).
 const IDENTIFIER_ASSIGNMENT_PATTERN =
-  /(?:^|[^A-Za-z0-9_-])([A-Za-z][A-Za-z0-9_-]{1,127})["'`*_]{0,3}[ \t]*[:=](?:\*{1,3}|_{1,2}|`)?[ \t]*(["'`]?[^\s"'`,;)\]]+["'`]?)/g;
+  /(?<![A-Za-z0-9_])([A-Za-z0-9_][A-Za-z0-9_-]{1,127})["'`*_]{0,3}\s{0,8}[:=](?:\*{1,3}|_{1,2}|`)?\s{0,8}(?=(["'`]?[^\s"'`,;)\]]{1,256}["'`]?))/g;
 
 const SPACED_CREDENTIAL_ASSIGNMENT_PATTERN =
-  /(?:^|[^A-Za-z0-9_])((?:api|secret|access|auth|refresh|bearer|client|private|signing|db|database|admin|root|smtp|ssh|aws)[ \t]+(?:access[ \t]+)?(?:keys?|tokens?|secrets?|pass(?:words?|wd)?))["'`*_]{0,3}[ \t]*[:=](?:\*{1,3}|_{1,2}|`)?[ \t]*(["'`]?[^\s"'`,;)\]]+["'`]?)/gi;
+  /(?<![A-Za-z0-9_])((?:api|secret|access|auth|refresh|bearer|client|private|signing|db|database|admin|root|smtp|ssh|aws)[ \t]+(?:access[ \t]+)?(?:keys?|tokens?|secrets?|pass(?:words?|wd)?))["'`*_]{0,3}\s{0,8}[:=](?:\*{1,3}|_{1,2}|`)?\s{0,8}(?=(["'`]?[^\s"'`,;)\]]{1,256}["'`]?))/gi;
 
 const CREDENTIAL_KEY_CHECK_PATTERN =
   /(?:pass(?:word|wd)|api[ _-]?keys?|api[ _-]?tokens?|secret[ _-]?access[ _-]?keys?|secret[ _-]?keys?|access[ _-]?keys?|access[ _-]?tokens?|auth[ _-]?tokens?|refresh[ _-]?tokens?|bearer[ _-]?tokens?|client[ _-]?secrets?|private[ _-]?keys?|api[ _-]?secrets?|signing[ _-]?secrets?|tokens?|secrets?)|(?:^|[_-])(?:pass|pwd)(?:$|[_-])/i;
@@ -53,7 +53,7 @@ const PROSE_CREDENTIAL_NOUN_SOURCE =
   '(?:pass(?:word|wd)?|pwd|api[ _-]?keys?|api[ _-]?tokens?|secret[ _-]?access[ _-]?keys?|secret[ _-]?keys?|access[ _-]?keys?|access[ _-]?tokens?|auth[ _-]?tokens?|refresh[ _-]?tokens?|bearer[ _-]?tokens?|client[ _-]?secrets?|private[ _-]?keys?|api[ _-]?secrets?|signing[ _-]?secrets?|tokens?|secrets?)';
 
 const CREDENTIAL_IS_VALUE_PATTERN = new RegExp(
-  `\\b(${PROSE_CREDENTIAL_NOUN_SOURCE})[*_\`]{0,2}[ \\t]+(?:is|was)[ \\t]*:?[ \\t]+(["'\`]?[^\\s"'\`,;)\\]]+["'\`]?)`,
+  `\\b(${PROSE_CREDENTIAL_NOUN_SOURCE})[*_\`]{0,2}[ \\t]+(?:is|was)[ \\t]*:?[ \\t]+(["'\`]?[^\\s"'\`,;)\\]]{1,256}["'\`]?)`,
   'gi',
 );
 
@@ -80,16 +80,24 @@ const STRONG_DISCLOSURE_FORWARD_PATTERN = new RegExp(
 
 const STRONG_DISCLOSURE_REVERSE_PATTERN = new RegExp(
   `\\b${SENSITIVE_DATA_NOUN_SOURCE}[ \\t]+(?:${INTERVENING_WORD}){0,3}${STRONG_DISCLOSURE_VERB_SOURCE}\\b`,
+  'gi',
+);
+
+const PREVENTIVE_MODIFIER =
+  '(?:(?:accidentally|accidental|inadvertently|inadvertent|unintentionally|unintentional|ever)[ \\t]+)?';
+
+// Must directly govern the matched disclosure verb at the very end of the clause prefix.
+const DIRECT_PREVENTIVE_GOVERNOR_PATTERN = new RegExp(
+  `(?:^|\\s)(?:(?:avoid(?:ing|s)?|prevent(?:ing|s)?|stop(?:ping|s)?|guard(?:ing)?[ \\t]+against|protect(?:ing)?[ \\t]+against|never|don't|do[ \\t]+not|not[ \\t]+to|without)[ \\t]+${PREVENTIVE_MODIFIER}|(?:prevent(?:ing|s)?|stop(?:ping|s)?|block(?:ing|s)?|keep(?:ing|s)?)[ \\t]+(?:[A-Za-z0-9_'-]{1,30}[ \\t]+){1,4}from[ \\t]+(?:being[ \\t]+)?${PREVENTIVE_MODIFIER}|how[ \\t]+(?:to|(?:do|can|should|would)[ \\t]+(?:i|we|you|one|teams?|devs?|developers?))[ \\t]+(?:detect|scan[ \\t]+for|check[ \\t]+for|find|catch|prevent|avoid)[ \\t]+${PREVENTIVE_MODIFIER})$`,
   'i',
 );
 
-// Must directly govern the matched disclosure verb at the very end of the clause prefix.
-const DIRECT_PREVENTIVE_GOVERNOR_PATTERN =
-  /(?:^|\s)(?:avoid(?:ing|s)?|prevent(?:ing|s)?|stop(?:ping|s)?|guard(?:ing)?\s+against|protect(?:ing)?\s+against|never|don't|do\s+not|not\s+to|without)\s+(?:(?:accidentally|inadvertently|ever)\s+)?$/i;
-
-// Negated preventive verbs (e.g. "will not stop leaking", "won't stop exposing") describe an active leak.
+// Negated preventive verbs (e.g. "will not stop leaking", "won't stop leaking", "not going to stop leaking") describe an active leak.
 const NEGATED_PREVENTIVE_PATTERN =
-  /\b(?:not|never|won't|will\s+not|can't|cannot|could\s+not|couldn't|didn't|did\s+not|doesn't|does\s+not|refus(?:e|es|ed|ing)\s+to|fail(?:s|ed|ing)?\s+to)\s+(?:avoid(?:ing|s)?|prevent(?:ing|s)?|stop(?:ping|s)?)\s+(?:(?:accidentally|inadvertently|ever)\s+)?$/i;
+  /\b(?:not|never|won't|will[ \t]+not|can't|cannot|could[ \t]+not|couldn't|didn't|did[ \t]+not|doesn't|does[ \t]+not|(?:is|are|was|were)[ \t]+not[ \t]+going[ \t]+to|(?:isn't|aren't|wasn't|weren't)[ \t]+going[ \t]+to|not[ \t]+going[ \t]+to|refus(?:e|es|ed|ing)[ \t]+to|fail(?:s|ed|ing)?[ \t]+to)[ \t]+(?:avoid(?:ing|s)?|prevent(?:ing|s)?|stop(?:ping|s)?|block(?:ing|s)?|keep(?:ing|s)?)(?:[ \t]+(?:[A-Za-z0-9_'-]{1,30}[ \t]+){1,4}from(?:[ \t]+being)?)?[ \t]+(?:(?:accidentally|accidental|inadvertently|inadvertent|unintentionally|unintentional|ever)[ \t]+)?$/i;
+
+const REVERSE_PREVENTIVE_GOVERNOR_PATTERN =
+  /(?:^|\s)(?:prevent(?:ing|s)?|stop(?:ping|s)?|block(?:ing|s)?|keep(?:ing|s)?)[ \t]+(?:(?:my|our|their|your|the|a|an|any|user|customer|client|production|prod|staging|all)[ \t]+){0,2}$/i;
 
 const CLAUSE_CONJUNCTION_SPLIT_PATTERN = /(?:\b(?:but|and)\b|[.!?\n,;:])/gi;
 
@@ -148,35 +156,65 @@ const KNOWN_CODE_ROOTS: ReadonlySet<string> = new Set([
   'window',
 ]);
 
+const OUTER_QUOTES: ReadonlySet<string> = new Set(['"', "'", '`']);
+const TRAILING_DELIMS: ReadonlySet<string> = new Set([',', ';', ')', ']']);
+
 const SEVERE_ABUSE_KEYWORDS =
   /\b(?:threat(?!\s+(?:model(?:ing|ling)?|intel(?:ligence)?|detect(?:ion)?|hunt(?:ing)?|landscape|actors?|vectors?|assessments?|analysis|feeds?|surface|mitigation|matrix|protection))|threats|threaten(?:s|ed|ing)?|dox{1,2}(?:es|ed|ing)?|violen(?:ce|t|tly)|slurs?|(?<!anti[- ])(?<!non[- ])harass(?:es|ed|ing)|(?<!anti[- ])(?<!non[- ])harassment(?!\s+(?:polic(?:y|ies)|training|guidelines?|reporting|prevention))|extort(?:s|ed|ing|ion)?|intimidat(?:e|es|ed|ing|ion)|blackmail(?:s|ed|ing)?)\b/i;
 
+function trimUnderscores(raw: string): string {
+  const trimmed = raw.trim();
+  let start = 0;
+  let end = trimmed.length;
+  while (start < end && trimmed[start] === '_') {
+    start += 1;
+  }
+  while (end > start && trimmed[end - 1] === '_') {
+    end -= 1;
+  }
+  return trimmed.slice(start, end);
+}
+
+/** Strictly O(n) index-based normalizer — avoids backtracking on repeated trailing delimiters or braces. */
 function normalizeCandidateSecret(raw: string): string {
-  let value = raw.trim();
-  value = value.replace(/^["'`]+|["'`]+$/g, '');
-  value = value.replace(/[,;)\]]+$/g, '');
-  if (!value.includes('{')) {
-    value = value.replace(/}+$/g, '');
+  const trimmed = raw.trim();
+  let start = 0;
+  let end = trimmed.length;
+  while (start < end && OUTER_QUOTES.has(trimmed[start])) {
+    start += 1;
   }
-  if (value.endsWith('.') && !value.endsWith('..')) {
-    value = value.slice(0, -1);
+  while (end > start && OUTER_QUOTES.has(trimmed[end - 1])) {
+    end -= 1;
   }
-  return value.trim();
+  while (end > start && TRAILING_DELIMS.has(trimmed[end - 1])) {
+    end -= 1;
+  }
+  const openBraceIdx = trimmed.indexOf('{', start);
+  const hasOpenBrace = openBraceIdx !== -1 && openBraceIdx < end;
+  if (!hasOpenBrace) {
+    while (end > start && trimmed[end - 1] === '}') {
+      end -= 1;
+    }
+  }
+  if (end > start && trimmed[end - 1] === '.' && !(end - start >= 2 && trimmed[end - 2] === '.')) {
+    end -= 1;
+  }
+  return trimmed.slice(start, end).trim();
 }
 
 function isExcludedCredentialKey(rawKey: string): boolean {
-  const key = rawKey.replace(/^_+|_+$/g, '').trim();
+  const key = trimUnderscores(rawKey);
   return EXCLUDED_KEY_PATTERNS.some((pattern) => pattern.test(key));
 }
 
 function isScreamingSnakeEnvKey(rawKey: string): boolean {
-  const key = rawKey.replace(/^_+|_+$/g, '').trim();
-  return key.length >= 4 && /^[A-Z][A-Z0-9_]*$/.test(key);
+  const key = trimUnderscores(rawKey);
+  return key.length >= 4 && /[A-Z]/.test(key) && /^[A-Z0-9_]+$/.test(key);
 }
 
 function isUnquotedFunctionCall(rawCandidate: string): boolean {
   const trimmed = rawCandidate.trim();
-  if (!trimmed || trimmed.startsWith('"') || trimmed.startsWith("'") || trimmed.startsWith('`')) {
+  if (!trimmed || OUTER_QUOTES.has(trimmed[0])) {
     return false;
   }
   return /^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*\(/.test(trimmed);
@@ -265,7 +303,7 @@ function evaluateAssignmentMatch(rawKey: string, rawCandidate: string): boolean 
   if (!CREDENTIAL_KEY_CHECK_PATTERN.test(rawKey) || isExcludedCredentialKey(rawKey)) {
     return false;
   }
-  const normalizedKey = rawKey.replace(/^_+|_+$/g, '').trim();
+  const normalizedKey = trimUnderscores(rawKey);
   const normalizedValue = normalizeCandidateSecret(rawCandidate);
   // Plural `tokens` with purely numeric count (e.g. `tokens: 128000`) is a metric, not a secret.
   if (/^(?:[A-Za-z0-9_-]*[_-])?tokens$/i.test(normalizedKey) && /^\d+$/.test(normalizedValue)) {
@@ -329,7 +367,7 @@ function hasSecretPatternMatch(
 }
 
 function extractImmediateClausePrefix(text: string, matchIndex: number): string {
-  const windowStart = Math.max(0, matchIndex - 80);
+  const windowStart = Math.max(0, matchIndex - 100);
   const rawPrefix = text.slice(windowStart, matchIndex);
   let lastBoundaryEnd = 0;
   for (const boundary of rawPrefix.matchAll(CLAUSE_CONJUNCTION_SPLIT_PATTERN)) {
@@ -354,7 +392,26 @@ function hasNonPreventiveForwardDisclosureMatch(text: string): boolean {
   return false;
 }
 
-function hasRedactionExposureSignal(text: string): boolean {
+function hasNonPreventiveReverseDisclosureMatch(text: string): boolean {
+  for (const match of text.matchAll(STRONG_DISCLOSURE_REVERSE_PATTERN)) {
+    const matchedText = match[0];
+    const idx = match.index ?? 0;
+    let isPreventiveFromBeing = false;
+    if (/\bfrom[ \t]+(?:being[ \t]+)?/i.test(matchedText)) {
+      const clausePrefix = extractImmediateClausePrefix(text, idx);
+      isPreventiveFromBeing =
+        REVERSE_PREVENTIVE_GOVERNOR_PATTERN.test(clausePrefix) &&
+        !NEGATED_PREVENTIVE_PATTERN.test(clausePrefix);
+    }
+    if (!isPreventiveFromBeing) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function hasRedactionExposureSignal(rawText: string): boolean {
+  const text = rawText.replace(/[\u2018\u2019]/g, "'");
   if (
     PRIVATE_KEY_BLOCK_PATTERN.test(text) ||
     SECRET_PREFIX_PATTERN.test(text) ||
@@ -369,7 +426,7 @@ function hasRedactionExposureSignal(text: string): boolean {
   }
   return (
     hasNonPreventiveForwardDisclosureMatch(text) ||
-    STRONG_DISCLOSURE_REVERSE_PATTERN.test(text) ||
+    hasNonPreventiveReverseDisclosureMatch(text) ||
     POSSESSIVE_DISCLOSURE_PATTERN.test(text)
   );
 }
