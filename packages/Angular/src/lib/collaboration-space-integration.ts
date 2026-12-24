@@ -192,7 +192,7 @@ export function CanViewerReadCommunityEntity(
   }
   const permissions = entityInfo.GetUserPermisions(viewer);
   if (!permissions) {
-    return true;
+    return false;
   }
   return permissions.CanRead !== false;
 }
