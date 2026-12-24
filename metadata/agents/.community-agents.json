@@ -1,0 +1,179 @@
+[
+  {
+    "_comments": [
+      "Community Moderator & Digest AI Agent promoted from metadata/chief-of-staff-skills/templates/community-chief-of-staff.skill.md.",
+      "Non-unique MJ references (OwnerUserID, CategoryID, PromptID, ActionID, SkillID) are pinned by exact UUID rather than @lookup:Name per scripts/metadata-sync-lookups.test.mjs.",
+      "TypeID is left null because MJ: AI Agent Types.Name is non-unique and no Loop seed UUID is pinned in this repository; MJ defaults loop-style execution when unset or admins may assign their host Loop agent type.",
+      "Least-privilege policy: Process Inbound Community Digest Reply (9A5B3D21-6C0F-4E8B-8D42-7F9C3E5A2B01) is intentionally excluded because inbound email webhooks must not be invoked during agent turns."
+    ],
+    "fields": {
+      "Name": "Community Moderator & Digest",
+      "CategoryID": "47C29F5E-1986-4465-B106-D47B1ECE88BA",
+      "Description": "AI moderator and digest curator for BizApps Community. Runs strictly under the caller's native RLS context to deflect duplicate questions, grade answer accuracy, synthesize living threads, curate weekly digests, and escalate moderation concerns for human review.",
+      "TypeID": null,
+      "OwnerUserID": "ECAFCCEC-6A37-EF11-86D4-000D3A4E707E",
+      "Status": "Active",
+      "ExecutionOrder": 0,
+      "ExecutionMode": "Sequential",
+      "ExposeAsAction": false,
+      "InvocationMode": "Any",
+      "IconClass": "fa-solid fa-shield-halved",
+      "ModelSelectionMode": "Agent",
+      "AcceptsSkills": "Limited",
+      "SkillActivationMode": "Auto",
+      "MaxIterationsPerRun": 25,
+      "MaxCostPerRun": 5,
+      "MaxTimePerRun": 180,
+      "DeclareActionsAsNativeTools": true
+    },
+    "primaryKey": {
+      "ID": "0D08FF1A-1AF1-4990-AC5A-EBE9701F1DDE"
+    },
+    "relatedEntities": {
+      "MJ: AI Agent Prompts": [
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "PromptID": "69A197EA-4D59-4450-B8B3-A2443F6B6DC0",
+            "Purpose": "System",
+            "ExecutionOrder": 0,
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "C8DBE42A-A782-4E95-9D69-2D5299444D25"
+          }
+        },
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "PromptID": "118EED45-A0BC-45AB-8AC7-34C0D510D3F7",
+            "Purpose": "ModerationTriage",
+            "ExecutionOrder": 1,
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "8218478F-D6C1-4A69-9164-936755E50E90"
+          }
+        },
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "PromptID": "32CC7F5F-A0E3-4CA6-BF2D-89EE81AC5349",
+            "Purpose": "WeeklyDigestSynthesis",
+            "ExecutionOrder": 2,
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "EB6FD978-88E1-46D9-B7DE-193DF8812F0F"
+          }
+        },
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "PromptID": "268C3B8F-9284-4DA2-84A8-40FEF21AB5ED",
+            "Purpose": "LivingThreadSynthesis",
+            "ExecutionOrder": 3,
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "04465F21-043F-44B5-AEF7-45830DCDB85B"
+          }
+        }
+      ],
+      "MJ: AI Agent Actions": [
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "ActionID": "EE9A6630-CEF5-4996-8AB8-1CA68B2FF475",
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "A6D4B6AE-F148-44A8-9647-20C729F94AEE"
+          }
+        },
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "ActionID": "FE5FFFC8-2CB4-4DC4-862F-E38DF19FE88D",
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "B92FCD05-FC43-4B08-BD4D-676A5A42DAFE"
+          }
+        },
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "ActionID": "B40307E3-3337-47F0-96CC-25A27A56BBDC",
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "A23F04DE-A6A3-4B5A-A028-BFFC04AB2CC4"
+          }
+        },
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "ActionID": "6E7F8091-A2B3-44C5-D5D6-E7F8A9B0C1D2",
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "F059BCB1-D066-42F7-B5C2-2F8716D972C1"
+          }
+        },
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "ActionID": "8F4A2C10-5B9E-4D7A-9C31-6E8B2D4F1A90",
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "D8F44A57-69C9-43BF-A510-47CA7C217407"
+          }
+        },
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "ActionID": "132442D0-7D19-40D2-9E47-766678118CF6",
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "C6F2AFA8-823E-483A-8B2E-AEE8B99CE1B1"
+          }
+        },
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "ActionID": "B7AB6822-9C20-4B19-A6D5-24D7BA6247DD",
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "40E2DA1E-E50E-41F5-8B51-0E480BAF34CF"
+          }
+        },
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "ActionID": "49E30665-1A90-45CA-9129-C33959A51B4F",
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "EB3A34B9-47D9-4A4D-844E-B065853476DA"
+          }
+        }
+      ],
+      "MJ: AI Agent Skills": [
+        {
+          "fields": {
+            "AgentID": "@parent:ID",
+            "SkillID": "DB3BD041-28CB-46EF-A6F4-862CED28CC1F",
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "9A1F86BC-9564-4332-8482-AD027D5F9EB2"
+          }
+        }
+      ]
+    }
+  }
+]

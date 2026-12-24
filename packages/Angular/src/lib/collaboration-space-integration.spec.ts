@@ -1,0 +1,346 @@
+import '@angular/compiler';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { ChangeDetectorRef, Injector, runInInjectionContext } from '@angular/core';
+import { Metadata, RunView, UserInfo, type RunViewParams } from '@memberjunction/core';
+import type {
+  SpaceHeaderChipDescriptor,
+  SpaceOverviewCardDescriptor,
+  SpaceTabDescriptor,
+  SpaceUIContext,
+} from '@mj-biz-apps/collaboration-ng-widgets';
+import { COMMUNITY_ENTITY_NAMES } from '@mj-biz-apps/community-entities';
+import {
+  CanViewerReadCommunityEntity,
+  CommunityCollaborationSpaceUIDriver,
+  CommunityOverviewHighlightsCardComponent,
+  NormalizeCommunitySpaceContext,
+  ReadCommunityRulesExtension,
+  ResolveCommunitySpaceHeaderChips,
+  ResolveCommunitySpaceOverviewCards,
+  ResolveCommunitySpaceTabs,
+  type EntityPermissionLookupProvider,
+} from './collaboration-space-integration.ts';
+
+const SPACE_A_ID = '11111111-1111-4111-8111-111111111111';
+const SPACE_B_ID = '22222222-2222-4222-8222-222222222222';
+const FORUM_1_ID = '33333333-3333-4333-8333-333333333333';
+const POST_1_ID = '44444444-4444-4444-8444-444444444444';
+
+function makeUser(id = 'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA'): UserInfo {
+  const user = new UserInfo();
+  user.ID = id;
+  user.Name = 'Test Member';
+  user.Email = 'member@example.com';
+  return user;
+}
+
+function makePermissionProvider(map: Record<string, boolean>): EntityPermissionLookupProvider {
+  return {
+    EntityByName(name: string) {
+      if (!(name in map)) {
+        return undefined;
+      }
+      return {
+        GetUserPermisions() {
+          return { CanRead: map[name] };
+        },
+      };
+    },
+  };
+}
+
+const NATIVE_TABS: SpaceTabDescriptor[] = [
+  { key: 'overview', label: 'Overview', sortKey: 10 },
+  { key: 'library', label: 'Files', sortKey: 20 },
+  { key: 'work', label: 'Work', sortKey: 30 },
+  { key: 'chat', label: 'Chat', sortKey: 40 },
+  { key: 'people', label: 'People', sortKey: 50 },
+  { key: 'settings', label: 'Settings', sortKey: 60 },
+];
+
+const NATIVE_CARDS: SpaceOverviewCardDescriptor[] = [
+  { key: 'about', title: 'About', sortKey: 10, side: 'Shared' },
+];
+
+const NATIVE_CHIPS: SpaceHeaderChipDescriptor[] = [
+  { key: 'band', label: 'Shared', variant: 'plain', sortKey: 10 },
+];
+
+describe('Collaboration Space Integration Hardening', () => {
+  it('safely reads partial or malformed Collaboration rules metadata without throwing', () => {
+    expect(ReadCommunityRulesExtension(undefined)).toEqual({});
+    expect(ReadCommunityRulesExtension(null)).toEqual({});
+    expect(ReadCommunityRulesExtension({ spaceTypeCode: 'community' })).toEqual({});
+    expect(
+      ReadCommunityRulesExtension({
+        spaceTypeCode: 'community',
+        rules: {
+          Extensions: { community: 'not-an-object' },
+        } as SpaceUIContext['rules'],
+      }),
+    ).toEqual({});
+
+    const parsed = ReadCommunityRulesExtension({
+      spaceTypeCode: 'community',
+      rules: {
+        Extensions: {
+          community: {
+            AskFirstEnabled: false,
+            DefaultDigestCadence: '  Weekly Digest  ',
+            QaCanonEnabled: true,
+            IdeationEnabled: false,
+            PlaybooksEnabled: true,
+          },
+        },
+      } as SpaceUIContext['rules'],
+    });
+    expect(parsed).toEqual({
+      AskFirstEnabled: false,
+      DefaultDigestCadence: 'Weekly Digest',
+      QaCanonEnabled: true,
+      IdeationEnabled: false,
+      PlaybooksEnabled: true,
+    });
+  });
+
+  it('normalizes SpaceID and ForumID context and returns explicit empty, invalid, and unauthorized states', () => {
+    expect(NormalizeCommunitySpaceContext({ spaceId: '', hasViewer: true }).state).toBe('empty');
+    expect(NormalizeCommunitySpaceContext({ spaceId: 'bad-id', hasViewer: true }).state).toBe('invalid-space');
+    expect(NormalizeCommunitySpaceContext({ spaceId: SPACE_A_ID, hasViewer: false }).state).toBe('unauthorized');
+
+    const ready = NormalizeCommunitySpaceContext({
+      spaceId: ` ${SPACE_A_ID} `,
+      forumId: ` ${FORUM_1_ID} `,
+      spaceTypeCode: 'Community',
+      hasViewer: true,
+    });
+    expect(ready.state).toBe('ready');
+    expect(ready.spaceId).toBe(SPACE_A_ID);
+    expect(ready.forumId).toBe(FORUM_1_ID);
+    expect(ready.spaceTypeCode).toBe('community');
+    expect(ready.isValidSpaceId).toBe(true);
+    expect(ready.isValidForumId).toBe(true);
+
+    const badForum = NormalizeCommunitySpaceContext({
+      spaceId: SPACE_A_ID,
+      forumId: 'not-a-uuid',
+      hasViewer: true,
+    });
+    expect(badForum.state).toBe('ready');
+    expect(badForum.forumId).toBeNull();
+    expect(badForum.isValidForumId).toBe(false);
+  });
+
+  it('gates tab and overview card visibility by entity read permission while falling back gracefully on partial metadata', () => {
+    const user = makeUser();
+
+    // Explicitly unauthenticated viewer fails closed
+    expect(CanViewerReadCommunityEntity({ viewer: null }, COMMUNITY_ENTITY_NAMES.Forums)).toBe(false);
+    expect(ResolveCommunitySpaceTabs({ viewer: null }, NATIVE_TABS).map((t) => t.key)).toEqual(
+      NATIVE_TABS.map((t) => t.key),
+    );
+    expect(ResolveCommunitySpaceOverviewCards({ viewer: null }, NATIVE_CARDS)).toEqual(NATIVE_CARDS);
+
+    // Partial metadata (entity not registered yet) allows graceful fallback
+    const emptyProvider = makePermissionProvider({});
+    expect(
+      CanViewerReadCommunityEntity({ viewer: user }, COMMUNITY_ENTITY_NAMES.Forums, emptyProvider),
+    ).toBe(true);
+
+    // Denied Forums hides all Community tabs & highlights card
+    const deniedForums = makePermissionProvider({
+      [COMMUNITY_ENTITY_NAMES.Forums]: false,
+    });
+    expect(ResolveCommunitySpaceTabs({ viewer: user }, NATIVE_TABS, deniedForums).map((t) => t.key)).toEqual(
+      NATIVE_TABS.map((t) => t.key),
+    );
+    expect(ResolveCommunitySpaceOverviewCards({ viewer: user }, NATIVE_CARDS, deniedForums)).toEqual(
+      NATIVE_CARDS,
+    );
+
+    // Partial entity permissions hide only the denied sub-surface tab
+    const partialPerms = makePermissionProvider({
+      [COMMUNITY_ENTITY_NAMES.Forums]: true,
+      [COMMUNITY_ENTITY_NAMES.ForumAnswerPosts]: true,
+      [COMMUNITY_ENTITY_NAMES.ForumIdeaCampaigns]: false,
+      [COMMUNITY_ENTITY_NAMES.ForumArtifactPosts]: false,
+    });
+    const resolvedTabs = ResolveCommunitySpaceTabs({ viewer: user }, NATIVE_TABS, partialPerms);
+    expect(resolvedTabs.map((t) => t.key)).toEqual([
+      'overview',
+      'forums',
+      'qa-canon',
+      'library',
+      'work',
+      'chat',
+      'people',
+      'settings',
+    ]);
+
+    // Feature flag override suppresses Q&A Canon cleanly
+    const flaggedCtx: Partial<SpaceUIContext> = {
+      viewer: user,
+      rules: {
+        Extensions: { community: { QaCanonEnabled: false } },
+      } as SpaceUIContext['rules'],
+    };
+    const flaggedTabs = ResolveCommunitySpaceTabs(flaggedCtx, NATIVE_TABS, partialPerms);
+    expect(flaggedTabs.map((t) => t.key)).toEqual([
+      'overview',
+      'forums',
+      'library',
+      'work',
+      'chat',
+      'people',
+      'settings',
+    ]);
+  });
+
+  it('deduplicates header chips and honors AskFirstEnabled and DefaultDigestCadence cleanly', () => {
+    const chips = ResolveCommunitySpaceHeaderChips(
+      {
+        spaceTypeCode: 'community',
+        rules: {
+          Extensions: {
+            community: {
+              AskFirstEnabled: false,
+              DefaultDigestCadence: 'Weekly Digest',
+            },
+          },
+        } as SpaceUIContext['rules'],
+      },
+      [...NATIVE_CHIPS, { key: 'community-commons', label: 'Override Me', sortKey: 5 }],
+    );
+
+    const commonsChips = chips.filter((c) => c.key === 'community-commons');
+    expect(commonsChips.length).toBe(1);
+    expect(commonsChips[0].label).toBe('Community Commons');
+    expect(chips.some((c) => c.key === 'community-ask-first')).toBe(false);
+    expect(chips.find((c) => c.key === 'community-digest')?.label).toBe('Weekly Digest');
+  });
+
+  it('keeps zero hardcoded brand names in collaboration-space-integration.ts and space-types metadata', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const integrationSrc = readFileSync(join(here, 'collaboration-space-integration.ts'), 'utf8');
+    const spaceTypeSrc = readFileSync(
+      resolve(here, '../../../../metadata/space-types/.space-types.json'),
+      'utf8',
+    );
+    expect(/\b(More Cheese|ICF|Acme|MemberJunction Community)\b/i.test(integrationSrc)).toBe(false);
+    expect(/\b(More Cheese|ICF|Acme)\b/i.test(spaceTypeSrc)).toBe(false);
+  });
+
+  it('delegates CommunityCollaborationSpaceUIDriver methods through the hardened resolvers', () => {
+    const driver = new CommunityCollaborationSpaceUIDriver();
+    const ctx = {
+      spaceTypeCode: 'community',
+      rules: { Extensions: { community: { AskFirstEnabled: true, DefaultDigestCadence: 'Daily Digest' } } },
+      viewer: null,
+    } as SpaceUIContext;
+    expect(driver.GetTabs(ctx, NATIVE_TABS).map((t) => t.key)).toEqual(NATIVE_TABS.map((t) => t.key));
+    expect(driver.GetOverviewCards(ctx, NATIVE_CARDS)).toEqual(NATIVE_CARDS);
+    expect(driver.GetHeaderChips(ctx, NATIVE_CHIPS).some((c) => c.key === 'community-ask-first')).toBe(true);
+  });
+});
+
+describe('CommunityOverviewHighlightsCardComponent — Context Switching & States', () => {
+  const originalDescriptor = Object.getOwnPropertyDescriptor(Metadata, 'Provider');
+
+  function setMockProvider(provider: Partial<typeof Metadata.Provider> | undefined): void {
+    Object.defineProperty(Metadata, 'Provider', {
+      configurable: true,
+      get: () => provider,
+    });
+  }
+
+  function createCard(): { card: CommunityOverviewHighlightsCardComponent; markForCheck: ReturnType<typeof vi.fn> } {
+    const markForCheck = vi.fn();
+    const injector = Injector.create({
+      providers: [{ provide: ChangeDetectorRef, useValue: { markForCheck } }],
+    });
+    const card = runInInjectionContext(injector, () => new CommunityOverviewHighlightsCardComponent());
+    return { card, markForCheck };
+  }
+
+  beforeEach(() => {
+    setMockProvider({
+      CurrentUser: makeUser(),
+      EntityByName: () => undefined,
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    if (originalDescriptor) {
+      Object.defineProperty(Metadata, 'Provider', originalDescriptor);
+    }
+  });
+
+  it('transitions to unauthorized when viewer is missing and error on invalid UUID', async () => {
+    setMockProvider(undefined);
+    const { card } = createCard();
+    card.SpaceId = SPACE_A_ID;
+    card.ngOnInit();
+    await Promise.resolve();
+    expect(card.cardState).toBe('unauthorized');
+
+    setMockProvider({ CurrentUser: makeUser(), EntityByName: () => undefined });
+    card.SpaceId = 'not-a-valid-uuid';
+    card.ngOnChanges({
+      SpaceId: { previousValue: SPACE_A_ID, currentValue: 'not-a-valid-uuid', firstChange: false, isFirstChange: () => false },
+    });
+    await Promise.resolve();
+    expect(card.cardState).toBe('error');
+    expect(card.forumCount).toBe(0);
+  });
+
+  it('resets stale metrics immediately when switching to an empty or failing SpaceId', async () => {
+    const fromProviderSpy = vi.spyOn(RunView, 'FromMetadataProvider').mockImplementation(() => {
+      return {
+        RunView: async (params: RunViewParams) => {
+          const filter = typeof params.ExtraFilter === 'string' ? params.ExtraFilter : '';
+          if (params.EntityName === COMMUNITY_ENTITY_NAMES.Forums) {
+            if (filter.includes(SPACE_A_ID)) {
+              return { Success: true, Results: [{ ID: FORUM_1_ID }], RowCount: 1, TotalRowCount: 1, ExecutionTime: 1, ErrorMessage: '' };
+            }
+            return { Success: true, Results: [], RowCount: 0, TotalRowCount: 0, ExecutionTime: 1, ErrorMessage: '' };
+          }
+          if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumPosts) {
+            return { Success: true, Results: [{ ID: POST_1_ID }], RowCount: 1, TotalRowCount: 1, ExecutionTime: 1, ErrorMessage: '' };
+          }
+          return {
+            Success: true,
+            Results: [{ ID: POST_1_ID, AIEpistemicStatus: 'Canon Verified', IsAcceptedByAuthor: false }],
+            RowCount: 1,
+            TotalRowCount: 1,
+            ExecutionTime: 1,
+            ErrorMessage: '',
+          };
+        },
+      } as RunView;
+    });
+
+    const { card } = createCard();
+    card.SpaceId = SPACE_A_ID;
+    card.ngOnInit();
+    await vi.waitFor(() => expect(card.cardState).toBe('ready'));
+    expect(card.forumCount).toBe(1);
+    expect(card.postCount).toBe(1);
+    expect(card.canonVerifiedCount).toBe(1);
+
+    // Switch to SPACE_B_ID (empty) — stale values must be cleared
+    card.SpaceId = SPACE_B_ID;
+    card.ngOnChanges({
+      SpaceId: { previousValue: SPACE_A_ID, currentValue: SPACE_B_ID, firstChange: false, isFirstChange: () => false },
+    });
+    expect(card.forumCount).toBe(0);
+    expect(card.postCount).toBe(0);
+    expect(card.canonVerifiedCount).toBe(0);
+    await vi.waitFor(() => expect(card.cardState).toBe('empty'));
+
+    expect(fromProviderSpy).toHaveBeenCalled();
+  });
+});

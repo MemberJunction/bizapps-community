@@ -522,6 +522,7 @@ function buildMiniAppSrcdoc(title: string, kind: string): string {
 })
 export class CommunityHubResource extends BaseResourceComponent implements OnInit, OnChanges {
   @Input() public ScopeSpaceId: string | null = null;
+  @Input() public ScopeForumId: string | null = null;
   @Input() public InitialTabKey: CommunityHubTabKey | null = null;
   @Input() public EmbeddedMode = false;
   @Input() public ShowTabBar = true;
@@ -871,7 +872,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
       this.focusedTabKey = this.InitialTabKey;
       this.cdr.markForCheck();
     }
-    if (this.isInitialized && changes['ScopeSpaceId']) {
+    if (this.isInitialized && (changes['ScopeSpaceId'] || changes['ScopeForumId'])) {
       void this.loadHubState();
     }
   }
@@ -1132,6 +1133,8 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
       const rv = RunView.FromMetadataProvider(provider);
       const rawScopeId = this.ScopeSpaceId?.trim() ?? '';
       const scopedSpaceId = rawScopeId ? AssertValidUUID(rawScopeId, 'ScopeSpaceId') : null;
+      const rawForumScopeId = this.ScopeForumId?.trim() ?? '';
+      const scopedForumId = rawForumScopeId ? AssertValidUUID(rawForumScopeId, 'ScopeForumId') : null;
 
       // Ensure bounded taxonomy metadata (ForumTypes, PostTypes, ForumRoleTypes) is hydrated via
       // CommunityEngineBase rather than re-querying those reference tables on every hub load.
@@ -1156,10 +1159,19 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
 
       type TypeCodeRow = { ID: string; Code: string };
       type Wave1Row = ForumRow | CommunitySpaceRowProjection | LiveForumTopicTagRow | TypeCodeRow;
+      const forumFilterParts: string[] = [];
+      if (scopedSpaceId) {
+        forumFilterParts.push(`SpaceID = '${scopedSpaceId}'`);
+      }
+      if (scopedForumId) {
+        forumFilterParts.push(`ID = '${scopedForumId}'`);
+      }
+      const forumsExtraFilter = forumFilterParts.length > 0 ? forumFilterParts.join(' AND ') : '1=1';
+
       const wave1Queries: PaginatedBatchQuerySpec[] = [
         {
           entityName: COMMUNITY_ENTITY_NAMES.Forums,
-          extraFilter: scopedSpaceId ? `SpaceID = '${scopedSpaceId}'` : '1=1',
+          extraFilter: forumsExtraFilter,
           fields: ['ID', 'Name', 'SpaceID', 'ForumTypeID', 'Status', 'PostingPolicy', 'Description'],
         },
         {

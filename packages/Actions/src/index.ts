@@ -58,12 +58,15 @@ export * from './custom/CommunityTestCommunicationProvider.ts';
 export * from './custom/digest-reply-loop.ts';
 export * from './custom/SendPersonalizedCommunityDigestAction.ts';
 export * from './custom/ProcessInboundDigestReplyAction.ts';
+export * from './custom/moderation-escalation.ts';
+export * from './custom/ModerationEscalationAction.ts';
 
 import { AskFirstDeflectionAction } from './custom/AskFirstDeflectionAction.ts';
 import { CommunityTestCommunicationProvider } from './custom/CommunityTestCommunicationProvider.ts';
 import { EpistemicAnswerGradingAction } from './custom/EpistemicAnswerGradingAction.ts';
 import { ExportCommunityDigestPDFAction } from './custom/ExportCommunityDigestPDFAction.ts';
 import { LivingThreadSynthesisAction } from './custom/LivingThreadSynthesisAction.ts';
+import { ModerationEscalationAction } from './custom/ModerationEscalationAction.ts';
 import { SendPersonalizedCommunityDigestAction } from './custom/SendPersonalizedCommunityDigestAction.ts';
 import { ProcessInboundDigestReplyAction } from './custom/ProcessInboundDigestReplyAction.ts';
 
@@ -79,4 +82,5 @@ export function LoadBizAppsCommunityActions(): void {
   void CommunityTestCommunicationProvider;
   void SendPersonalizedCommunityDigestAction;
   void ProcessInboundDigestReplyAction;
+  void ModerationEscalationAction;
 }
