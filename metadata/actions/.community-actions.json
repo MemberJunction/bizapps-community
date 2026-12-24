@@ -1729,10 +1729,21 @@
             "ActionID": "@parent:ID",
             "ResultCode": "ESCALATED",
             "IsSuccess": true,
-            "Description": "The post was evaluated and escalated for human moderator review."
+            "Description": "The post was evaluated and escalated via an existing or newly created open Forum Post Flag for human moderator review."
           },
           "primaryKey": {
             "ID": "8A344472-82CC-4AF5-8EC3-8CDABF49301B"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "EVALUATED_NOT_FILED",
+            "IsSuccess": true,
+            "Description": "The post was evaluated, but no open flag existed and CreateFlag was false, so no item was added to the human moderator queue."
+          },
+          "primaryKey": {
+            "ID": "420FFC85-7859-433B-928A-4743AAB1506D"
           }
         },
         {

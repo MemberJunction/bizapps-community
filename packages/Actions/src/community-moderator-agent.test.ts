@@ -21,6 +21,7 @@ const METADATA_ROOT = join(REPO_ROOT, 'metadata');
 const UUID_V4_UPPER_RE = /^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/;
 const UUID_ANY_UPPER_RE = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
 const MJ_SYSTEM_USER_ID = 'ECAFCCEC-6A37-EF11-86D4-000D3A4E707E';
+const MJ_LOOP_AGENT_TYPE_ID = 'F7926101-5099-4FA5-836A-479D9707C818';
 const MJ_GET_RECORDS_ACTION_ID = 'B7AB6822-9C20-4B19-A6D5-24D7BA6247DD';
 const MJ_GET_RECORD_ACTION_ID = '49E30665-1A90-45CA-9129-C33959A51B4F';
 
@@ -63,6 +64,17 @@ interface ActionMetadataRecord {
     Status: string;
   };
   primaryKey: { ID: string };
+  relatedEntities?: {
+    'MJ: Action Result Codes'?: Array<{
+      fields: {
+        ActionID: string;
+        ResultCode: string;
+        IsSuccess: boolean;
+        Description: string;
+      };
+      primaryKey: { ID: string };
+    }>;
+  };
 }
 
 interface SkillMetadataRecord {
@@ -77,7 +89,7 @@ interface AgentMetadataRecord {
   fields: {
     Name: string;
     CategoryID: string | null;
-    TypeID: string | null;
+    TypeID: string;
     OwnerUserID: string;
     Status: string;
     AcceptsSkills: string;
@@ -171,6 +183,7 @@ describe('Community Moderator & Digest AI Agent — Metadata Graph & Least-Privi
     const agent = agents[0];
     assert.equal(agent.fields.Name, 'Community Moderator & Digest');
     assert.equal(agent.fields.Status, 'Active');
+    assert.equal(agent.fields.TypeID, MJ_LOOP_AGENT_TYPE_ID);
     assert.equal(agent.fields.AcceptsSkills, 'Limited');
     assert.equal(agent.fields.SkillActivationMode, 'Auto');
     assert.equal(agent.fields.ExposeAsAction, false);
@@ -255,11 +268,31 @@ describe('Community Moderator & Digest AI Agent — Metadata Graph & Least-Privi
       'ProcessInboundDigestReply must stay excluded from agent bindings (least privilege)',
     );
 
-    // Moderation Escalation action metadata matches COMMUNITY_ACTION_IDS
+    // Moderation Escalation action metadata matches COMMUNITY_ACTION_IDS and declares EVALUATED_NOT_FILED
     const modAction = actionById.get(COMMUNITY_ACTION_IDS.ModerationEscalation);
     assert.ok(modAction, 'Moderation Escalation must exist in metadata/actions/.community-actions.json');
     assert.equal(modAction.fields.DriverClass, 'Community.ModerationEscalation');
     assert.equal(modAction.fields.Status, 'Active');
+    const modResultCodes = modAction.relatedEntities?.['MJ: Action Result Codes'] ?? [];
+    const evaluatedNotFiled = modResultCodes.find((rc) => rc.fields.ResultCode === 'EVALUATED_NOT_FILED');
+    assert.ok(evaluatedNotFiled, 'Moderation Escalation must declare EVALUATED_NOT_FILED result code');
+    assertUniqueUuid(evaluatedNotFiled.primaryKey.ID, 'actionResultCode:EVALUATED_NOT_FILED');
+    assert.equal(evaluatedNotFiled.fields.IsSuccess, true);
+
+    // System prompt and skill must instruct passing CreateFlag = true and never name output-only RequiresHumanModeratorReview as an input
+    const systemPromptTemplate = readFileSync(
+      join(METADATA_ROOT, 'prompts', 'templates', 'community-moderator-digest-agent.template.md'),
+      'utf8',
+    );
+    assert.equal(systemPromptTemplate.includes('CreateFlag = true'), true);
+    assert.equal(systemPromptTemplate.includes('EVALUATED_NOT_FILED'), true);
+    assert.equal(/RequiresHumanModeratorReview\s*=/.test(systemPromptTemplate), false);
+    const skillTemplate = readFileSync(
+      join(METADATA_ROOT, 'chief-of-staff-skills', 'templates', 'community-chief-of-staff.skill.md'),
+      'utf8',
+    );
+    assert.equal(skillTemplate.includes('CreateFlag = true'), true);
+    assert.equal(skillTemplate.includes('EVALUATED_NOT_FILED'), true);
 
     // Skill binding resolves to Community skill
     const skillIds = new Set(skills.map((s) => s.primaryKey.ID));
@@ -284,33 +317,180 @@ describe('Community Moderator & Digest AI Agent — Metadata Graph & Least-Privi
 });
 
 describe('ModerationEscalationAction — Deterministic Rubric & RLS Safety', () => {
-  it('classifies sensitive data leaks as critical/recommend_redaction and always requires human review', () => {
+  it('evaluates inflections, secret shapes, abuse signals, and negative cases accurately', () => {
     assert.equal(NormalizeModerationReasonCategory('needs redaction'), 'Needs Redaction');
     assert.equal(NormalizeModerationReasonCategory('invalid-cat'), null);
 
-    const leakDecision = EvaluateModerationEscalation({
-      reasonCategory: 'Other',
-      reasonDetails: 'Member pasted credentials.',
-      postTitle: 'Config help',
-      postBodyMarkdown: 'Here is my api_key and password for staging.',
-      openFlagCount: 1,
-      postStatus: 'Published',
-    });
-    assert.equal(leakDecision.severity, 'critical');
-    assert.equal(leakDecision.recommendedAction, 'recommend_redaction');
-    assert.equal(leakDecision.requiresHumanModeratorReview, true);
+    const cases: Array<{
+      name: string;
+      reasonCategory: 'Harassment' | 'Needs Redaction' | 'Off Topic' | 'Other' | 'Outdated Advice' | 'Spam';
+      title: string | null;
+      body: string;
+      details?: string | null;
+      openFlagCount?: number;
+      postStatus?: string | null;
+      expectedSeverity: 'low' | 'medium' | 'high' | 'critical';
+      expectedAction: 'dismiss' | 'needs_review' | 'escalate' | 'recommend_redaction';
+    }> = [
+      // Four Cycle 1 review regressions
+      {
+        name: 'plural leaked passwords and api keys',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Someone leaked our passwords and api keys',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'inflected threatening and harassment',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'He keeps threatening me with harassment',
+        expectedSeverity: 'critical',
+        expectedAction: 'escalate',
+      },
+      {
+        name: 'secret token prefix sk-live-*',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'my token is sk-live-abc123',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'benign password reset question is not critical',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'How do I reset my password?',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      // Additional positive secret / PII shape cases
+      {
+        name: 'existing staging api_key and password leak',
+        reasonCategory: 'Other',
+        title: 'Config help',
+        body: 'Here is my api_key and password for staging.',
+        details: 'Member pasted credentials.',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'private key PEM header',
+        reasonCategory: 'Other',
+        title: 'Cert issue',
+        body: '-----BEGIN RSA PRIVATE KEY-----\nMIIE...',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'password assignment with value',
+        reasonCategory: 'Other',
+        title: 'Env file',
+        body: 'password: SuperSecretValue99',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'SSN pattern',
+        reasonCategory: 'Other',
+        title: 'Form upload',
+        body: 'Applicant SSN is 123-45-6789',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'formatted credit card number',
+        reasonCategory: 'Other',
+        title: 'Billing issue',
+        body: 'Please charge 4111-1111-1111-1111 for the renewal',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'GitHub PAT token prefix',
+        reasonCategory: 'Other',
+        title: 'CI failure',
+        body: 'Using ghp_1234567890abcdefghij1234567890 in workflow',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      // Additional inflected abuse cases
+      {
+        name: 'plural threats and doxxing',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Multiple threats and doxxing in the replies',
+        expectedSeverity: 'critical',
+        expectedAction: 'escalate',
+      },
+      {
+        name: 'harassing slurs',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Account keeps harassing members with slurs',
+        expectedSeverity: 'critical',
+        expectedAction: 'escalate',
+      },
+      // Negative / non-secret cases
+      {
+        name: 'redacted placeholder password assignment',
+        reasonCategory: 'Other',
+        title: 'Docs example',
+        body: 'Set password: [REDACTED] in your local config',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'general api key documentation question',
+        reasonCategory: 'Other',
+        title: 'API setup',
+        body: 'Where do I rotate my API key in settings?',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'normal discussion',
+        reasonCategory: 'Other',
+        title: 'Quarterly roadmap',
+        body: 'Let us discuss priorities for the upcoming release.',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      // Category & repeated-flag cases
+      {
+        name: 'repeated spam escalates to high',
+        reasonCategory: 'Spam',
+        title: 'Buy now',
+        body: 'Promo link',
+        openFlagCount: 3,
+        postStatus: 'PendingModeration',
+        expectedSeverity: 'high',
+        expectedAction: 'escalate',
+      },
+      {
+        name: 'outdated advice stays medium/needs_review',
+        reasonCategory: 'Outdated Advice',
+        title: 'Old workflow',
+        body: 'Use the v1 endpoint instead.',
+        expectedSeverity: 'medium',
+        expectedAction: 'needs_review',
+      },
+    ];
 
-    const spamRepeated = EvaluateModerationEscalation({
-      reasonCategory: 'Spam',
-      reasonDetails: null,
-      postTitle: 'Buy now',
-      postBodyMarkdown: 'Promo link',
-      openFlagCount: 3,
-      postStatus: 'PendingModeration',
-    });
-    assert.equal(spamRepeated.severity, 'high');
-    assert.equal(spamRepeated.recommendedAction, 'escalate');
-    assert.equal(spamRepeated.requiresHumanModeratorReview, true);
+    for (const tc of cases) {
+      const decision = EvaluateModerationEscalation({
+        reasonCategory: tc.reasonCategory,
+        reasonDetails: tc.details ?? null,
+        postTitle: tc.title,
+        postBodyMarkdown: tc.body,
+        openFlagCount: tc.openFlagCount ?? 1,
+        postStatus: tc.postStatus ?? 'Published',
+      });
+      assert.equal(decision.severity, tc.expectedSeverity, `${tc.name}: severity`);
+      assert.equal(decision.recommendedAction, tc.expectedAction, `${tc.name}: recommendedAction`);
+      assert.equal(decision.requiresHumanModeratorReview, true, `${tc.name}: requiresHumanModeratorReview`);
+    }
   });
 
   it('rejects missing ContextUser, malformed UUIDs, and RLS-hidden posts without creating flags', async () => {
@@ -348,6 +528,136 @@ describe('ModerationEscalationAction — Deterministic Rubric & RLS Safety', () 
       const hiddenRes = await action.Run(hiddenParams);
       assert.equal(hiddenRes.Success, false);
       assert.equal(hiddenRes.ResultCode, 'POST_NOT_FOUND');
+    } finally {
+      runViewsMock.mock.restore();
+    }
+  });
+
+  it('returns EVALUATED_NOT_FILED without persisting a flag when no open flag exists and CreateFlag is omitted', async () => {
+    const action = new ModerationEscalationAction();
+    const user = createUser('AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA', 'Moderator', 'mod@example.com');
+    const postId = '44444444-4444-4444-8444-444444444444';
+    let entityObjectCalls = 0;
+
+    const runViewsMock = mock.method(
+      RunView.prototype,
+      'RunViews',
+      async (paramsList: RunViewParams[]) =>
+        paramsList.map((params) => {
+          if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumPosts) {
+            return {
+              Success: true,
+              Results: [
+                {
+                  ID: postId,
+                  Title: 'Exposed credentials',
+                  BodyMarkdown: 'Someone leaked our passwords and api keys',
+                  Status: 'Published',
+                },
+              ],
+              RowCount: 1,
+              TotalRowCount: 1,
+              ExecutionTime: 1,
+              ErrorMessage: '',
+            };
+          }
+          return {
+            Success: true,
+            Results: [],
+            RowCount: 0,
+            TotalRowCount: 0,
+            ExecutionTime: 1,
+            ErrorMessage: '',
+          };
+        }),
+    );
+
+    const getEntityMock = mock.method(
+      Metadata.prototype,
+      'GetEntityObject',
+      async () => {
+        entityObjectCalls += 1;
+        throw new Error('Should not create a flag when CreateFlag is omitted');
+      },
+    );
+
+    try {
+      const params = new RunActionParams();
+      params.ContextUser = user;
+      params.Params = [{ Name: 'PostID', Value: postId, Type: 'Input' }];
+      const res = await action.Run(params);
+      assert.equal(res.Success, true);
+      assert.equal(res.ResultCode, 'EVALUATED_NOT_FILED');
+      assert.match(res.Message ?? '', /No open moderation flag exists/i);
+      assert.equal(res.Params?.find((p) => p.Name === 'FlagCreated')?.Value, false);
+      assert.equal(res.Params?.find((p) => p.Name === 'EscalatedFlagID')?.Value, null);
+      assert.equal(res.Params?.find((p) => p.Name === 'Severity')?.Value, 'critical');
+      assert.equal(res.Params?.find((p) => p.Name === 'RecommendedAction')?.Value, 'recommend_redaction');
+      assert.equal(entityObjectCalls, 0);
+    } finally {
+      runViewsMock.mock.restore();
+      getEntityMock.mock.restore();
+    }
+  });
+
+  it('returns ESCALATED referencing an existing open flag when CreateFlag is omitted', async () => {
+    const action = new ModerationEscalationAction();
+    const user = createUser('AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA', 'Moderator', 'mod@example.com');
+    const postId = '55555555-5555-4555-8555-555555555555';
+    const existingFlagId = '66666666-6666-4666-8666-666666666666';
+
+    const runViewsMock = mock.method(
+      RunView.prototype,
+      'RunViews',
+      async (paramsList: RunViewParams[]) =>
+        paramsList.map((params) => {
+          if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumPosts) {
+            return {
+              Success: true,
+              Results: [
+                {
+                  ID: postId,
+                  Title: 'Flagged thread',
+                  BodyMarkdown: 'He keeps threatening me with harassment',
+                  Status: 'Published',
+                },
+              ],
+              RowCount: 1,
+              TotalRowCount: 1,
+              ExecutionTime: 1,
+              ErrorMessage: '',
+            };
+          }
+          return {
+            Success: true,
+            Results: [
+              {
+                ID: existingFlagId,
+                PostID: postId,
+                ReasonCategory: 'Harassment',
+                ReasonDetails: 'Already reported',
+                Status: 'Open',
+              },
+            ],
+            RowCount: 1,
+            TotalRowCount: 1,
+            ExecutionTime: 1,
+            ErrorMessage: '',
+          };
+        }),
+    );
+
+    try {
+      const params = new RunActionParams();
+      params.ContextUser = user;
+      params.Params = [{ Name: 'PostID', Value: postId, Type: 'Input' }];
+      const res = await action.Run(params);
+      assert.equal(res.Success, true);
+      assert.equal(res.ResultCode, 'ESCALATED');
+      assert.equal(res.Params?.find((p) => p.Name === 'FlagCreated')?.Value, false);
+      assert.equal(res.Params?.find((p) => p.Name === 'EscalatedFlagID')?.Value, existingFlagId);
+      assert.equal(res.Params?.find((p) => p.Name === 'Severity')?.Value, 'critical');
+      assert.equal(res.Params?.find((p) => p.Name === 'RecommendedAction')?.Value, 'escalate');
     } finally {
       runViewsMock.mock.restore();
     }

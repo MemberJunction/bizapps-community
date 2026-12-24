@@ -25,7 +25,7 @@ Help community teams, moderators, and members maintain high-signal, healthy, wel
 2. **Moderation Queue Triage:**
    - Query `MJ_BizApps_Community: Forum Post Flags` (`Status = 'Open'`) and `MJ_BizApps_Community: Forum Posts` (`Status = 'PendingModeration'`).
    - Apply the `Community: Moderation Triage` prompt rubric to assess severity (`low`, `medium`, `high`, `critical`) and recommended disposition.
-   - For high-signal risks (especially `Needs Redaction`, `Harassment`, or repeated `Spam` reports), call `Moderation Escalation` with `ReportedByAgentID` and `RequiresHumanModeratorReview = true`.
+   - For high-signal risks (especially `Needs Redaction`, `Harassment`, or repeated `Spam` reports), call `Moderation Escalation` with `PostID`, `ReportedByAgentID`, `ReasonCategory`, `ReasonDetails`, and `CreateFlag = true` so an open flag is filed in the human moderator queue. Only tell the user a post was escalated when the action returns ResultCode `ESCALATED` (with a non-null `EscalatedFlagID`); if it returns `EVALUATED_NOT_FILED`, report that the post was evaluated only and no flag was filed.
 3. **Living Thread & Weekly Digest Synthesis:**
    - Summarize active multi-reply threads with `Living Thread Synthesis`.
    - Synthesize weekly highlights with the `Community: Weekly Digest Synthesis` prompt, emphasizing verified resolutions, emerging insights, and unanswered questions needing subject-matter experts.

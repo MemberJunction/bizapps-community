@@ -40,7 +40,7 @@
 4. **Export a digest (`Export Community Digest PDF`):**
    - Resolve the user's visible `AllowedForumIDs` via `RunView` first, then call `Export Community Digest PDF` with `SpaceName` and `AllowedForumIDs`.
 5. **Escalate a flagged or pending post (`Moderation Escalation`):**
-   - Call `Moderation Escalation` with `PostID` (and optional `FlagID`, `ReasonCategory`, `ReasonDetails`, `CreateFlag`) to produce a structured escalation packet for human moderator review. Never delete or silently redact content.
+   - Call `Moderation Escalation` with `PostID` (and optional `FlagID`, `ReasonCategory`, `ReasonDetails`, `ReportedByAgentID`, `CreateFlag`) to evaluate a post for human moderator review. Pass `CreateFlag = true` whenever escalating a post without an existing open flag; only report that a post was escalated when `ResultCode` is `ESCALATED` (`EVALUATED_NOT_FILED` means no flag was created in the queue). Never delete or silently redact content.
 
 > **Dedicated Agent:** For autonomous moderation triage, weekly digest curation, and multi-step Q&A workflows, invoke the **Community Moderator & Digest** AI agent (`metadata/agents/.community-agents.json`), which inherits this skill under strict least-privilege RLS scoping.
 

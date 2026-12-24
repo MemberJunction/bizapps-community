@@ -197,9 +197,22 @@ export function CanViewerReadCommunityEntity(
   return permissions.CanRead !== false;
 }
 
+const COMMUNITY_SPACE_TAB_KEYS: ReadonlySet<string> = new Set([
+  'forums',
+  'qa-canon',
+  'ideation',
+  'playbooks',
+]);
+const COMMUNITY_OVERVIEW_CARD_KEY = 'community-highlights';
+
+function normalizeSpacePartKey(key: string): string {
+  return key.trim().toLowerCase();
+}
+
 /**
  * Resolves Collaboration Space tabs for a `community` Space with permission gating and feature-flag checks.
- * Always preserves Collaboration's native tabs when Community metadata is partial or viewer is unauthorized.
+ * Actively strips contributed Community tabs from `defaultTabs` (as returned by `assembleSpaceContributions`)
+ * before overlaying only the permitted and enabled Community tabs. Always preserves Collaboration's native tabs.
  */
 export function ResolveCommunitySpaceTabs(
   ctx: Partial<SpaceUIContext> | null | undefined,
@@ -207,8 +220,11 @@ export function ResolveCommunitySpaceTabs(
   providerOverride?: EntityPermissionLookupProvider | null,
 ): SpaceTabDescriptor[] {
   const safeDefaults = Array.isArray(defaultTabs) ? defaultTabs : [];
+  const baseDefaults = safeDefaults.filter(
+    (tab) => !COMMUNITY_SPACE_TAB_KEYS.has(normalizeSpacePartKey(tab.key)),
+  );
   if (!CanViewerReadCommunityEntity(ctx, COMMUNITY_ENTITY_NAMES.Forums, providerOverride)) {
-    return [...safeDefaults];
+    return baseDefaults;
   }
 
   const rules = ReadCommunityRulesExtension(ctx);
@@ -261,12 +277,12 @@ export function ResolveCommunitySpaceTabs(
     });
   }
 
-  return overlayDescriptors(safeDefaults, communityTabs);
+  return overlayDescriptors(baseDefaults, communityTabs);
 }
 
 /**
- * Resolves Overview cards for a `community` Space, omitting Community highlights when the viewer
- * lacks read access to Community Forums.
+ * Resolves Overview cards for a `community` Space, actively stripping any pre-assembled
+ * `community-highlights` card when the viewer lacks read access to Community Forums.
  */
 export function ResolveCommunitySpaceOverviewCards(
   ctx: Partial<SpaceUIContext> | null | undefined,
@@ -274,12 +290,15 @@ export function ResolveCommunitySpaceOverviewCards(
   providerOverride?: EntityPermissionLookupProvider | null,
 ): SpaceOverviewCardDescriptor[] {
   const safeDefaults = Array.isArray(defaultCards) ? defaultCards : [];
+  const baseDefaults = safeDefaults.filter(
+    (card) => normalizeSpacePartKey(card.key) !== COMMUNITY_OVERVIEW_CARD_KEY,
+  );
   if (!CanViewerReadCommunityEntity(ctx, COMMUNITY_ENTITY_NAMES.Forums, providerOverride)) {
-    return [...safeDefaults];
+    return baseDefaults;
   }
-  return overlayDescriptors(safeDefaults, [
+  return overlayDescriptors(baseDefaults, [
     {
-      key: 'community-highlights',
+      key: COMMUNITY_OVERVIEW_CARD_KEY,
       title: 'Community Activity & Canon',
       sortKey: 15,
       side: 'Shared',

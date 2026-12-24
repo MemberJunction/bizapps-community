@@ -5,11 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { ChangeDetectorRef, Injector, runInInjectionContext } from '@angular/core';
 import { Metadata, RunView, UserInfo, type RunViewParams } from '@memberjunction/core';
-import type {
-  SpaceHeaderChipDescriptor,
-  SpaceOverviewCardDescriptor,
-  SpaceTabDescriptor,
-  SpaceUIContext,
+import {
+  BaseSpaceOverviewCard,
+  BaseSpaceTab,
+  assembleSpaceContributions,
+  type SpaceHeaderChipDescriptor,
+  type SpaceOverviewCardDescriptor,
+  type SpaceTabDescriptor,
+  type SpaceUIContext,
 } from '@mj-biz-apps/collaboration-ng-widgets';
 import { COMMUNITY_ENTITY_NAMES } from '@mj-biz-apps/community-entities';
 import {
@@ -231,6 +234,135 @@ describe('Collaboration Space Integration Hardening', () => {
     );
     expect(/\b(More Cheese|ICF|Acme|MemberJunction Community)\b/i.test(integrationSrc)).toBe(false);
     expect(/\b(More Cheese|ICF|Acme)\b/i.test(spaceTypeSrc)).toBe(false);
+  });
+
+  it('actively strips pre-assembled Community tabs and overview cards when denied or disabled', () => {
+    const user = makeUser();
+    const assembledTabs = assembleSpaceContributions(
+      BaseSpaceTab,
+      'community',
+      NATIVE_TABS,
+      (reg, meta) => ({
+        key: meta.contributionKey,
+        label: meta.label ?? meta.contributionKey,
+        icon: meta.icon,
+        sortKey: meta.sortKey,
+        component: reg.DriverClass as SpaceTabDescriptor['component'],
+      }),
+    );
+    const assembledCards = assembleSpaceContributions(
+      BaseSpaceOverviewCard,
+      'community',
+      NATIVE_CARDS,
+      (reg, meta) => ({
+        key: meta.contributionKey,
+        title: meta.title ?? meta.contributionKey,
+        sortKey: meta.sortKey,
+        side: meta.side,
+        component: reg.DriverClass as SpaceOverviewCardDescriptor['component'],
+      }),
+    );
+
+    // Precondition: Collaboration's assembler really included all Community contributions
+    // alongside Collaboration's own wildcard contributions (`meetings` tab and `coming-up` card).
+    expect(assembledTabs.map((t) => t.key)).toEqual([
+      'overview',
+      'forums',
+      'qa-canon',
+      'ideation',
+      'playbooks',
+      'library',
+      'work',
+      'chat',
+      'meetings',
+      'people',
+      'settings',
+    ]);
+    expect(assembledCards.map((c) => c.key)).toEqual(['about', 'community-highlights', 'coming-up']);
+
+    const nonCommunityTabKeys = ['overview', 'library', 'work', 'chat', 'meetings', 'people', 'settings'];
+    const nonCommunityCardKeys = ['about', 'coming-up'];
+
+    // Unauthenticated viewer removes all four contributed Community tabs and the overview card,
+    // while preserving native and Collaboration wildcard parts untouched.
+    expect(ResolveCommunitySpaceTabs({ viewer: null }, assembledTabs).map((t) => t.key)).toEqual(
+      nonCommunityTabKeys,
+    );
+    expect(ResolveCommunitySpaceOverviewCards({ viewer: null }, assembledCards).map((c) => c.key)).toEqual(
+      nonCommunityCardKeys,
+    );
+
+    // Denied Forums removes all four contributed Community tabs and the overview card
+    const deniedForums = makePermissionProvider({
+      [COMMUNITY_ENTITY_NAMES.Forums]: false,
+    });
+    expect(
+      ResolveCommunitySpaceTabs({ viewer: user }, assembledTabs, deniedForums).map((t) => t.key),
+    ).toEqual(nonCommunityTabKeys);
+    expect(
+      ResolveCommunitySpaceOverviewCards({ viewer: user }, assembledCards, deniedForums).map((c) => c.key),
+    ).toEqual(nonCommunityCardKeys);
+
+    // Denied sub-entity permissions remove only those pre-assembled tabs
+    const partialPerms = makePermissionProvider({
+      [COMMUNITY_ENTITY_NAMES.Forums]: true,
+      [COMMUNITY_ENTITY_NAMES.ForumAnswerPosts]: true,
+      [COMMUNITY_ENTITY_NAMES.ForumIdeaCampaigns]: false,
+      [COMMUNITY_ENTITY_NAMES.ForumArtifactPosts]: false,
+    });
+    expect(
+      ResolveCommunitySpaceTabs({ viewer: user }, assembledTabs, partialPerms).map((t) => t.key),
+    ).toEqual(['overview', 'forums', 'qa-canon', 'library', 'work', 'chat', 'meetings', 'people', 'settings']);
+
+    // Feature flags remove pre-assembled sub-tabs even when permissions allow them
+    const flagsOffCtx: Partial<SpaceUIContext> = {
+      viewer: user,
+      rules: {
+        Extensions: {
+          community: {
+            QaCanonEnabled: false,
+            IdeationEnabled: false,
+            PlaybooksEnabled: false,
+          },
+        },
+      } as SpaceUIContext['rules'],
+    };
+    const allAllowed = makePermissionProvider({
+      [COMMUNITY_ENTITY_NAMES.Forums]: true,
+      [COMMUNITY_ENTITY_NAMES.ForumAnswerPosts]: true,
+      [COMMUNITY_ENTITY_NAMES.ForumIdeaCampaigns]: true,
+      [COMMUNITY_ENTITY_NAMES.ForumArtifactPosts]: true,
+    });
+    expect(
+      ResolveCommunitySpaceTabs(flagsOffCtx, assembledTabs, allAllowed).map((t) => t.key),
+    ).toEqual(['overview', 'forums', 'library', 'work', 'chat', 'meetings', 'people', 'settings']);
+
+    // Case and whitespace variants are also stripped when denied
+    const paddedTabs: SpaceTabDescriptor[] = [
+      ...NATIVE_TABS,
+      { key: ' QA-Canon ', label: 'Q&A', sortKey: 16 },
+      { key: ' FORUMS ', label: 'Forums', sortKey: 15 },
+    ];
+    const paddedCards: SpaceOverviewCardDescriptor[] = [
+      ...NATIVE_CARDS,
+      { key: ' Community-Highlights ', title: 'Highlights', sortKey: 15, side: 'Shared' },
+    ];
+    expect(
+      ResolveCommunitySpaceTabs({ viewer: null }, paddedTabs).map((t) => t.key),
+    ).toEqual(NATIVE_TABS.map((t) => t.key));
+    expect(
+      ResolveCommunitySpaceOverviewCards({ viewer: null }, paddedCards).map((c) => c.key),
+    ).toEqual(NATIVE_CARDS.map((c) => c.key));
+
+    // UI driver delegates directly to the stripping resolvers
+    const driver = new CommunityCollaborationSpaceUIDriver();
+    const unauthCtx = {
+      spaceTypeCode: 'community',
+      rules: { Extensions: { community: { AskFirstEnabled: true } } },
+      viewer: null,
+    } as SpaceUIContext;
+    expect(driver.GetTabs(unauthCtx, assembledTabs).map((t) => t.key)).toEqual(nonCommunityTabKeys);
+    expect(driver.GetOverviewCards(unauthCtx, assembledCards).map((c) => c.key)).toEqual(nonCommunityCardKeys);
   });
 
   it('delegates CommunityCollaborationSpaceUIDriver methods through the hardened resolvers', () => {

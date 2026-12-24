@@ -3,14 +3,14 @@
     "_comments": [
       "Community Moderator & Digest AI Agent promoted from metadata/chief-of-staff-skills/templates/community-chief-of-staff.skill.md.",
       "Non-unique MJ references (OwnerUserID, CategoryID, PromptID, ActionID, SkillID) are pinned by exact UUID rather than @lookup:Name per scripts/metadata-sync-lookups.test.mjs.",
-      "TypeID is left null because MJ: AI Agent Types.Name is non-unique and no Loop seed UUID is pinned in this repository; MJ defaults loop-style execution when unset or admins may assign their host Loop agent type.",
+      "TypeID is pinned to MJ's seeded Loop agent type UUID (F7926101-5099-4FA5-836A-479D9707C818) because MJ: AI Agent Types.Name is non-unique and AgentRunner.RunAgent requires a valid effective TypeID.",
       "Least-privilege policy: Process Inbound Community Digest Reply (9A5B3D21-6C0F-4E8B-8D42-7F9C3E5A2B01) is intentionally excluded because inbound email webhooks must not be invoked during agent turns."
     ],
     "fields": {
       "Name": "Community Moderator & Digest",
       "CategoryID": "47C29F5E-1986-4465-B106-D47B1ECE88BA",
       "Description": "AI moderator and digest curator for BizApps Community. Runs strictly under the caller's native RLS context to deflect duplicate questions, grade answer accuracy, synthesize living threads, curate weekly digests, and escalate moderation concerns for human review.",
-      "TypeID": null,
+      "TypeID": "F7926101-5099-4FA5-836A-479D9707C818",
       "OwnerUserID": "ECAFCCEC-6A37-EF11-86D4-000D3A4E707E",
       "Status": "Active",
       "ExecutionOrder": 0,

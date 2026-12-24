@@ -163,10 +163,13 @@ export class ModerationEscalationAction extends BaseAction {
       { Name: 'FlagCreated', Value: flagCreated, Type: 'Output' },
     ];
 
+    const isEscalated = escalatedFlagId !== null;
     return {
       Success: true,
-      ResultCode: 'ESCALATED',
-      Message: `Escalated post ${postId} (${decision.severity} / ${decision.recommendedAction}) for human moderator review.`,
+      ResultCode: isEscalated ? 'ESCALATED' : 'EVALUATED_NOT_FILED',
+      Message: isEscalated
+        ? `Escalated post ${postId} (${decision.severity} / ${decision.recommendedAction}) via open flag ${escalatedFlagId} for human moderator review.`
+        : `Evaluated post ${postId} (${decision.severity} / ${decision.recommendedAction}). No open moderation flag exists and CreateFlag was not enabled, so no item was added to the human moderator queue.`,
       Params: outputParams,
     };
   }

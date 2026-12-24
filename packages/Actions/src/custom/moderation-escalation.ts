@@ -33,8 +33,38 @@ const VALID_REASON_CATEGORIES: ReadonlySet<ModerationReasonCategory> = new Set([
   'Spam',
 ]);
 
-const REDACTION_KEYWORDS = /\b(ssn|social security|credit card|password|api[ _-]?key|secret[ _-]?key|private[ _-]?key|bearer token|dob|pii)\b/i;
-const SEVERE_ABUSE_KEYWORDS = /\b(threat|doxx|doxing|violence|slur|harass|extortion)\b/i;
+const PRIVATE_KEY_BLOCK_PATTERN = /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/;
+const SECRET_PREFIX_PATTERN =
+  /\b(?:sk-(?:live|test|proj|ant|or)[-_][A-Za-z0-9_-]{6,}|sk-[A-Za-z0-9_-]{10,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|bearer\s+[A-Za-z0-9._~+/=-]{12,})\b/i;
+const CREDENTIAL_ASSIGNMENT_PATTERN =
+  /\b(?:pass(?:word|wd)?|pwd|api[ _-]?keys?|secret[ _-]?keys?|access[ _-]?tokens?|auth[ _-]?tokens?|client[ _-]?secrets?|token)\s*[:=]\s*(?!\[?redacted\]?|\*+(?:\s|$)|<[^>]+>)["']?[^\s"'`,;]{4,}/i;
+const SSN_PATTERN = /(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)/;
+const CREDIT_CARD_PATTERN =
+  /(?<!\d)(?:\d{4}[- ]){3}\d{4}(?!\d)|(?<!\d)(?:4\d{12}(?:\d{3})?|5[1-5]\d{14}|3[47]\d{13}|6(?:011|5\d{2})\d{12})(?!\d)/;
+
+const UNAMBIGUOUS_REDACTION_TERMS =
+  /\b(?:ssns?|social security(?: numbers?)?|credit card numbers?|private[ _-]?keys?|secret[ _-]?keys?|bearer tokens?|pii)\b/i;
+const DISCLOSURE_CONTEXT_TERMS =
+  /\b(?:leaks?|leaked|leaking|expos(?:e|ed|es|ing|ure)|past(?:e|ed|ing)|post(?:ed|ing)|shar(?:e|ed|ing)|dump(?:ed|ing)|commit(?:ted|ting)|publish(?:ed|ing)|here(?:'s| is| are)|contains?)\b/i;
+const SENSITIVE_CREDENTIAL_NOUNS =
+  /\b(?:pass(?:words?|wd)|credentials?|api[ _-]?keys?|access[ _-]?tokens?|auth[ _-]?tokens?|secret[ _-]?keys?|private[ _-]?keys?|tokens?|secrets?|credit cards?|ssns?|dob|date of birth)\b/i;
+
+const SEVERE_ABUSE_KEYWORDS =
+  /\b(?:threat(?:s|en(?:s|ed|ing)?)?|dox{1,2}(?:es|ed|ing)?|violen(?:ce|t|tly)|slurs?|harass(?:es|ed|ing|ment)?|extort(?:s|ed|ing|ion)?|intimidat(?:e|es|ed|ing|ion)|blackmail(?:s|ed|ing)?)\b/i;
+
+function hasRedactionExposureSignal(text: string): boolean {
+  if (
+    PRIVATE_KEY_BLOCK_PATTERN.test(text) ||
+    SECRET_PREFIX_PATTERN.test(text) ||
+    CREDENTIAL_ASSIGNMENT_PATTERN.test(text) ||
+    SSN_PATTERN.test(text) ||
+    CREDIT_CARD_PATTERN.test(text) ||
+    UNAMBIGUOUS_REDACTION_TERMS.test(text)
+  ) {
+    return true;
+  }
+  return DISCLOSURE_CONTEXT_TERMS.test(text) && SENSITIVE_CREDENTIAL_NOUNS.test(text);
+}
 
 /** Normalizes a caller-supplied reason category string into a valid ForumPostFlag ReasonCategory. */
 export function NormalizeModerationReasonCategory(raw: string | null): ModerationReasonCategory | null {
@@ -59,7 +89,7 @@ export function EvaluateModerationEscalation(
   input: ModerationEscalationInput,
 ): ModerationEscalationDecision {
   const combinedText = `${input.postTitle ?? ''}\n${input.postBodyMarkdown}\n${input.reasonDetails ?? ''}`;
-  const hasRedactionSignal = REDACTION_KEYWORDS.test(combinedText);
+  const hasRedactionSignal = hasRedactionExposureSignal(combinedText);
   const hasSevereAbuseSignal = SEVERE_ABUSE_KEYWORDS.test(combinedText);
   const repeatedFlags = input.openFlagCount >= 3;
 
