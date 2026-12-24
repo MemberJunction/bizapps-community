@@ -1,27 +1,42 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { describe, it } from 'node:test';
+import { describe, it, mock } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import type { UserInfo } from '@memberjunction/core';
-import type { IForumPostSummary } from '@mj-biz-apps/community-entities';
-import type { FlsEntityDescriptor } from './fls-projection.ts';
+import { Metadata, ProviderBase, RunView, type CompositeKey, type RunViewParams, type UserInfo } from '@memberjunction/core';
+import { COMMUNITY_ENTITY_NAMES, type IForumPostSummary } from '@mj-biz-apps/community-entities';
 
 if (!process.env.DB_DATABASE) process.env.DB_DATABASE = 'mj_ci_unit_test';
 if (!process.env.DB_USERNAME) process.env.DB_USERNAME = 'mj_ci_unit_test';
 if (!process.env.DB_PASSWORD) process.env.DB_PASSWORD = 'mj_ci_unit_test_placeholder';
 
 const {
-  ProjectRowWithFLS,
-  ProjectRowsWithFLS,
-  ResolveReadableEntityFields,
+  CommunityAttachmentServerService,
   CommunityGraduationResolver,
   CommunityPublicEdgeService,
 } = await import('../dist/index.js');
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..', '..', '..');
+
+const SPACE_ID = '11111111-1111-4111-8111-111111111111';
+const OWNER_USER_ID = 'aaaaaaaa-0000-4000-8000-000000000001';
+const RESTRICTED_USER_ID = 'aaaaaaaa-0000-4000-8000-000000000002';
+const AUTHOR_USER_ID = 'aaaaaaaa-0000-4000-8000-000000000003';
+const SHARED_FORUM_ID = 'bbbbbbbb-1111-4111-8111-111111111111';
+const PRIVATE_FORUM_ID = 'bbbbbbbb-2222-4222-8222-222222222222';
+const MEMBER_ROLE_ID = 'cccccccc-1111-4111-8111-111111111111';
+const QUESTION_POST_ID = 'dddddddd-1111-4111-8111-111111111111';
+const ANSWER_POST_ID = 'dddddddd-2222-4222-8222-222222222222';
+const SHARED_POST_ID = 'dddddddd-3333-4333-8333-333333333333';
+const TEAM_POST_ID = 'dddddddd-4444-4444-8444-444444444444';
+const PRIVATE_POST_ID = 'dddddddd-5555-4555-8555-555555555555';
+const SHARED_SPACE_ITEM_ID = 'eeeeeeee-1111-4111-8111-111111111111';
+const TEAM_SPACE_ITEM_ID = 'eeeeeeee-2222-4222-8222-222222222222';
+const PRIVATE_SPACE_ITEM_ID = 'eeeeeeee-3333-4333-8333-333333333333';
+const FILE_ID_SHARED = 'ffffffff-1111-4111-8111-111111111111';
+const ENTITY_FILES_ID = '99999999-2222-4222-8222-222222222222';
 
 function walkServerTs(dir: string, out: string[] = []): string[] {
   if (!existsSync(dir)) return out;
@@ -43,125 +58,58 @@ function makeUser(id: string, name: string): UserInfo {
   return { ID: id, Name: name, Email: `${name.toLowerCase()}@example.com`, UserRoles: [] } as UserInfo;
 }
 
-const RESTRICTED_USER = makeUser('11111111-1111-4111-8111-111111111111', 'RestrictedReader');
-const PRIVILEGED_USER = makeUser('22222222-2222-4222-8222-222222222222', 'Moderator');
+const RESTRICTED_USER = makeUser(RESTRICTED_USER_ID, 'RestrictedReader');
 
-function makeForumPostEntityInfo(): FlsEntityDescriptor {
-  const restrictedFields = new Set(['InboundEmailAlias', 'InternalModerationNotes', 'AuthorEmail']);
-  const fieldNames = [
-    'ID',
-    'Title',
-    'BodyMarkdown',
-    'VisibilityBand',
-    'InboundEmailAlias',
-    'InternalModerationNotes',
-    'AuthorEmail',
-  ];
-  return {
-    Name: 'MJ_BizApps_Community: Forum Posts',
-    EnableFieldLevelSecurity: true,
-    Fields: fieldNames.map((name) => ({
-      Name: name,
-      GetUserFieldPermissions(user: UserInfo, flsEnabled: boolean) {
-        if (!flsEnabled) return { CanRead: true };
-        if (user.ID === PRIVILEGED_USER.ID) return { CanRead: true };
-        return { CanRead: !restrictedFields.has(name) };
+describe('Field-Level Security (FLS) & restricted-user enforcement on real paths', () => {
+  it('verifies MJ Core ProviderBase.ApplyFieldSecurityProjection honors FieldLevelSecurityApplies on IS-A children', () => {
+    // IS-A child entity: own EnableFieldLevelSecurity is FALSE, yet FieldLevelSecurityApplies is TRUE
+    // because an ancestor carries field-level denials.
+    const inheritedFlsEntity = {
+      Name: 'MJ_BizApps_Community: Forum Question Posts',
+      EnableFieldLevelSecurity: false,
+      FieldLevelSecurityApplies: true,
+      GetDeniedReadFields(user: UserInfo): Set<string> {
+        if (user.ID === RESTRICTED_USER_ID) {
+          return new Set(['inboundemailalias', 'internalmoderationnotes']);
+        }
+        return new Set();
       },
-    })),
-  };
-}
-
-describe('Field-Level Security (FLS) projection & restricted-user isolation', () => {
-  it('omits restricted fields completely for a restricted contextUser', () => {
-    const entityInfo = makeForumPostEntityInfo();
-    const row = {
-      ID: '33333333-3333-4333-8333-333333333333',
-      Title: 'Public Discussion',
-      BodyMarkdown: 'Hello community!',
-      VisibilityBand: 'Shared',
-      InboundEmailAlias: 'secret-reply@internal.local',
-      InternalModerationNotes: 'Escalated to trust & safety',
-      AuthorEmail: 'author@private.example',
-      UnregisteredInternalToken: 'should-never-leak',
     };
 
-    const readable = ResolveReadableEntityFields(entityInfo, RESTRICTED_USER);
-    assert.deepEqual(readable, ['ID', 'Title', 'BodyMarkdown', 'VisibilityBand']);
-
-    const projected = ProjectRowWithFLS(row, entityInfo, RESTRICTED_USER);
-    assert.deepEqual(projected, {
-      ID: row.ID,
-      Title: row.Title,
-      BodyMarkdown: row.BodyMarkdown,
-      VisibilityBand: row.VisibilityBand,
-    });
-    assert.equal('InboundEmailAlias' in projected, false);
-    assert.equal('InternalModerationNotes' in projected, false);
-    assert.equal('AuthorEmail' in projected, false);
-    assert.equal('UnregisteredInternalToken' in projected, false);
-  });
-
-  it('retains permitted fields for an authorized contextUser and respects requestedFields narrowing', () => {
-    const entityInfo = makeForumPostEntityInfo();
-    const row = {
-      ID: '33333333-3333-4333-8333-333333333333',
-      Title: 'Moderated Thread',
-      BodyMarkdown: 'Details',
-      VisibilityBand: 'Shared',
-      InboundEmailAlias: 'mod-alias@internal.local',
-      InternalModerationNotes: 'Reviewed OK',
-      AuthorEmail: 'author@private.example',
+    const fakeProvider = Object.create(ProviderBase.prototype) as ProviderBase & {
+      ResolveRunViewEntitySync: () => typeof inheritedFlsEntity;
     };
+    fakeProvider.ResolveRunViewEntitySync = () => inheritedFlsEntity;
 
-    const fullModView = ProjectRowWithFLS(row, entityInfo, PRIVILEGED_USER);
-    assert.equal(fullModView.InternalModerationNotes, 'Reviewed OK');
-    assert.equal(fullModView.InboundEmailAlias, 'mod-alias@internal.local');
+    const rawRows = [
+      {
+        ID: QUESTION_POST_ID,
+        Title: 'Visible Question',
+        InboundEmailAlias: 'secret@internal.local',
+        InternalModerationNotes: 'Trust & Safety flag',
+      },
+    ];
 
-    const narrowed = ProjectRowWithFLS(row, entityInfo, PRIVILEGED_USER, ['ID', 'Title']);
-    assert.deepEqual(narrowed, { ID: row.ID, Title: row.Title });
-  });
-
-  it('fails closed when contextUser is missing, entityInfo is null, or a field permission check throws', () => {
-    const entityInfo = makeForumPostEntityInfo();
-    const row = { ID: '1', Title: 'Secret' };
-
-    assert.deepEqual(ResolveReadableEntityFields(entityInfo, null), []);
-    assert.deepEqual(ProjectRowWithFLS(row, entityInfo, undefined), {});
-    assert.deepEqual(ProjectRowWithFLS(row, null, PRIVILEGED_USER), {});
-    assert.deepEqual(ProjectRowsWithFLS([row], entityInfo, null), [{}]);
-
-    const throwingEntity: FlsEntityDescriptor = {
-      Name: 'BrokenEntity',
-      EnableFieldLevelSecurity: true,
-      Fields: [
-        {
-          Name: 'ID',
-          GetUserFieldPermissions: () => ({ CanRead: true }),
-        },
-        {
-          Name: 'RestrictedSecret',
-          GetUserFieldPermissions: () => {
-            throw new Error('Metadata lookup failed');
-          },
-        },
-      ],
-    };
-    const safe = ProjectRowWithFLS(
-      { ID: 'ok', RestrictedSecret: 'top-secret' },
-      throwingEntity,
+    const projected = fakeProvider.ApplyFieldSecurityProjection(
+      rawRows,
+      { EntityName: inheritedFlsEntity.Name, ResultType: 'simple' },
       RESTRICTED_USER,
     );
-    assert.deepEqual(safe, { ID: 'ok' });
-    assert.equal('RestrictedSecret' in safe, false);
+
+    assert.equal(projected.length, 1);
+    assert.equal(projected[0].ID, QUESTION_POST_ID);
+    assert.equal(projected[0].Title, 'Visible Question');
+    assert.equal('InboundEmailAlias' in projected[0], false);
+    assert.equal('InternalModerationNotes' in projected[0], false);
   });
 
-  it('enforces authenticated contextUser and valid UUIDs on all CommunityGraduationResolver mutations', async () => {
+  it('enforces authenticated contextUser and UUID validation on CommunityGraduationResolver mutations', async () => {
     const resolver = new CommunityGraduationResolver();
     const unauthContext = { userPayload: undefined };
 
     const gradUnauth = await resolver.GraduateCommunityThread(
       {
-        RootPostID: '33333333-3333-4333-8333-333333333333',
+        RootPostID: QUESTION_POST_ID,
         TargetSpaceTypeCode: 'working-group',
         TargetSpaceName: 'WG',
       },
@@ -171,20 +119,14 @@ describe('Field-Level Security (FLS) projection & restricted-user isolation', ()
     assert.match(gradUnauth.ErrorMessage ?? '', /authenticated user/i);
 
     const canonUnauth = await resolver.PromoteCommunityAnswerToCanon(
-      {
-        QuestionPostID: '33333333-3333-4333-8333-333333333333',
-        CanonAnswerPostID: '44444444-4444-4444-8444-444444444444',
-      },
+      { QuestionPostID: QUESTION_POST_ID, CanonAnswerPostID: ANSWER_POST_ID },
       unauthContext,
     );
     assert.equal(canonUnauth.Success, false);
     assert.match(canonUnauth.ErrorMessage ?? '', /authenticated user/i);
 
     const reactUnauth = await resolver.ToggleCommunityPostReaction(
-      {
-        PostID: '33333333-3333-4333-8333-333333333333',
-        ReactionType: 'Upvote',
-      },
+      { PostID: QUESTION_POST_ID, ReactionType: 'Upvote' },
       unauthContext,
     );
     assert.equal(reactUnauth.Success, false);
@@ -198,14 +140,292 @@ describe('Field-Level Security (FLS) projection & restricted-user isolation', ()
       ({ ID: "' OR '1'='1", Name: 'Attacker', Email: 'a@b.c', UserRoles: [] }) as UserInfo;
 
     const sqlInjAttempt = await resolverWithBadUserId.ToggleCommunityPostReaction(
-      {
-        PostID: '33333333-3333-4333-8333-333333333333',
-        ReactionType: 'Upvote',
-      },
+      { PostID: QUESTION_POST_ID, ReactionType: 'Upvote' },
       unauthContext,
     );
     assert.equal(sqlInjAttempt.Success, false);
     assert.match(sqlInjAttempt.ErrorMessage ?? '', /UUID|contextUser\.ID/i);
+  });
+
+  it('blocks a restricted contextUser from graduating threads or promoting canon answers and forwards contextUser verbatim', async () => {
+    const resolver = new CommunityGraduationResolver() as InstanceType<typeof CommunityGraduationResolver> & {
+      GetUserFromPayload: () => UserInfo;
+    };
+    resolver.GetUserFromPayload = () => RESTRICTED_USER;
+
+    const seenEntityUsers: Array<UserInfo | undefined> = [];
+    const seenRunViewUsers: Array<UserInfo | undefined> = [];
+
+    const mdMock = mock.method(
+      Metadata.prototype,
+      'GetEntityObject',
+      async (entityName: string, keyOrUser?: CompositeKey | UserInfo, maybeUser?: UserInfo) => {
+        const user = maybeUser ?? (keyOrUser as UserInfo | undefined);
+        seenEntityUsers.push(user);
+        if (entityName === COMMUNITY_ENTITY_NAMES.ForumPosts) {
+          return {
+            ID: QUESTION_POST_ID,
+            ParentPostID: null,
+            ForumID: SHARED_FORUM_ID,
+            AuthorUserID: AUTHOR_USER_ID, // NOT the restricted caller
+            Title: 'Public Question',
+            BodyMarkdown: 'Body',
+            SummaryMarkdown: null,
+            PromotedToSpaceID: null,
+            LinkedTaskID: null,
+          };
+        }
+        if (entityName === COMMUNITY_ENTITY_NAMES.Forums) {
+          return { ID: SHARED_FORUM_ID, SpaceID: SPACE_ID, Name: 'General' };
+        }
+        if (entityName === COMMUNITY_ENTITY_NAMES.ForumQuestionPosts) {
+          return { ID: QUESTION_POST_ID, AcceptedAnswerPostID: null, AICanonAnswerPostID: null };
+        }
+        if (entityName === COMMUNITY_ENTITY_NAMES.ForumAnswerPosts) {
+          return {
+            ID: ANSWER_POST_ID,
+            QuestionPostID: QUESTION_POST_ID,
+            AIEpistemicStatus: 'Novel Insight',
+            IsAcceptedByAuthor: false,
+          };
+        }
+        throw new Error(`Unexpected GetEntityObject(${entityName})`);
+      },
+    );
+
+    const rvMock = mock.method(RunView.prototype, 'RunView', async (params: RunViewParams, user?: UserInfo) => {
+      seenRunViewUsers.push(user);
+      if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumMembers) {
+        return { Success: true, Results: [{ ForumRoleTypeID: MEMBER_ROLE_ID }] };
+      }
+      if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumRoleTypes) {
+        return { Success: true, Results: [{ CanModerateQueue: false, CanPromoteToSpace: false }] };
+      }
+      if (params.EntityName === 'MJ_BizApps_Collaboration: Spaces') {
+        return { Success: true, Results: [{ ID: SPACE_ID, SpaceTypeID: MEMBER_ROLE_ID }] };
+      }
+      if (params.EntityName === 'MJ_BizApps_Collaboration: Space Types') {
+        return {
+          Success: true,
+          Results: [
+            {
+              ID: MEMBER_ROLE_ID,
+              Code: 'community',
+              Configuration: JSON.stringify({ Children: { AllowedTypeCodes: ['working-group'] } }),
+            },
+          ],
+        };
+      }
+      return { Success: true, Results: [] };
+    });
+
+    try {
+      const gradResult = await resolver.GraduateCommunityThread(
+        {
+          RootPostID: QUESTION_POST_ID,
+          TargetSpaceTypeCode: 'working-group',
+          TargetSpaceName: 'Unauthorized WG',
+        },
+        { userPayload: undefined },
+      );
+      assert.equal(gradResult.Success, false);
+      assert.match(gradResult.ErrorMessage ?? '', /CanPromoteToSpace/i);
+
+      const canonResult = await resolver.PromoteCommunityAnswerToCanon(
+        { QuestionPostID: QUESTION_POST_ID, CanonAnswerPostID: ANSWER_POST_ID },
+        { userPayload: undefined },
+      );
+      assert.equal(canonResult.Success, false);
+      assert.match(canonResult.ErrorMessage ?? '', /question author or a forum moderator/i);
+
+      assert.ok(seenEntityUsers.length > 0);
+      assert.ok(seenRunViewUsers.length > 0);
+      assert.ok(seenEntityUsers.every((u) => u === RESTRICTED_USER));
+      assert.ok(seenRunViewUsers.every((u) => u === RESTRICTED_USER));
+    } finally {
+      mdMock.mock.restore();
+      rvMock.mock.restore();
+    }
+  });
+
+  it('prevents QuerySpaceMediaLibrary from leaking Team-band, PrivateForum, or ProviderKey fields to a restricted contextUser', async () => {
+    const service = new CommunityAttachmentServerService();
+    const seenUsers: Array<UserInfo | undefined> = [];
+
+    const rvBatchMock = mock.method(
+      RunView.prototype,
+      'RunViews',
+      async (paramsList: RunViewParams[], user?: UserInfo) => {
+        seenUsers.push(user);
+        return paramsList.map((params) => {
+          if (params.EntityName === 'MJ_BizApps_Collaboration: Spaces') {
+            return { Success: true, Results: [{ ID: SPACE_ID, OwnerID: OWNER_USER_ID, Name: 'Community Space' }] };
+          }
+          if (params.EntityName === 'MJ_BizApps_Collaboration: Space Members') {
+            return {
+              Success: true,
+              Results: [{ ID: 'sm-1', SpaceID: SPACE_ID, UserID: RESTRICTED_USER_ID, Band: 'Shared', Status: 'Active' }],
+            };
+          }
+          if (params.EntityName === 'MJ: Files') {
+            // ProviderKey is included here to prove the service DTO never leaks it even if present.
+            return {
+              Success: true,
+              Results: [
+                {
+                  ID: FILE_ID_SHARED,
+                  Name: 'public-guide.pdf',
+                  ContentType: 'application/pdf',
+                  ProviderKey: 's3://internal-bucket/secret-object-key',
+                  Status: 'Uploaded',
+                },
+              ],
+            };
+          }
+          return { Success: true, Results: [] };
+        });
+      },
+    );
+
+    const rvMock = mock.method(RunView.prototype, 'RunView', async (params: RunViewParams, user?: UserInfo) => {
+      seenUsers.push(user);
+      if (params.EntityName === COMMUNITY_ENTITY_NAMES.Forums) {
+        return {
+          Success: true,
+          Results: [
+            {
+              ID: SHARED_FORUM_ID,
+              SpaceID: SPACE_ID,
+              Name: 'Public Forum',
+              VisibilityBand: 'Shared',
+              InheritsSpaceMembers: true,
+              PostingPolicy: 'Open',
+              Status: 'Active',
+            },
+            {
+              ID: PRIVATE_FORUM_ID,
+              SpaceID: SPACE_ID,
+              Name: 'Private Forum',
+              VisibilityBand: 'PrivateForum',
+              InheritsSpaceMembers: false,
+              PostingPolicy: 'Open',
+              Status: 'Active',
+            },
+          ],
+        };
+      }
+      if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumMembers) {
+        return { Success: true, Results: [] };
+      }
+      if (params.EntityName === 'MJ_BizApps_Collaboration: Space Items') {
+        return {
+          Success: true,
+          Results: [
+            {
+              ID: SHARED_SPACE_ITEM_ID,
+              SpaceID: SPACE_ID,
+              EntityID: ENTITY_FILES_ID,
+              RecordID: FILE_ID_SHARED,
+              Band: 'Shared',
+              Folder: 'Library',
+              ArtifactVersionID: null,
+              __mj_CreatedAt: '2026-12-01T00:00:00.000Z',
+            },
+            {
+              ID: TEAM_SPACE_ITEM_ID,
+              SpaceID: SPACE_ID,
+              EntityID: ENTITY_FILES_ID,
+              RecordID: FILE_ID_SHARED,
+              Band: 'Team',
+              Folder: 'Library',
+              ArtifactVersionID: null,
+              __mj_CreatedAt: '2026-12-02T00:00:00.000Z',
+            },
+            {
+              ID: PRIVATE_SPACE_ITEM_ID,
+              SpaceID: SPACE_ID,
+              EntityID: ENTITY_FILES_ID,
+              RecordID: FILE_ID_SHARED,
+              Band: 'Shared',
+              Folder: 'Library',
+              ArtifactVersionID: null,
+              __mj_CreatedAt: '2026-12-03T00:00:00.000Z',
+            },
+          ],
+        };
+      }
+      if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumPostAttachments) {
+        return {
+          Success: true,
+          Results: [
+            { ID: 'att-shared', PostID: SHARED_POST_ID, SpaceItemID: SHARED_SPACE_ITEM_ID, Caption: 'Guide', Sequence: 1 },
+            { ID: 'att-team', PostID: TEAM_POST_ID, SpaceItemID: TEAM_SPACE_ITEM_ID, Caption: 'Team Secret', Sequence: 1 },
+            { ID: 'att-priv', PostID: PRIVATE_POST_ID, SpaceItemID: PRIVATE_SPACE_ITEM_ID, Caption: 'Private Secret', Sequence: 1 },
+          ],
+        };
+      }
+      if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumPosts) {
+        return {
+          Success: true,
+          Results: [
+            {
+              ID: SHARED_POST_ID,
+              ForumID: SHARED_FORUM_ID,
+              ParentPostID: null,
+              AuthorUserID: AUTHOR_USER_ID,
+              Title: 'Public Post',
+              VisibilityBand: 'Shared',
+              Status: 'Published',
+              IsLocked: false,
+            },
+            {
+              ID: TEAM_POST_ID,
+              ForumID: SHARED_FORUM_ID,
+              ParentPostID: null,
+              AuthorUserID: AUTHOR_USER_ID,
+              Title: 'Team Post',
+              VisibilityBand: 'Team',
+              Status: 'Published',
+              IsLocked: false,
+            },
+            {
+              ID: PRIVATE_POST_ID,
+              ForumID: PRIVATE_FORUM_ID,
+              ParentPostID: null,
+              AuthorUserID: AUTHOR_USER_ID,
+              Title: 'Private Post',
+              VisibilityBand: 'Shared',
+              Status: 'Published',
+              IsLocked: false,
+            },
+          ],
+        };
+      }
+      if (params.EntityName === 'MJ: Entities') {
+        return { Success: true, Results: [{ ID: ENTITY_FILES_ID, Name: 'MJ: Files' }] };
+      }
+      return { Success: true, Results: [] };
+    });
+
+    try {
+      const result = await service.QuerySpaceMediaLibrary({
+        spaceId: SPACE_ID,
+        contextUser: RESTRICTED_USER,
+        folder: 'All',
+      });
+
+      assert.equal(result.totalCount, 1);
+      assert.equal(result.items.length, 1);
+      assert.equal(result.items[0].id, 'att-shared');
+      assert.equal('ProviderKey' in result.items[0], false);
+      assert.equal(JSON.stringify(result.items).includes('secret-object-key'), false);
+
+      assert.ok(seenUsers.length > 0);
+      assert.ok(seenUsers.every((u) => u === RESTRICTED_USER));
+    } finally {
+      rvBatchMock.mock.restore();
+      rvMock.mock.restore();
+    }
   });
 
   it('strips Team-band, Draft, PendingModeration, and internal author fields from public edge projections', () => {

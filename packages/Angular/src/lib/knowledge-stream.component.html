@@ -13,7 +13,7 @@
             type="button"
             class="mjc-rail-nav__item"
             [class.mjc-rail-nav__item--active]="space.id === activeSpaceFilter"
-            [attr.aria-pressed]="space.id === activeSpaceFilter"
+            [mjcPressed]="space.id === activeSpaceFilter"
             (click)="selectSpace(space.id)"
           >
             <span class="mjc-rail-nav__left">
@@ -81,7 +81,7 @@
               type="button"
               class="mjc-topic-pill"
               [class.mjc-topic-pill--active]="topic === activeTopicFilter"
-              [attr.aria-pressed]="topic === activeTopicFilter"
+              [mjcPressed]="topic === activeTopicFilter"
               (click)="selectTopic(topic)"
             >
               #{{ topic }}
@@ -155,7 +155,7 @@
             type="button"
             class="mjc-filter-pill"
             [class.mjc-filter-pill--active]="opt.key === activeStreamTypeFilter"
-            [attr.aria-pressed]="opt.key === activeStreamTypeFilter"
+            [mjcPressed]="opt.key === activeStreamTypeFilter"
             (click)="selectStreamType(opt.key)"
           >
             <i [class]="opt.icon" aria-hidden="true"></i>
@@ -225,7 +225,7 @@
               type="button"
               class="mjc-space-tile"
               [class.mjc-space-tile--active]="space.id === activeSpaceFilter"
-              [attr.aria-pressed]="space.id === activeSpaceFilter"
+              [mjcPressed]="space.id === activeSpaceFilter"
               (click)="selectSpace(space.id)"
             >
               @if (hasRenderableAvatar(space)) {
@@ -308,7 +308,7 @@
                   type="button"
                   class="mjc-upvote-btn"
                   [class.mjc-upvote-btn--active]="item.upvotedByMe"
-                  [attr.aria-pressed]="item.upvotedByMe"
+                  [mjcPressed]="item.upvotedByMe"
                   [attr.title]="'Upvote ' + item.title"
                   (click)="upvoteItem($event, item.id)"
                 >
@@ -727,7 +727,7 @@
                 type="button"
                 class="mjc-rsvp-btn"
                 [class.mjc-rsvp-btn--active]="session.rsvped"
-                [attr.aria-pressed]="session.rsvped"
+                [mjcPressed]="session.rsvped"
                 (click)="toggleRsvp(session.id)"
               >
                 {{ session.rsvped ? 'Going' : 'RSVP' }}

@@ -75,7 +75,7 @@
           id="mjc-artifact-viewer-maximize-btn"
           class="mjc-art-icon-btn"
           [attr.aria-label]="isMaximized ? 'Restore artifact drawer width' : 'Maximize artifact drawer'"
-          [attr.aria-pressed]="isMaximized"
+          [mjcPressed]="isMaximized"
           (click)="toggleMaximized()"
         >
           <i

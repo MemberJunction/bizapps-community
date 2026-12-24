@@ -14,6 +14,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { MJButtonDirective } from '@memberjunction/ng-ui-components';
+import { CommunityButtonPressedDirective } from './community-button-pressed.directive.ts';
 import {
   ClampSlideIndex,
   ResolveLightboxKeyboardAction,
@@ -47,7 +48,7 @@ import {
 @Component({
   standalone: true,
   selector: 'mjc-media-library',
-  imports: [CommonModule, FormsModule, MJButtonDirective],
+  imports: [CommonModule, FormsModule, MJButtonDirective, CommunityButtonPressedDirective],
   templateUrl: './community-media-library.component.html',
   styleUrl: './community-media-library.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -20,7 +20,7 @@
               type="button"
               class="mjc-living-pill"
               [class.mjc-living-pill--active]="opt.key === activeFilter"
-              [attr.aria-pressed]="opt.key === activeFilter"
+              [mjcPressed]="opt.key === activeFilter"
               (click)="setFilter(opt.key)"
             >
               <span>{{ opt.label }}</span>

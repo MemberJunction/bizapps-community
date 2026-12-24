@@ -115,6 +115,8 @@
   color: var(--mj-text-muted);
   cursor: pointer;
   padding: 2px 6px;
+  min-width: 0;
+  min-height: 0;
   font-size: var(--mj-text-xs);
 }
 
@@ -137,6 +139,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 32px;
   min-block-size: 32px;
   padding: 5px 11px;
   border: 1px solid var(--mj-border-default);
@@ -154,13 +157,10 @@
   color: var(--mj-brand-primary);
 }
 
-.mjc-lib-pill--active {
+.mjc-lib-pill.mjc-lib-pill--active,
+.mjc-lib-pill.mjc-lib-pill--active:hover:not(:disabled) {
   background: var(--mj-brand-primary);
   border-color: var(--mj-brand-primary);
-  color: var(--mj-brand-on-primary);
-}
-
-.mjc-lib-pill--active:hover {
   color: var(--mj-brand-on-primary);
 }
 
@@ -264,6 +264,8 @@
   justify-content: center;
   width: 100%;
   height: 164px;
+  min-height: 0;
+  white-space: normal;
   padding: 0;
   border: none;
   border-bottom: 1px solid var(--mj-border-subtle, var(--mj-border-default));
@@ -483,6 +485,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: 0;
   padding: 4px 10px;
   border: 1px solid color-mix(in srgb, var(--mj-brand-primary) 35%, var(--mj-border-default));
   border-radius: var(--mj-radius-sm);
@@ -553,6 +556,9 @@
   color: var(--mj-text-primary);
   width: 30px;
   height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -585,6 +591,9 @@
 .mjc-lib-lightbox-nav {
   width: 36px;
   height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
   border-radius: 999px;
   border: 1px solid var(--mj-border-default);
   background: var(--mj-bg-surface);

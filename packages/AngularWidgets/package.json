@@ -5,6 +5,16 @@
   "description": "Embeddable Angular widgets and UI driver registries (BaseForumUIDriver, BasePostUIDriver, CommunitySpaceUIDriver) for BizApps Community.",
   "main": "dist/public-api.js",
   "types": "dist/public-api.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/public-api.d.ts",
+      "default": "./dist/public-api.js"
+    },
+    "./pure": {
+      "types": "./dist/pure.d.ts",
+      "default": "./dist/pure.js"
+    }
+  },
   "mjUILayer": "widgets",
   "publishConfig": {
     "access": "public"
@@ -14,7 +24,7 @@
   ],
   "license": "BUSL-1.1",
   "scripts": {
-    "build": "tsc",
+    "build": "node ./scripts/run-ngc.mjs",
     "test": "node --experimental-strip-types --test src/ui-drivers.test.ts"
   },
   "dependencies": {
@@ -31,6 +41,8 @@
     "@mj-biz-apps/collaboration-ng-widgets": ">=7.0.0 <8.0.0"
   },
   "devDependencies": {
+    "@angular/compiler": "21.2.22",
+    "@angular/compiler-cli": "21.2.22",
     "@memberjunction/core": "6.3.0-edge.4",
     "@memberjunction/global": "6.3.0-edge.4",
     "@mj-biz-apps/collaboration-ng-widgets": "7.0.0",

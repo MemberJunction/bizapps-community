@@ -148,6 +148,8 @@
   position: relative;
   display: block;
   width: 100%;
+  min-height: 0;
+  white-space: normal;
   padding: 0;
   border: 1px solid var(--mj-border-default);
   border-radius: var(--mj-radius-md);
@@ -262,6 +264,8 @@
 .mjc-att-carousel__img-btn {
   display: block;
   width: 100%;
+  min-height: 0;
+  white-space: normal;
   padding: 0;
   border: none;
   background: transparent;
@@ -287,8 +291,11 @@
   z-index: 2;
   display: grid;
   place-items: center;
+  min-width: 32px;
+  min-height: 32px;
   min-inline-size: 32px;
   min-block-size: 32px;
+  padding: 0;
   border: 1px solid var(--mj-border-default);
   border-radius: 999px;
   background: var(--mj-bg-surface);
@@ -324,6 +331,8 @@
   justify-content: center;
   width: 52px;
   height: 36px;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   border: 2px solid var(--mj-border-default);
   border-radius: var(--mj-radius-sm);
@@ -440,7 +449,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 26px;
   min-block-size: 26px;
+  white-space: normal;
   padding: 3px 10px;
   border: 1px solid var(--mj-border-default);
   border-radius: 999px;
@@ -451,7 +462,8 @@
   cursor: pointer;
 }
 
-.mjc-att-track-pill--active {
+.mjc-att-track-pill.mjc-att-track-pill--active,
+.mjc-att-track-pill.mjc-att-track-pill--active:hover:not(:disabled) {
   border-color: var(--mj-brand-primary);
   background: color-mix(in srgb, var(--mj-brand-primary) 15%, var(--mj-bg-surface));
   color: var(--mj-brand-primary);
@@ -746,8 +758,11 @@
 .mjc-att-modal-close {
   display: grid;
   place-items: center;
+  min-width: 32px;
+  min-height: 32px;
   min-inline-size: 32px;
   min-block-size: 32px;
+  padding: 0;
   flex-shrink: 0;
   border: 1px solid var(--mj-border-default);
   border-radius: 999px;
@@ -787,8 +802,11 @@
 .mjc-att-lightbox-nav {
   display: grid;
   place-items: center;
+  min-width: 36px;
+  min-height: 36px;
   min-inline-size: 36px;
   min-block-size: 36px;
+  padding: 0;
   border: 1px solid var(--mj-border-default);
   border-radius: 999px;
   background: var(--mj-bg-surface);

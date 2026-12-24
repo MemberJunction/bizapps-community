@@ -304,7 +304,7 @@
               type="button"
               class="mjc-att-track-pill"
               [class.mjc-att-track-pill--active]="idx === activeAudioIndex"
-              [attr.aria-pressed]="idx === activeAudioIndex"
+              [mjcPressed]="idx === activeAudioIndex"
               (click)="selectAudioTrack(idx)"
             >
               <span>{{ idx + 1 }}. {{ track.title }}</span>

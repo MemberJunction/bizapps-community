@@ -7,7 +7,7 @@ import type {
   IdeationIdeaDisplayInput,
   LivingDocDisplayInput,
   QaCanonDisplayInput,
-} from '@mj-biz-apps/community-ng-widgets';
+} from '@mj-biz-apps/community-ng-widgets/pure';
 
 /**
  * Backward-compatible promotion bridge re-exporting pure, Explorer-free Community display,
@@ -39,7 +39,7 @@ export {
   type SavedCapacityPreset,
   type SlaCapacityInput,
   type SlaCapacityResult,
-} from '@mj-biz-apps/community-ng-widgets';
+} from '@mj-biz-apps/community-ng-widgets/pure';
 
 export interface QaCanonItemInput extends QaCanonDisplayInput {
   attachments?: CommunityAttachmentItem[];

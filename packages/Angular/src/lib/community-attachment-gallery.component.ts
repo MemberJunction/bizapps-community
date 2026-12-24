@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { MJButtonDirective } from '@memberjunction/ng-ui-components';
+import { CommunityButtonPressedDirective } from './community-button-pressed.directive.ts';
 import type { CommunityAttachmentItem } from '@mj-biz-apps/community-core';
 import {
   BuildAttachmentGalleryModel,
@@ -40,7 +41,7 @@ let nextGalleryInstanceId = 0;
 @Component({
   standalone: true,
   selector: 'mjc-attachment-gallery',
-  imports: [CommonModule, MJButtonDirective],
+  imports: [CommonModule, MJButtonDirective, CommunityButtonPressedDirective],
   templateUrl: './community-attachment-gallery.component.html',
   styleUrl: './community-attachment-gallery.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

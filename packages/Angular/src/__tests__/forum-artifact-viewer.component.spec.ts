@@ -503,7 +503,10 @@ describe('CommunityArtifactViewerComponent — Angular Template & Wiring Verific
   it('uses OnPush, inject(), ArtifactsModule, @if/@switch, and wraps <mj-artifact-viewer-panel> with VersionNumber pass-through', () => {
     assert.match(viewerTs, /changeDetection:\s*ChangeDetectionStrategy\.OnPush/);
     assert.match(viewerTs, /from\s+'@memberjunction\/ng-artifacts'/);
-    assert.match(viewerTs, /imports:\s*\[CommonModule,\s*ArtifactsModule,\s*MJButtonDirective\]/);
+    assert.match(
+      viewerTs,
+      /imports:\s*\[CommonModule,\s*ArtifactsModule,\s*MJButtonDirective,\s*CommunityButtonPressedDirective\]/,
+    );
     assert.match(viewerTs, /inject\(ChangeDetectorRef\)/);
     assert.match(viewerTs, /inject\(DOCUMENT\)/);
     assert.match(viewerTs, /@HostListener\('document:keydown\.escape'/);

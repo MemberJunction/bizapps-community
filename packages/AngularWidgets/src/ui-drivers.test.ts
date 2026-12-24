@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  CalculateSlaCapacitySpec,
   CommunitySpaceUIDriver,
-  ComputeIdeationWalletSummary,
-  ComputeQaCanonStats,
   ForumUIDriverRegistry,
-  GetEpistemicBadgeTone,
-  GetLivingDocTypeMeta,
   PostUIDriverRegistry,
   RegisterBuiltInCommunityUIDrivers,
-} from './public-api.ts';
+} from './community-ui-drivers.ts';
+import {
+  CalculateSlaCapacitySpec,
+  ComputeIdeationWalletSummary,
+  ComputeQaCanonStats,
+  GetEpistemicBadgeTone,
+  GetLivingDocTypeMeta,
+} from './community-display-widgets.ts';
 
 describe('@mj-biz-apps/community-ng-widgets UI drivers', () => {
   it('registers and resolves Forum, Post, and CommunitySpace UI drivers', () => {

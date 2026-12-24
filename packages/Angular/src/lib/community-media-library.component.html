@@ -68,7 +68,7 @@
           [id]="'mjc-lib-kind-' + opt.key"
           class="mjc-lib-pill"
           [class.mjc-lib-pill--active]="kindFilter === opt.key"
-          [attr.aria-pressed]="kindFilter === opt.key"
+          [mjcPressed]="kindFilter === opt.key"
           (click)="selectKind(opt.key)"
         >
           <i [class]="opt.icon" aria-hidden="true"></i>
@@ -88,7 +88,7 @@
           [id]="'mjc-lib-scope-' + scopeOpt.key"
           class="mjc-lib-pill mjc-lib-pill--scope"
           [class.mjc-lib-pill--active]="scopeFilter === scopeOpt.key"
-          [attr.aria-pressed]="scopeFilter === scopeOpt.key"
+          [mjcPressed]="scopeFilter === scopeOpt.key"
           (click)="selectScope(scopeOpt.key)"
         >
           <i [class]="scopeOpt.icon" aria-hidden="true"></i>

@@ -117,6 +117,8 @@
   justify-content: center;
   width: 26px;
   height: 26px;
+  min-width: 26px;
+  min-height: 26px;
   padding: 0;
   border: 1px solid var(--mj-border-default);
   border-radius: var(--mj-radius-sm);

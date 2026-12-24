@@ -112,7 +112,7 @@
             type="button"
             class="mjc-qa-pill"
             [class.mjc-qa-pill--active]="pill.key === activeFilter"
-            [attr.aria-pressed]="pill.key === activeFilter"
+            [mjcPressed]="pill.key === activeFilter"
             (click)="setFilter(pill.key)"
           >
             <span>{{ pill.label }}</span>

@@ -23,6 +23,7 @@ import { GraphQLActionClient, GraphQLDataProvider } from '@memberjunction/graphq
 import { RegisterClass, UUIDsEqual } from '@memberjunction/global';
 import { BaseResourceComponent } from '@memberjunction/ng-shared';
 import { MJButtonDirective, MJPageLayoutComponent, MJPageBodyComponent } from '@memberjunction/ng-ui-components';
+import { CommunityButtonPressedDirective } from './community-button-pressed.directive.ts';
 import type { ResourceData } from '@memberjunction/core-entities';
 import { CommunityEngineBase } from '@mj-biz-apps/community-engine-base';
 import {
@@ -506,6 +507,7 @@ function buildMiniAppSrcdoc(title: string, kind: string): string {
     CommonModule,
     FormsModule,
     MJButtonDirective,
+    CommunityButtonPressedDirective,
     MJPageLayoutComponent,
     MJPageBodyComponent,
     KnowledgeStreamComponent,
