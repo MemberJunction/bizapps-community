@@ -80,6 +80,7 @@ interface ActionMetadataRecord {
 interface SkillMetadataRecord {
   fields: {
     Name: string;
+    Instructions: string;
     Status: string;
   };
   primaryKey: { ID: string };
@@ -161,7 +162,7 @@ describe('Community Moderator & Digest AI Agent — Metadata Graph & Least-Privi
     assert.equal(agentSync.pull?.relatedEntities?.['MJ: AI Agent Skills']?.foreignKey, 'AgentID');
   });
 
-  it('validates fresh RFC-4122 UUIDs, referential integrity, prompt templates, and least-privilege action bindings', () => {
+  it('validates fresh RFC-4122 UUIDs, referential integrity, Loop runtime prompt reachability, agent ID wiring, and least-privilege action bindings', () => {
     const rawAgents = readFileSync(join(METADATA_ROOT, 'agents', '.community-agents.json'), 'utf8');
     assert.equal(rawAgents.includes('"sync"'), false, 'new agent metadata must not carry sync blocks');
 
@@ -206,16 +207,11 @@ describe('Community Moderator & Digest AI Agent — Metadata Graph & Least-Privi
       assertUniqueUuid(c.primaryKey.ID, `category:${c.fields.Name}`);
     }
 
-    // Prompts exist and templates exist with zero raw SQL or dropped DB object references
+    // Validate every prompt metadata entry in metadata/prompts/.community-prompts.json
     const promptById = new Map(prompts.map((p) => [p.primaryKey.ID, p]));
-    const agentPrompts = agent.relatedEntities?.['MJ: AI Agent Prompts'] ?? [];
-    assert.equal(agentPrompts.length, 4);
-    for (const ap of agentPrompts) {
-      assertUniqueUuid(ap.primaryKey.ID, `agentPrompt:${ap.fields.Purpose}`);
-      assert.equal(ap.fields.AgentID, '@parent:ID');
-      assert.equal(ap.fields.Status, 'Active');
-      const prompt = promptById.get(ap.fields.PromptID);
-      assert.ok(prompt, `bound PromptID must exist in metadata/prompts: ${ap.fields.PromptID}`);
+    assert.ok(prompts.length >= 4, 'expected system, moderation triage, weekly digest, and living thread prompts');
+    for (const prompt of prompts) {
+      assertUniqueUuid(prompt.primaryKey.ID, `prompt:${prompt.fields.Name}`);
       assert.equal(prompt.fields.Status, 'Active');
       assert.ok(prompt.fields.TemplateText.startsWith('@file:'));
       const templatePath = join(METADATA_ROOT, 'prompts', prompt.fields.TemplateText.slice('@file:'.length));
@@ -223,11 +219,81 @@ describe('Community Moderator & Digest AI Agent — Metadata Graph & Least-Privi
       const templateText = readFileSync(templatePath, 'utf8');
       assert.equal(/\bfnCommunityForumAccess\b/.test(templateText), false);
       assert.equal(/\bExecuteSQL\b/i.test(templateText), false);
+      assert.equal(/\b(More Cheese|ICF|Acme)\b/i.test(templateText), false);
       for (const pm of prompt.relatedEntities?.['MJ: AI Prompt Models'] ?? []) {
         assert.match(pm.primaryKey.ID, UUID_V4_UPPER_RE);
         assert.match(pm.fields.VendorID, /^@lookup:MJ: AI Vendors\.Name=.+$/);
       }
     }
+
+    // LoopAgentType loads only GetEffectiveAgentPrompts(agent.ID)[0], so only ExecutionOrder 0 is attached
+    const agentPrompts = agent.relatedEntities?.['MJ: AI Agent Prompts'] ?? [];
+    assert.equal(agentPrompts.length, 1, 'Loop agent must bind only the single ExecutionOrder 0 system prompt');
+    const primaryAgentPrompt = agentPrompts[0];
+    assertUniqueUuid(primaryAgentPrompt.primaryKey.ID, `agentPrompt:${primaryAgentPrompt.fields.Purpose}`);
+    assert.equal(primaryAgentPrompt.fields.AgentID, '@parent:ID');
+    assert.equal(primaryAgentPrompt.fields.Purpose, 'System');
+    assert.equal(primaryAgentPrompt.fields.ExecutionOrder, 0);
+    assert.equal(primaryAgentPrompt.fields.Status, 'Active');
+
+    const primaryPromptRecord = promptById.get(primaryAgentPrompt.fields.PromptID);
+    assert.ok(primaryPromptRecord, `bound PromptID must exist in metadata/prompts: ${primaryAgentPrompt.fields.PromptID}`);
+    const systemPromptTemplatePath = join(
+      METADATA_ROOT,
+      'prompts',
+      primaryPromptRecord.fields.TemplateText.slice('@file:'.length),
+    );
+    const systemPromptTemplate = readFileSync(systemPromptTemplatePath, 'utf8');
+
+    // Skill binding resolves to Community skill
+    const skillById = new Map(skills.map((s) => [s.primaryKey.ID, s]));
+    const agentSkills = agent.relatedEntities?.['MJ: AI Agent Skills'] ?? [];
+    assert.equal(agentSkills.length, 1);
+    assertUniqueUuid(agentSkills[0].primaryKey.ID, 'agentSkill:Community');
+    assert.equal(agentSkills[0].fields.AgentID, '@parent:ID');
+    assert.equal(agentSkills[0].fields.Status, 'Active');
+    const boundSkill = skillById.get(agentSkills[0].fields.SkillID);
+    assert.ok(boundSkill, `bound SkillID must exist: ${agentSkills[0].fields.SkillID}`);
+    assert.ok(boundSkill.fields.Instructions.startsWith('@file:'));
+    const skillTemplatePath = join(
+      METADATA_ROOT,
+      'chief-of-staff-skills',
+      boundSkill.fields.Instructions.slice('@file:'.length),
+    );
+    const skillTemplate = readFileSync(skillTemplatePath, 'utf8');
+
+    // Verify exact runtime content delivered to the Loop model (ExecutionOrder 0 prompt + bound skill instructions)
+    const runtimeModelContent = `${systemPromptTemplate}\n${skillTemplate}`;
+    // Moderation Triage rubric must be embedded directly in runtime content
+    assert.ok(runtimeModelContent.includes('## Moderation Triage Rubric'));
+    assert.ok(runtimeModelContent.includes('"recommendedAction": "dismiss | needs_review | escalate | recommend_redaction"'));
+    assert.ok(runtimeModelContent.includes('"severity": "low | medium | high | critical"'));
+    assert.ok(runtimeModelContent.includes('"requiresHumanModeratorReview": true'));
+    assert.ok(runtimeModelContent.includes('confidenceScore < 0.85'));
+    assert.ok(runtimeModelContent.includes('"escalationSummary"'));
+    // Weekly Digest Synthesis rules & output contract must be embedded directly in runtime content
+    assert.ok(runtimeModelContent.includes('## Weekly Digest Synthesis Rules & Output Contract'));
+    assert.ok(runtimeModelContent.includes('"headline"'));
+    assert.ok(runtimeModelContent.includes('"executiveOverview"'));
+    assert.ok(runtimeModelContent.includes('"topThreads"'));
+    assert.ok(runtimeModelContent.includes('"canonUpdates"'));
+    assert.ok(runtimeModelContent.includes('"openQuestionsNeedingExperts"'));
+    assert.ok(runtimeModelContent.includes('"callToAction"'));
+    assert.ok(runtimeModelContent.includes('at most 5 entries'));
+    assert.ok(runtimeModelContent.includes('at most 4 entries'));
+    assert.ok(runtimeModelContent.includes('at most 3 entries'));
+    // System prompt must not delegate to unreachable ExecutionOrder 1+ prompts
+    assert.equal(systemPromptTemplate.includes('Apply the `Community: Moderation Triage`'), false);
+    assert.equal(systemPromptTemplate.includes('with the `Community: Weekly Digest Synthesis` prompt'), false);
+
+    // System prompt must explicitly provide the agent's fixed UUID for ReportedByAgentID
+    const reportedByMatch = systemPromptTemplate.match(/ReportedByAgentID\s*=\s*([0-9A-F-]{36})/i);
+    assert.ok(reportedByMatch, 'system prompt must explicitly state ReportedByAgentID = <agent UUID>');
+    assert.equal(
+      reportedByMatch[1].toUpperCase(),
+      agent.primaryKey.ID.toUpperCase(),
+      'ReportedByAgentID in system prompt must equal agent primaryKey.ID',
+    );
 
     // Actions: explicit least-privilege bindings (no inbound email webhook action!)
     const actionById = new Map(actions.map((a) => [a.primaryKey.ID, a]));
@@ -280,44 +346,19 @@ describe('Community Moderator & Digest AI Agent — Metadata Graph & Least-Privi
     assert.equal(evaluatedNotFiled.fields.IsSuccess, true);
 
     // System prompt and skill must instruct passing CreateFlag = true and never name output-only RequiresHumanModeratorReview as an input
-    const systemPromptTemplate = readFileSync(
-      join(METADATA_ROOT, 'prompts', 'templates', 'community-moderator-digest-agent.template.md'),
-      'utf8',
-    );
     assert.equal(systemPromptTemplate.includes('CreateFlag = true'), true);
     assert.equal(systemPromptTemplate.includes('EVALUATED_NOT_FILED'), true);
     assert.equal(/RequiresHumanModeratorReview\s*=/.test(systemPromptTemplate), false);
-    const skillTemplate = readFileSync(
-      join(METADATA_ROOT, 'chief-of-staff-skills', 'templates', 'community-chief-of-staff.skill.md'),
-      'utf8',
-    );
     assert.equal(skillTemplate.includes('CreateFlag = true'), true);
     assert.equal(skillTemplate.includes('EVALUATED_NOT_FILED'), true);
 
-    // Skill binding resolves to Community skill
-    const skillIds = new Set(skills.map((s) => s.primaryKey.ID));
-    const agentSkills = agent.relatedEntities?.['MJ: AI Agent Skills'] ?? [];
-    assert.equal(agentSkills.length, 1);
-    assertUniqueUuid(agentSkills[0].primaryKey.ID, 'agentSkill:Community');
-    assert.equal(agentSkills[0].fields.AgentID, '@parent:ID');
-    assert.equal(agentSkills[0].fields.Status, 'Active');
-    assert.ok(skillIds.has(agentSkills[0].fields.SkillID));
-
-    // Zero hardcoded brand names inside the new agent metadata and prompt templates
-    const checkedTexts = [
-      rawAgents,
-      readFileSync(join(METADATA_ROOT, 'prompts', 'templates', 'community-moderator-digest-agent.template.md'), 'utf8'),
-      readFileSync(join(METADATA_ROOT, 'prompts', 'templates', 'moderation-triage.template.md'), 'utf8'),
-      readFileSync(join(METADATA_ROOT, 'prompts', 'templates', 'weekly-digest-synthesis.template.md'), 'utf8'),
-    ];
-    for (const text of checkedTexts) {
-      assert.equal(/\b(More Cheese|ICF|Acme)\b/i.test(text), false);
-    }
+    // Zero hardcoded brand names inside the new agent metadata
+    assert.equal(/\b(More Cheese|ICF|Acme)\b/i.test(rawAgents), false);
   });
 });
 
 describe('ModerationEscalationAction — Deterministic Rubric & RLS Safety', () => {
-  it('evaluates inflections, secret shapes, abuse signals, and negative cases accurately', () => {
+  it('evaluates inflections, secret shapes, env/JSON/URI leaks, abuse signals, and negative cases accurately', () => {
     assert.equal(NormalizeModerationReasonCategory('needs redaction'), 'Needs Redaction');
     assert.equal(NormalizeModerationReasonCategory('invalid-cat'), null);
 
@@ -365,13 +406,134 @@ describe('ModerationEscalationAction — Deterministic Rubric & RLS Safety', () 
         expectedSeverity: 'low',
         expectedAction: 'needs_review',
       },
-      // Additional positive secret / PII shape cases
+      // Cycle 2 F-4 missed credential leaks (MUST all be critical / recommend_redaction)
       {
-        name: 'existing staging api_key and password leak',
+        name: 'prefixed env var DB_PASSWORD assignment',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'DB_PASSWORD=Sup3rSecret!',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'prefixed env var OPENAI_API_KEY assignment',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'OPENAI_API_KEY=abcd1234efgh5678',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'prefixed env var AWS_SECRET_ACCESS_KEY truncated snippet',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'AWS_SECRET_ACCESS_KEY=wJalr...',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'prefixed env var AWS_SECRET_ACCESS_KEY full value',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'JSON password field with secret-like value',
+        reasonCategory: 'Other',
+        title: null,
+        body: '{"password": "hunter22"}',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'prose password assignment with "is"',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'my password is Sup3rSecret!',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'connection string with embedded password',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'postgres://admin:Sup3rSecret@db.example.com/prod',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      // Cycle 2 F-4 false alarms (MUST all stay low / needs_review)
+      {
+        name: 'benign SSH private key generation question',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'How do I generate a private key for SSH?',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'benign PII storage architecture question',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Where should we store PII?',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'benign API key rotation guide with "Here is"',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Here is how to rotate API keys safely',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'benign post mentioning API tokens with "posted"',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'I posted a question about API tokens',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'benign login error "token: expired"',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'token: expired error on login',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      // Additional positive secret / PII shape & proximity disclosure cases
+      {
+        name: 'possessive disclosure "Here is my api_key and password" without details',
         reasonCategory: 'Other',
         title: 'Config help',
         body: 'Here is my api_key and password for staging.',
-        details: 'Member pasted credentials.',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'possessive disclosure "I posted my API token"',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'I accidentally posted my API token in this thread',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'disclosure verb close to private key',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Someone pasted a private key into the reply',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'disclosure verb close to PII',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'This comment exposed customer PII from the export',
         expectedSeverity: 'critical',
         expectedAction: 'recommend_redaction',
       },
@@ -432,12 +594,44 @@ describe('ModerationEscalationAction — Deterministic Rubric & RLS Safety', () 
         expectedSeverity: 'critical',
         expectedAction: 'escalate',
       },
-      // Negative / non-secret cases
+      // Additional negative / non-secret cases
       {
         name: 'redacted placeholder password assignment',
         reasonCategory: 'Other',
         title: 'Docs example',
         body: 'Set password: [REDACTED] in your local config',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'placeholder env var angle brackets',
+        reasonCategory: 'Other',
+        title: 'Setup docs',
+        body: 'Set DB_PASSWORD=<your-password> in .env',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'benign prose "my password is expired"',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Help, my password is expired and reset link failed',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'benign "contains" mention of secret keys',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'This guide contains best practices for secret keys and SSNs',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'benign doc connection string with literal placeholder password',
+        reasonCategory: 'Other',
+        title: 'Local setup',
+        body: 'Example: postgres://user:password@localhost/mydb',
         expectedSeverity: 'low',
         expectedAction: 'needs_review',
       },
@@ -530,6 +724,184 @@ describe('ModerationEscalationAction — Deterministic Rubric & RLS Safety', () 
       assert.equal(hiddenRes.ResultCode, 'POST_NOT_FOUND');
     } finally {
       runViewsMock.mock.restore();
+    }
+  });
+
+  it('returns ERROR with zero Save() calls when the ForumPosts query fails', async () => {
+    const action = new ModerationEscalationAction();
+    const user = createUser('AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA', 'Moderator', 'mod@example.com');
+    const postId = '77777777-7777-4777-8777-777777777777';
+    let saveCalls = 0;
+    let entityObjectCalls = 0;
+
+    const runViewsMock = mock.method(
+      RunView.prototype,
+      'RunViews',
+      async (paramsList: RunViewParams[]): Promise<RunViewResult<Record<string, string | null>>[]> =>
+        paramsList.map((params) => {
+          if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumPosts) {
+            return {
+              Success: false,
+              Results: [],
+              RowCount: 0,
+              TotalRowCount: 0,
+              ExecutionTime: 1,
+              ErrorMessage: 'Database connection timeout',
+            };
+          }
+          return {
+            Success: true,
+            Results: [],
+            RowCount: 0,
+            TotalRowCount: 0,
+            ExecutionTime: 1,
+            ErrorMessage: '',
+          };
+        }),
+    );
+
+    const getEntityMock = mock.method(
+      Metadata.prototype,
+      'GetEntityObject',
+      async () => {
+        entityObjectCalls += 1;
+        return {
+          async Save(): Promise<boolean> {
+            saveCalls += 1;
+            return true;
+          },
+        } as never;
+      },
+    );
+
+    try {
+      const params = new RunActionParams();
+      params.ContextUser = user;
+      params.Params = [
+        { Name: 'PostID', Value: postId, Type: 'Input' },
+        { Name: 'CreateFlag', Value: 'true', Type: 'Input' },
+      ];
+      const res = await action.Run(params);
+      assert.equal(res.Success, false);
+      assert.equal(res.ResultCode, 'ERROR');
+      assert.match(res.Message ?? '', /Database connection timeout/);
+      assert.equal(entityObjectCalls, 0);
+      assert.equal(saveCalls, 0);
+    } finally {
+      runViewsMock.mock.restore();
+      getEntityMock.mock.restore();
+    }
+  });
+
+  it('returns ERROR with zero Save() calls when the ForumPostFlags query fails or is missing', async () => {
+    const action = new ModerationEscalationAction();
+    const user = createUser('AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA', 'Moderator', 'mod@example.com');
+    const postId = '88888888-8888-4888-8888-888888888888';
+    let saveCalls = 0;
+    let entityObjectCalls = 0;
+
+    const getEntityMock = mock.method(
+      Metadata.prototype,
+      'GetEntityObject',
+      async () => {
+        entityObjectCalls += 1;
+        return {
+          async Save(): Promise<boolean> {
+            saveCalls += 1;
+            return true;
+          },
+        } as never;
+      },
+    );
+
+    const failedFlagsMock = mock.method(
+      RunView.prototype,
+      'RunViews',
+      async (paramsList: RunViewParams[]): Promise<RunViewResult<Record<string, string | null>>[]> =>
+        paramsList.map((params) => {
+          if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumPosts) {
+            return {
+              Success: true,
+              Results: [
+                {
+                  ID: postId,
+                  Title: 'Exposed credentials',
+                  BodyMarkdown: 'DB_PASSWORD=Sup3rSecret!',
+                  Status: 'Published',
+                },
+              ],
+              RowCount: 1,
+              TotalRowCount: 1,
+              ExecutionTime: 1,
+              ErrorMessage: '',
+            };
+          }
+          return {
+            Success: false,
+            Results: [],
+            RowCount: 0,
+            TotalRowCount: 0,
+            ExecutionTime: 1,
+            ErrorMessage: 'RLS view evaluation error',
+          };
+        }),
+    );
+
+    try {
+      const params = new RunActionParams();
+      params.ContextUser = user;
+      params.Params = [
+        { Name: 'PostID', Value: postId, Type: 'Input' },
+        { Name: 'CreateFlag', Value: 'true', Type: 'Input' },
+      ];
+      const res = await action.Run(params);
+      assert.equal(res.Success, false);
+      assert.equal(res.ResultCode, 'ERROR');
+      assert.match(res.Message ?? '', /RLS view evaluation error/);
+      assert.equal(entityObjectCalls, 0);
+      assert.equal(saveCalls, 0);
+    } finally {
+      failedFlagsMock.mock.restore();
+    }
+
+    const missingFlagsMock = mock.method(
+      RunView.prototype,
+      'RunViews',
+      async (): Promise<RunViewResult<Record<string, string | null>>[]> => [
+        {
+          Success: true,
+          Results: [
+            {
+              ID: postId,
+              Title: 'Exposed credentials',
+              BodyMarkdown: 'DB_PASSWORD=Sup3rSecret!',
+              Status: 'Published',
+            },
+          ],
+          RowCount: 1,
+          TotalRowCount: 1,
+          ExecutionTime: 1,
+          ErrorMessage: '',
+        },
+      ],
+    );
+
+    try {
+      const params = new RunActionParams();
+      params.ContextUser = user;
+      params.Params = [
+        { Name: 'PostID', Value: postId, Type: 'Input' },
+        { Name: 'CreateFlag', Value: 'true', Type: 'Input' },
+      ];
+      const res = await action.Run(params);
+      assert.equal(res.Success, false);
+      assert.equal(res.ResultCode, 'ERROR');
+      assert.match(res.Message ?? '', /missing RunViews result/i);
+      assert.equal(entityObjectCalls, 0);
+      assert.equal(saveCalls, 0);
+    } finally {
+      missingFlagsMock.mock.restore();
+      getEntityMock.mock.restore();
     }
   });
 

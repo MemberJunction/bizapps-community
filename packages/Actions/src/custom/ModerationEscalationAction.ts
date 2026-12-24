@@ -29,6 +29,10 @@ interface ExistingFlagRow {
   Status: mjBizAppsCommunityForumPostFlagEntity['Status'];
 }
 
+type LoadPostAndFlagsResult =
+  | { ok: true; post: VisiblePostRow | null; openFlags: ExistingFlagRow[] }
+  | { ok: false; errorMessage: string };
+
 function paramValue(params: RunActionParams, name: string): string | null {
   const value = params.Params.find((p) => p.Name.toLowerCase() === name.toLowerCase())?.Value;
   if (typeof value === 'boolean') return value ? 'true' : 'false';
@@ -93,7 +97,12 @@ export class ModerationEscalationAction extends BaseAction {
     const reasonDetails = paramValue(params, 'ReasonDetails');
     const createFlag = parseBooleanParam(paramValue(params, 'CreateFlag'), false);
 
-    const { post, openFlags } = await this.loadPostAndFlags(postId, user);
+    const loadResult = await this.loadPostAndFlags(postId, user);
+    if (!loadResult.ok) {
+      return fail('ERROR', loadResult.errorMessage);
+    }
+
+    const { post, openFlags } = loadResult;
     if (!post) {
       return fail('POST_NOT_FOUND', `Forum Post ${postId} was not found or is not visible to the caller.`);
     }
@@ -177,7 +186,7 @@ export class ModerationEscalationAction extends BaseAction {
   private async loadPostAndFlags(
     postId: string,
     user: UserInfo,
-  ): Promise<{ post: VisiblePostRow | null; openFlags: ExistingFlagRow[] }> {
+  ): Promise<LoadPostAndFlagsResult> {
     const rv = new RunView();
     const results = await rv.RunViews<VisiblePostRow | ExistingFlagRow>(
       [
@@ -199,12 +208,29 @@ export class ModerationEscalationAction extends BaseAction {
       user,
     );
 
-    const postResult = results[0];
-    const flagsResult = results[1];
-    const postRows = postResult?.Success ? ((postResult.Results ?? []) as VisiblePostRow[]) : [];
-    const flagRows = flagsResult?.Success ? ((flagsResult.Results ?? []) as ExistingFlagRow[]) : [];
+    const postResult = results?.[0];
+    if (!postResult || !postResult.Success) {
+      const detail = postResult?.ErrorMessage?.trim() || 'missing RunViews result';
+      return {
+        ok: false,
+        errorMessage: `Failed to load Forum Post ${postId}: ${detail}`,
+      };
+    }
+
+    const flagsResult = results?.[1];
+    if (!flagsResult || !flagsResult.Success) {
+      const detail = flagsResult?.ErrorMessage?.trim() || 'missing RunViews result';
+      return {
+        ok: false,
+        errorMessage: `Failed to load open Forum Post Flags for post ${postId}: ${detail}`,
+      };
+    }
+
+    const postRows = (postResult.Results ?? []) as VisiblePostRow[];
+    const flagRows = (flagsResult.Results ?? []) as ExistingFlagRow[];
 
     return {
+      ok: true,
       post: postRows[0] ?? null,
       openFlags: flagRows,
     };

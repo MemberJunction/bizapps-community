@@ -4,6 +4,7 @@
       "Community Moderator & Digest AI Agent promoted from metadata/chief-of-staff-skills/templates/community-chief-of-staff.skill.md.",
       "Non-unique MJ references (OwnerUserID, CategoryID, PromptID, ActionID, SkillID) are pinned by exact UUID rather than @lookup:Name per scripts/metadata-sync-lookups.test.mjs.",
       "TypeID is pinned to MJ's seeded Loop agent type UUID (F7926101-5099-4FA5-836A-479D9707C818) because MJ: AI Agent Types.Name is non-unique and AgentRunner.RunAgent requires a valid effective TypeID.",
+      "LoopAgentType only renders GetEffectiveAgentPrompts(agent.ID)[0] at runtime, so only the ExecutionOrder 0 System prompt is attached here and its template embeds the full Moderation Triage rubric and Weekly Digest Synthesis rules & output contract directly.",
       "Least-privilege policy: Process Inbound Community Digest Reply (9A5B3D21-6C0F-4E8B-8D42-7F9C3E5A2B01) is intentionally excluded because inbound email webhooks must not be invoked during agent turns."
     ],
     "fields": {
@@ -41,42 +42,6 @@
           },
           "primaryKey": {
             "ID": "C8DBE42A-A782-4E95-9D69-2D5299444D25"
-          }
-        },
-        {
-          "fields": {
-            "AgentID": "@parent:ID",
-            "PromptID": "118EED45-A0BC-45AB-8AC7-34C0D510D3F7",
-            "Purpose": "ModerationTriage",
-            "ExecutionOrder": 1,
-            "Status": "Active"
-          },
-          "primaryKey": {
-            "ID": "8218478F-D6C1-4A69-9164-936755E50E90"
-          }
-        },
-        {
-          "fields": {
-            "AgentID": "@parent:ID",
-            "PromptID": "32CC7F5F-A0E3-4CA6-BF2D-89EE81AC5349",
-            "Purpose": "WeeklyDigestSynthesis",
-            "ExecutionOrder": 2,
-            "Status": "Active"
-          },
-          "primaryKey": {
-            "ID": "EB6FD978-88E1-46D9-B7DE-193DF8812F0F"
-          }
-        },
-        {
-          "fields": {
-            "AgentID": "@parent:ID",
-            "PromptID": "268C3B8F-9284-4DA2-84A8-40FEF21AB5ED",
-            "Purpose": "LivingThreadSynthesis",
-            "ExecutionOrder": 3,
-            "Status": "Active"
-          },
-          "primaryKey": {
-            "ID": "04465F21-043F-44B5-AEF7-45830DCDB85B"
           }
         }
       ],
