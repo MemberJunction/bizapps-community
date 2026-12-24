@@ -41,7 +41,7 @@
     },
     "migrationParity": {
       "passed": true,
-      "summary": "Migration parity verified: 25/25 tables in both dialects, retired fnCommunityForumAccess omitted in both, Slice 6A native RecordAccessGrant RLS & Entity Access Policies verified, >= 50 blank lines before CodeGen, zero spDeleteUnneededEntityFields, teardown parity",
+      "summary": "Migration parity verified: 25/25 tables in both dialects, fnCommunityForumAccess present in both, >= 50 blank lines before CodeGen, zero spDeleteUnneededEntityFields, teardown parity",
       "checkedCount": 25,
       "violationCount": 0,
       "violations": []

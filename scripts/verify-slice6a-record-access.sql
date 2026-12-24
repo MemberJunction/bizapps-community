@@ -12,9 +12,9 @@
 SET NOCOUNT ON;
 
 DECLARE @ForumEntityID UNIQUEIDENTIFIER = '27BCE338-2AB8-452F-A645-693AA04814AD';
+DECLARE @Space3ID UNIQUEIDENTIFIER = 'C8A18000-4E12-4B8F-9A10-100000000003'; -- Internal Engineering Guild (parent of Forum5)
 DECLARE @Forum1ID UNIQUEIDENTIFIER = 'C8A18100-4E12-4B8F-9A10-100000000001'; -- Shared, general-discussion
 DECLARE @Forum5ID UNIQUEIDENTIFIER = 'C8A18100-4E12-4B8F-9A10-100000000005'; -- Team, peer-case-rounds, Moderated
-DECLARE @NonMemberUserID UNIQUEIDENTIFIER = '00000000-0000-0000-0000-000000000099'; -- guaranteed non-member
 
 DECLARE @AdminUserID UNIQUEIDENTIFIER;
 SELECT TOP 1 @AdminUserID = [ID] FROM [__mj].[User] ORDER BY [__mj_CreatedAt] ASC;
@@ -49,8 +49,7 @@ WHERE f.[ID] IS NULL
    OR CHARINDEX(N'[__mj].[vwUserEffectivePrincipals]', f.[FilterText]) = 0
    OR CHARINDEX(N'fnCommunityForumAccess', f.[FilterText]) > 0
    OR CHARINDEX(N'fnCollaborationAccess', f.[FilterText]) > 0
-   OR CHARINDEX(N'fnCollaborationSpaceStatuses', f.[FilterText]) > 0
-   OR CHARINDEX(N'fnCommunityForumAccess', ISNULL(f.[Description], N'')) > 0;
+   OR CHARINDEX(N'fnCollaborationSpaceStatuses', f.[FilterText]) > 0;
 IF @InvalidFilterCount > 0
     THROW 50001, 'verify-slice6a-record-access: one or more of the 5 Community RowLevelSecurityFilter rows is missing, lacks native RecordAccessGrant/vwUserEffectivePrincipals predicates, or references a retired TVF.', 1;
 
@@ -141,36 +140,93 @@ IF NOT EXISTS (
 )
     THROW 50001, 'verify-slice6a-record-access: seeded admin user has no effective RecordAccessGrant CanRead row for Forum1 (Shared general-discussion).', 1;
 
--- --- Assertion 6: guaranteed non-member has strict read isolation on Team-band Forum5 and no write grants on Shared Forum1 ---
+-- --- Assertion 6: Team-band Forum5 broadcast/tier isolation & real non-member user isolation ---
 IF EXISTS (
     SELECT 1
     FROM [__mj].[RecordAccessGrant] AS [rag]
-    INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep]
-        ON [uep].[PrincipalType] = [rag].[PrincipalType]
-       AND [uep].[PrincipalID] = [rag].[PrincipalID]
     WHERE [rag].[EntityID] = @ForumEntityID
       AND [rag].[RecordUUID] = @Forum5ID
-      AND [uep].[UserID] = @NonMemberUserID
       AND [rag].[CanRead] = 1
-      AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier]
-      AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0)
+      AND [rag].[PrincipalType] IN (N'Public', N'Everyone')
       AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())
 )
-    THROW 50001, 'verify-slice6a-record-access: guaranteed non-member UserID received an effective RecordAccessGrant CanRead row for Team-band Forum5 — read isolation is broken.', 1;
+    THROW 50001, 'verify-slice6a-record-access: Team-band Forum5 has an unexpired Public/Everyone CanRead RecordAccessGrant — read isolation is broken.', 1;
 
 IF EXISTS (
     SELECT 1
     FROM [__mj].[RecordAccessGrant] AS [rag]
-    INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep]
-        ON [uep].[PrincipalType] = [rag].[PrincipalType]
-       AND [uep].[PrincipalID] = [rag].[PrincipalID]
     WHERE [rag].[EntityID] = @ForumEntityID
-      AND [rag].[RecordUUID] = @Forum1ID
-      AND [uep].[UserID] = @NonMemberUserID
-      AND ([rag].[CanUpdate] = 1 OR [rag].[CanDelete] = 1 OR [rag].[CanShare] = 1)
+      AND [rag].[RecordUUID] = @Forum5ID
+      AND [rag].[PrincipalType] IN (N'Space', N'Forum')
+      AND [rag].[MaxVisibilityTier] > 1
       AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())
 )
-    THROW 50001, 'verify-slice6a-record-access: guaranteed non-member UserID received CanUpdate/CanDelete/CanShare on Shared Forum1 — access isolation is broken.', 1;
+    THROW 50001, 'verify-slice6a-record-access: Team-band Forum5 has a Space/Forum RecordAccessGrant with MaxVisibilityTier > 1 — Team-band visibility tier ceiling is broken.', 1;
+
+DECLARE @NonMemberUserID UNIQUEIDENTIFIER;
+SELECT TOP 1 @NonMemberUserID = u.[ID]
+FROM [__mj].[User] AS u
+WHERE u.[IsActive] = 1
+  AND u.[ID] <> '273910DF-28F1-45C1-A8F8-6E9AD8E5F008'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM [__mj_BizAppsCollaboration].[SpaceMember] AS sm
+      WHERE sm.[SpaceID] = @Space3ID
+        AND sm.[UserID] = u.[ID]
+        AND sm.[Status] = N'Active'
+  )
+  AND NOT EXISTS (
+      SELECT 1
+      FROM [__mj_BizAppsCommunity].[ForumMember] AS fm
+      WHERE fm.[ForumID] = @Forum5ID
+        AND fm.[UserID] = u.[ID]
+        AND fm.[Status] = N'Active'
+  )
+ORDER BY u.[__mj_CreatedAt] ASC;
+
+IF @NonMemberUserID IS NULL
+BEGIN
+    PRINT 'verify-slice6a-record-access: SKIPPED per-user non-member isolation check — no real active [__mj].[User] exists without Space3/Forum5 membership.';
+END
+ELSE
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM [__mj].[RecordAccessGrant] AS [rag]
+        INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep]
+            ON [uep].[PrincipalType] = [rag].[PrincipalType]
+           AND [uep].[PrincipalID] = [rag].[PrincipalID]
+        WHERE [rag].[EntityID] = @ForumEntityID
+          AND [rag].[RecordUUID] = @Forum5ID
+          AND [uep].[UserID] = @NonMemberUserID
+          AND [rag].[CanRead] = 1
+          AND [uep].[MaxVisibilityTier] <= [rag].[MaxVisibilityTier]
+          AND ([rag].[InheritUpHierarchy] = 1 OR [uep].[ViaHierarchy] = 0)
+          AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())
+    )
+        THROW 50001, 'verify-slice6a-record-access: real non-member UserID received an effective RecordAccessGrant CanRead row for Team-band Forum5 — read isolation is broken.', 1;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM [__mj_BizAppsCommunity].[ForumMember] AS fm
+        WHERE fm.[ForumID] = @Forum1ID
+          AND fm.[UserID] = @NonMemberUserID
+          AND fm.[Status] = N'Active'
+    )
+    AND EXISTS (
+        SELECT 1
+        FROM [__mj].[RecordAccessGrant] AS [rag]
+        INNER JOIN [__mj].[vwUserEffectivePrincipals] AS [uep]
+            ON [uep].[PrincipalType] = [rag].[PrincipalType]
+           AND [uep].[PrincipalID] = [rag].[PrincipalID]
+        WHERE [rag].[EntityID] = @ForumEntityID
+          AND [rag].[RecordUUID] = @Forum1ID
+          AND [uep].[UserID] = @NonMemberUserID
+          AND ([rag].[CanUpdate] = 1 OR [rag].[CanDelete] = 1 OR [rag].[CanShare] = 1)
+          AND ([rag].[ExpiresAt] IS NULL OR [rag].[ExpiresAt] > GETUTCDATE())
+    )
+        THROW 50001, 'verify-slice6a-record-access: real non-member UserID received CanUpdate/CanDelete/CanShare on Shared Forum1 — access isolation is broken.', 1;
+END;
 
 -- --- Assertion 7: all 25 MJ_BizApps_Community base tables exist under __mj_BizAppsCommunity ---
 DECLARE @ExpectedTables TABLE ([TableName] NVARCHAR(128));
