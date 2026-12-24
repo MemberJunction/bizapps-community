@@ -567,6 +567,10 @@ describe('Slice 3 — Live Thread Reply, Upvote Reaction, Dynamic Directories, T
     'community-hub-resource.component.ts',
     'community-hub-interactions-coordinator.ts',
     'community-hub-state-loader.ts',
+    'community-hub-detail-controller.ts',
+    'community-hub-directory-loader.ts',
+    'community-hub-wave2-loader.ts',
+    'community-hub-ask-share.ts',
   ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
   const hubHtml = readFileSync(join(LIB_DIR, 'community-hub-resource.component.html'), 'utf8');
   const streamTs = readFileSync(join(LIB_DIR, 'knowledge-stream.component.ts'), 'utf8');
@@ -1204,7 +1208,7 @@ describe('Slice 3 — Live Thread Reply, Upvote Reaction, Dynamic Directories, T
     // Template renders combobox autocomplete and removable chips, not the raw tag button wall
     assert.match(hubHtml, /id="mjc-ask-share-tags-input"[\s\S]*role="combobox"/);
     assert.match(hubHtml, /id="mjc-ask-share-tag-suggestions"/);
-    assert.match(hubHtml, /@for \(forum of compatibleAskShareForums; track forum\.id\)/);
+    assert.match(hubHtml, /@for \(forum of askShare\.compatibleForums; track forum\.id\)/);
     assert.doesNotMatch(hubHtml, /aria-label="Forum topic tags"/);
   });
 
@@ -1460,6 +1464,8 @@ describe('Community Space Avatar Images — Projection, Sanitization, Directory 
     const hubTs = [
       'community-hub-resource.component.ts',
       'community-hub-state-loader.ts',
+      'community-hub-directory-loader.ts',
+      'community-hub-wave2-loader.ts',
       'community-hub-state-mapper.ts',
     ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
 

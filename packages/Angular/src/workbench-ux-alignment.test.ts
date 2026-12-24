@@ -37,6 +37,9 @@ describe('Slice 1 Polish — Active Campaign Budget Initialization & ExportDiges
   const hubTs = [
     'community-hub-resource.component.ts',
     'community-hub-state-loader.ts',
+    'community-hub-wave2-loader.ts',
+    'community-hub-ideation-state.ts',
+    'community-hub-qa-controller.ts',
     'community-hub-actions-service.ts',
   ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
   const hubHtml = readFileSync(join(LIB_DIR, 'community-hub-resource.component.html'), 'utf8');
@@ -51,7 +54,7 @@ describe('Slice 1 Polish — Active Campaign Budget Initialization & ExportDiges
     assert.equal(NormalizeCampaignBudget(150), 150);
 
     assert.match(hubTs, /NormalizeCampaignBudget\(c\.DefaultBudgetPoints/);
-    assert.match(hubTs, /ComputeIdeationWalletSummary\(this\.visibleIdeationItems,\s*this\.activeCampaign\.budgetPoints\)/);
+    assert.match(hubTs, /ComputeIdeationWalletSummary\(\[\.\.\.params\.visibleItems\],\s*params\.budgetPoints\)/);
   });
 
   it('retains Community.ExportDigestPDF action wiring and active tab hover specificity fix', () => {
@@ -310,6 +313,9 @@ describe('Slice 2 — Graduation/Canon GraphQL Bridge & Idea PostType Fix', () =
   const hubTs = [
     'community-hub-resource.component.ts',
     'community-hub-state-loader.ts',
+    'community-hub-wave2-loader.ts',
+    'community-hub-ideation-state.ts',
+    'community-hub-qa-controller.ts',
     'community-hub-actions-service.ts',
   ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
   const rootPostId = '11111111-1111-4111-8111-111111111111';

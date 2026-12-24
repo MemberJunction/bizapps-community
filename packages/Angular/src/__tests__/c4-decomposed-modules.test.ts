@@ -17,9 +17,20 @@ import {
   computeSteppedIdeaAllocation,
   upsertLocalUserAllocation,
 } from '../lib/community-hub-qa-ideation.ts';
+import { Metadata, RunView, type UserInfo } from '@memberjunction/core';
+import { COMMUNITY_ENTITY_NAMES } from '@mj-biz-apps/community-entities';
 import { resolveTagKeydownAction } from '../lib/community-hub-interactions-coordinator.ts';
 import { buildMergedCommonsItems } from '../lib/community-hub-interactions-coordinator.ts';
 import { BuildCommonsStreamItems } from '../lib/community-hub-commons.ts';
+import {
+  AskShareComposerController,
+  buildCreatedAskShareEntries,
+} from '../lib/community-hub-ask-share.ts';
+import { DetailSheetController } from '../lib/community-hub-detail-controller.ts';
+import { DigestDrawerController } from '../lib/community-hub-digest.ts';
+import { LivingDocController } from '../lib/community-hub-living-doc-controller.ts';
+import { QaCanonController } from '../lib/community-hub-qa-controller.ts';
+import { loadLiveHubState, type LiveHubLoadResult } from '../lib/community-hub-state-loader.ts';
 
 describe('C4 — Decomposed Community Hub modules', () => {
   it('community-hub-models normalizes epistemic statuses, escapes mini-app HTML, and maps reply rows', () => {
@@ -161,5 +172,245 @@ describe('C4 — Decomposed Community Hub modules', () => {
     assert.equal(merged.length, 1);
     assert.equal(merged[0].upvotedByMe, true);
     assert.deepEqual(merged[0].tags, ['Governance']);
+  });
+
+  it('F-1 regression: commits wave-1 directory state for scope B before scoped ForumPosts throws', async () => {
+    const spaceA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const spaceB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const forumA = '11111111-1111-4111-8111-111111111111';
+    const forumB = '22222222-2222-4222-8222-222222222222';
+    const user = { ID: '99999999-9999-4999-8999-999999999999', Name: 'Ada' } as UserInfo;
+
+    const committed: {
+      authorizedForums: LiveHubLoadResult['authorizedForums'];
+      allowedForumIDs: string[];
+      spaceName: string;
+    } = {
+      authorizedForums: [],
+      allowedForumIDs: [],
+      spaceName: 'Initial',
+    };
+
+    const makeMockProvider = (failForumPosts: boolean) => {
+      const handler = {
+        async RunView(params: { EntityName: string; ExtraFilter?: string }) {
+          if (params.EntityName === COMMUNITY_ENTITY_NAMES.Forums) {
+            const isB = params.ExtraFilter?.includes(spaceB);
+            return {
+              Success: true,
+              Results: [
+                isB
+                  ? { ID: forumB, Name: 'Forum B', SpaceID: spaceB, ForumTypeID: null, Status: 'Active', PostingPolicy: 'Open' }
+                  : { ID: forumA, Name: 'Forum A', SpaceID: spaceA, ForumTypeID: null, Status: 'Active', PostingPolicy: 'Open' },
+              ],
+            };
+          }
+          if (params.EntityName === 'MJ_BizApps_Collaboration: Spaces') {
+            const isB = params.ExtraFilter?.includes(spaceB);
+            return {
+              Success: true,
+              Results: [isB ? { ID: spaceB, Name: 'Space B' } : { ID: spaceA, Name: 'Space A' }],
+            };
+          }
+          if (params.EntityName === COMMUNITY_ENTITY_NAMES.CommunitySpaces) {
+            return { Success: true, Results: [] };
+          }
+          if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumTopicTags) {
+            return { Success: true, Results: [] };
+          }
+          if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumTypes) {
+            return { Success: true, Results: [] };
+          }
+          if (params.EntityName === COMMUNITY_ENTITY_NAMES.PostTypes) {
+            return { Success: true, Results: [] };
+          }
+          if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumPosts && failForumPosts) {
+            return { Success: false, Results: [], ErrorMessage: 'Simulated ForumPosts failure' };
+          }
+          return { Success: true, Results: [] };
+        },
+        async RunViews(list: Array<{ EntityName: string; ExtraFilter?: string }>) {
+          return Promise.all(list.map((q) => handler.RunView(q)));
+        },
+      };
+      return handler;
+    };
+
+    const origFromProvider = RunView.FromMetadataProvider;
+    const origProviderDescriptor = Object.getOwnPropertyDescriptor(Metadata, 'Provider');
+    try {
+      let currentMock = makeMockProvider(false);
+      (RunView as { FromMetadataProvider: (provider: object) => object }).FromMetadataProvider =
+        () => currentMock;
+
+      // Load Scope A cleanly
+      const mockProvider = { Entities: [], CurrentUser: user } as typeof Metadata.Provider;
+      const loadedA = await loadLiveHubState({
+        provider: mockProvider,
+        user,
+        scopeSpaceId: spaceA,
+        fallbackSpaceName: committed.spaceName,
+        authoredPostIds: new Set(),
+        repliesByRootPostId: new Map(),
+        upvotedPostIds: new Set(),
+        tagNamesByPostId: new Map(),
+        attachmentsByPostId: new Map(),
+        isStale: () => false,
+        onDirectoryLoaded: (base) => {
+          committed.authorizedForums = base.authorizedForums;
+          committed.allowedForumIDs = base.allowedForumIDs;
+          committed.spaceName = base.spaceName;
+        },
+      });
+      assert.equal(loadedA.spaceName, 'Space A');
+      assert.deepEqual(committed.allowedForumIDs, [forumA]);
+      assert.equal(committed.spaceName, 'Space A');
+
+      // Switch to Scope B where scoped ForumPosts fails after wave 1
+      currentMock = makeMockProvider(true);
+      await assert.rejects(
+        () =>
+          loadLiveHubState({
+            provider: mockProvider,
+            user,
+            scopeSpaceId: spaceB,
+            fallbackSpaceName: committed.spaceName,
+            authoredPostIds: new Set(),
+            repliesByRootPostId: new Map(),
+            upvotedPostIds: new Set(),
+            tagNamesByPostId: new Map(),
+            attachmentsByPostId: new Map(),
+            isStale: () => false,
+            onDirectoryLoaded: (base) => {
+              committed.authorizedForums = base.authorizedForums;
+              committed.allowedForumIDs = base.allowedForumIDs;
+              committed.spaceName = base.spaceName;
+            },
+          }),
+        /Simulated ForumPosts failure/,
+      );
+
+      assert.equal(committed.spaceName, 'Space B');
+      assert.deepEqual(committed.allowedForumIDs, [forumB]);
+      assert.equal(committed.authorizedForums[0]?.id, forumB);
+    } finally {
+      (RunView as { FromMetadataProvider: typeof RunView.FromMetadataProvider }).FromMetadataProvider = origFromProvider;
+      if (origProviderDescriptor) {
+        Object.defineProperty(Metadata, 'Provider', origProviderDescriptor);
+      }
+    }
+  });
+
+  it('extracted controllers manage Ask/Share tags, Living Doc form state, and Detail artifact caching', () => {
+    const space1 = '11111111-1111-4111-8111-111111111111';
+    const space2 = '22222222-2222-4222-8222-222222222222';
+    const askShare = new AskShareComposerController({
+      isOfflineDemoMode: () => false,
+      authorizedForums: () => [
+        { id: 'f1', name: 'General', spaceId: space1, dbSpaceId: space1, forumTypeCode: 'discussion', status: 'Active', postingPolicy: 'Open' },
+        { id: 'f2', name: 'RFCs', spaceId: space2, dbSpaceId: space2, forumTypeCode: 'discussion', status: 'Active', postingPolicy: 'Open' },
+      ],
+      allowedForumIDs: () => ['f1', 'f2'],
+      loadedTopicTags: () => [{ ID: 't1', SpaceID: space1, Name: 'Security', Slug: 'security' }],
+      activeSpaceFilter: () => 'all',
+      qaCanonItems: () => [],
+      commonsItems: () => [],
+      postTypeIdByCode: new Map(),
+      attachmentsByPostId: new Map(),
+      getAttachments: () => [],
+      setAttachments: () => undefined,
+      onCreated: () => undefined,
+      onInspectDeflection: () => undefined,
+      captureTrigger: () => null,
+      scheduleFocus: () => undefined,
+      restoreFocus: () => undefined,
+      markForCheck: () => undefined,
+    });
+    askShare.open('Question');
+    assert.equal(askShare.isOpen, true);
+    askShare.toggleTopicTag('t1');
+    assert.deepEqual(askShare.selectedTagIds, ['t1']);
+    askShare.onForumChange('f2');
+    assert.deepEqual(askShare.selectedTagIds, []);
+
+    const created = buildCreatedAskShareEntries({
+      entryType: 'Playbook Note',
+      resolvedForumId: 'f1',
+      newItem: BuildCommonsStreamItems({
+        feedPosts: [{ id: 'p9', title: 'Playbook', bodyMarkdown: '# Steps', status: 'Published' }],
+        qaCanonItems: [],
+        ideationItems: [],
+        livingDocItems: [],
+      })[0],
+    });
+    assert.ok(created.docEntry);
+    assert.equal(created.qaEntry, null);
+
+    const living = new LivingDocController({
+      sanitizer: { bypassSecurityTrustHtml: (v: string) => v } as never,
+      onItemsChanged: () => undefined,
+      markForCheck: () => undefined,
+    });
+    living.items = [created.docEntry!];
+    living.syncSelection();
+    living.submitInlineForm();
+    assert.equal(living.formSubmissionCount, 1);
+
+    const qa = new QaCanonController({
+      allowedForumIDs: () => ['f1'],
+      authorizedForums: () => [],
+      activeSpaceFilter: () => 'all',
+      postTypeIdByCode: new Map(),
+      onItemsChanged: () => undefined,
+      markForCheck: () => undefined,
+    });
+    qa.selectQuestion('q1');
+    assert.equal(qa.selectedId, 'q1');
+
+    const digest = new DigestDrawerController({
+      spaceName: () => 'Space',
+      allowedForumIDs: () => [],
+      scopeSpaceId: () => null,
+      commonsItems: () => [],
+      activeTopicFilter: () => null,
+      preferences: { SetDigestCadence: async () => undefined } as never,
+      captureTrigger: () => null,
+      scheduleFocus: () => undefined,
+      restoreFocus: () => undefined,
+      openDetailItem: () => undefined,
+      markForCheck: () => undefined,
+    });
+    digest.setCadence('daily');
+    assert.equal(digest.cadence, 'daily');
+
+    const commonsItem = BuildCommonsStreamItems({
+      feedPosts: [{ id: 'p10', title: 'Artifact Post', bodyMarkdown: 'Body', status: 'Published' }],
+      qaCanonItems: [],
+      ideationItems: [],
+      livingDocItems: [],
+    })[0];
+    const detail = new DetailSheetController({
+      doc: {} as never,
+      commonsItems: () => [commonsItem],
+      setCommonsItems: () => undefined,
+      livingDocItems: () => [],
+      authorizedForums: () => [],
+      forumSpaceIdByForumId: new Map(),
+      postTypeIdByCode: new Map(),
+      authoredPostIds: new Set(),
+      repliesByRootPostId: new Map(),
+      attachmentsByPostId: new Map(),
+      setStreamActionError: () => undefined,
+      clearInlineReplyDraft: () => undefined,
+      onMediaChanged: () => undefined,
+      onClearSynthesis: () => undefined,
+      captureTrigger: () => null,
+      scheduleFocus: () => undefined,
+      restoreFocus: () => undefined,
+      markForCheck: () => undefined,
+    });
+    const reqA = detail.buildArtifactRequest(commonsItem);
+    const reqB = detail.buildArtifactRequest(commonsItem);
+    assert.equal(reqA, reqB);
   });
 });

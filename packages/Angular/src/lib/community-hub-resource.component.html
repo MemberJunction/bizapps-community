@@ -62,7 +62,7 @@
                 role="tab"
                 [id]="'mjc-hub-tab-' + tab.key"
                 class="mjc-community-hub__tab"
-                [class.mjc-community-hub__tab--active]="tab.key === activeTabKey && !detailSheetItem"
+                [class.mjc-community-hub__tab--active]="tab.key === activeTabKey && !detail.item"
                 [attr.aria-selected]="tab.key === activeTabKey"
                 [attr.aria-controls]="'mjc-hub-panel-' + tab.key"
                 [attr.tabindex]="tab.key === focusedTabKey ? 0 : -1"
@@ -108,8 +108,8 @@
               type="button"
               id="mjc-header-digest-btn"
               class="mjc-community-hub__btn"
-              [attr.title]="'My Digest (' + (digestCadence | titlecase) + ')'"
-              (click)="openDigestDrawer()"
+              [attr.title]="'My Digest (' + (digest.cadence | titlecase) + ')'"
+              (click)="digest.openDrawer()"
             >
               <i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i>
               <span>My Digest</span>
@@ -120,11 +120,11 @@
               id="mjc-header-export-pdf-btn"
               class="mjc-community-hub__btn mjc-digest-export__button"
               aria-label="Export community digest as PDF"
-              [disabled]="isExportingDigest"
+              [disabled]="digest.isExporting"
               (click)="exportDigestPdf()"
             >
               <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
-              <span>{{ isExportingDigest ? 'PDF…' : 'PDF' }}</span>
+              <span>{{ digest.isExporting ? 'PDF…' : 'PDF' }}</span>
             </button>
 
             <button
@@ -139,8 +139,8 @@
           </div>
         </div>
 
-        @if (digestExportError) {
-          <div class="mjc-hub-header__alert" role="alert">{{ digestExportError }}</div>
+        @if (digest.exportError) {
+          <div class="mjc-hub-header__alert" role="alert">{{ digest.exportError }}</div>
         }
         @if (hubLoadError) {
           <div id="mjc-hub-load-error" class="mjc-hub-header__alert" role="alert">{{ hubLoadError }}</div>
@@ -264,7 +264,7 @@
             }
           </section>
         }
-        @if (detailSheetItem; as activeDetail) {
+        @if (detail.item; as activeDetail) {
           <!-- FULL-PAGE THREAD VIEW (replaces slide-over drawer) -->
           <div [id]="'mjc-hub-panel-' + activeTabKey" class="mjc-community-hub__panel">
           <article
@@ -280,7 +280,7 @@
                 id="mjc-detail-sheet-close-btn"
                 class="mjc-community-hub__btn"
                 aria-label="Back to Feed"
-                (click)="closeDetailSheet()"
+                (click)="detail.close()"
               >
                 <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
                 <span>Back to Feed</span>
@@ -310,7 +310,7 @@
                   id="mjc-detail-graduate-btn"
                   class="mjc-community-hub__btn"
                   [disabled]="activeDetail.graduatedToDeliverable"
-                  (click)="graduateDetailItem(activeDetail.id)"
+                  (click)="detail.graduateItem(activeDetail.id)"
                 >
                   {{ activeDetail.graduatedToDeliverable ? 'Working Group Active' : 'Start Working Group' }}
                 </button>
@@ -338,7 +338,7 @@
                   @if (activeDetail.isArtifactPost || activeDetail.artifactId) {
                     <mjc-community-artifact-viewer
                       mode="inline"
-                      [request]="buildDetailArtifactRequest(activeDetail)"
+                      [request]="detail.buildArtifactRequest(activeDetail)"
                       [preloadedMetadata]="activeDetail.artifactMetadata ?? null"
                       [currentUser]="activeCurrentUser"
                     ></mjc-community-artifact-viewer>
@@ -347,7 +347,7 @@
                         type="button"
                         id="mjc-detail-open-artifact-drawer-btn"
                         class="mjc-community-hub__btn"
-                        (click)="openArtifactViewerForCommonsItem(activeDetail)"
+                        (click)="detail.openArtifactViewerForItem(activeDetail)"
                       >
                         <i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i>
                         <span>Open in Slide-Over Viewer</span>
@@ -391,7 +391,7 @@
                         <button
                           type="button"
                           class="mjc-community-hub__btn"
-                          (click)="setSpaceFilter(promotedSpaceId); closeDetailSheet()"
+                          (click)="setSpaceFilter(promotedSpaceId); detail.close()"
                         >
                           Filter Feed by Working Group →
                         </button>
@@ -399,11 +399,11 @@
                     </div>
                   }
 
-                  @if (detailErrorMessage) {
-                    <p id="mjc-detail-error-banner" class="mjc-community-hub__error" role="alert">{{ detailErrorMessage }}</p>
+                  @if (detail.errorMessage) {
+                    <p id="mjc-detail-error-banner" class="mjc-community-hub__error" role="alert">{{ detail.errorMessage }}</p>
                   }
-                  @if (detailActionMessage) {
-                    <p class="mjc-community-hub__status" role="status">{{ detailActionMessage }}</p>
+                  @if (detail.actionMessage) {
+                    <p class="mjc-community-hub__status" role="status">{{ detail.actionMessage }}</p>
                   }
                   @if (threadSynthesisResult) {
                     <p class="mjc-community-hub__status" role="status">{{ threadSynthesisResult }}</p>
@@ -498,34 +498,34 @@
                     }
                   }
 
-                  <form class="mjc-community-hub__field" (ngSubmit)="submitDetailReply()">
+                  <form class="mjc-community-hub__field" (ngSubmit)="detail.submitReply()">
                     <label for="mjc-detail-reply-input" class="mjc-community-hub__label">Add a Reply</label>
                     <textarea
                       id="mjc-detail-reply-input"
-                      name="detailReplyText"
+                      name="detail.replyText"
                       rows="3"
                       class="mjc-community-hub__textarea"
                       placeholder="Write a reply, answer, or follow-up note..."
-                      [(ngModel)]="detailReplyText"
+                      [(ngModel)]="detail.replyText"
                     ></textarea>
                     <mjc-attachment-picker
                       [spaceId]="activeDetail.spaceId"
-                      (artifactLink)="detailReplyText = detailReplyText + $event"
+                      (artifactLink)="detail.replyText = detail.replyText + $event"
                       entryType="reply"
                       pickerLabel="Thread reply attachments"
                       [accessibleArtifacts]="accessibleArtifacts"
                       [catalogState]="catalogState"
                       (catalogRequested)="requestArtifactCatalog()"
-                      [drafts]="detailReplyAttachments"
-                      (draftsChange)="detailReplyAttachments = $event"
-                      (validationError)="detailReplyAttachmentError = $event"
+                      [drafts]="detail.replyAttachments"
+                      (draftsChange)="detail.replyAttachments = $event"
+                      (validationError)="detail.replyAttachmentError = $event"
                     ></mjc-attachment-picker>
                     <div class="mjc-community-hub__btn-row">
                       <button
                         type="submit"
                         id="mjc-detail-reply-submit-btn"
                         class="mjc-community-hub__btn mjc-community-hub__btn--primary"
-                        [disabled]="!detailReplyText.trim() || !!detailReplyAttachmentError"
+                        [disabled]="!detail.replyText.trim() || !!detail.replyAttachmentError"
                       >
                         Post Reply
                       </button>
@@ -563,15 +563,15 @@
                   </dl>
                 </section>
 
-                @if (relatedDetailItems.length > 0) {
+                @if (detail.relatedItems.length > 0) {
                   <section class="mjc-community-hub__card">
                     <h3 class="mjc-community-hub__card-title">Related Discussions</h3>
                     <div class="mjc-related-thread-list">
-                      @for (rel of relatedDetailItems; track rel.id) {
+                      @for (rel of detail.relatedItems; track rel.id) {
                         <button
                           type="button"
                           class="mjc-related-thread-btn"
-                          (click)="openDetailSheet(rel.id)"
+                          (click)="detail.open(rel.id)"
                         >
                           <span class="mjc-related-thread-btn__title">{{ rel.title }}</span>
                           <span class="mjc-related-thread-btn__meta">
@@ -702,9 +702,9 @@
                       <div class="mjc-porch__callout">
                         <div class="mjc-porch__callout-header">
                           <span class="mjc-porch__callout-badge">Featured Answer</span>
-                          <span class="mjc-porch__callout-meta">{{ qaCanonItems[0]?.epistemicStatus || 'Verified' }}</span>
+                          <span class="mjc-porch__callout-meta">{{ qa.items[0]?.epistemicStatus || 'Verified' }}</span>
                         </div>
-                        @if (qaCanonItems[0]; as spotlightQa) {
+                        @if (qa.items[0]; as spotlightQa) {
                           <h3 class="mjc-porch__callout-title">{{ spotlightQa.title }}</h3>
                           <p class="mjc-porch__callout-body">{{ stripMarkdown(spotlightQa.bodyMarkdown) }}</p>
                         } @else {
@@ -712,11 +712,11 @@
                           <p class="mjc-porch__callout-body">Ask a question or verify helpful community answers for everyone to reuse.</p>
                         }
                         <div class="mjc-porch__callout-footer">
-                          <span>{{ qaCanonItems.length }} Verified Answers</span>
+                          <span>{{ qa.items.length }} Verified Answers</span>
                           <button
                             type="button"
                             class="mjc-community-hub__btn"
-                            (click)="jumpToQaCanon(qaCanonItems[0]?.id)"
+                            (click)="jumpToQaCanon(qa.items[0]?.id)"
                           >
                             Inspect in Q&amp;A →
                           </button>
@@ -764,7 +764,7 @@
                 [spaces]="streamSpaces"
                 [topics]="streamTopics"
                 [items]="commonsItems"
-                [selectedItemId]="detailSheetItemId"
+                [selectedItemId]="detail.itemId"
                 [activeSpaceFilter]="activeSpaceFilter"
                 [activeTopicFilter]="activeTopicFilter"
                 [activeStreamTypeFilter]="activeStreamTypeFilter"
@@ -779,9 +779,9 @@
                 [totalWalletPoints]="activeCampaign.budgetPoints"
                 [walletSummaryIdeas]="walletSummaryIdeas"
                 [sessions]="sessions"
-                [digestCadence]="digestCadence"
-                [topDigestMatchTitle]="topDigestMatchTitle"
-                [topDigestMatchScorePct]="topDigestMatchScorePct"
+                [digestCadence]="digest.cadence"
+                [topDigestMatchTitle]="digest.topMatchTitle"
+                [topDigestMatchScorePct]="digest.topMatchScorePct"
                 [accessibleArtifacts]="accessibleArtifacts"
                 [catalogState]="catalogState"
                 (catalogRequested)="requestArtifactCatalog()"
@@ -789,17 +789,17 @@
                 (topicFilterChange)="setTopicFilter($event)"
                 (streamTypeFilterChange)="setStreamTypeFilter($event)"
                 (filtersReset)="resetCommonsFilters()"
-                (itemInspected)="openDetailSheet($event)"
+                (itemInspected)="detail.open($event)"
                 (itemUpvoted)="upvoteCommonsItem($event)"
                 (threadSynthesized)="SynthesizeFeedThread($event)"
                 (threadRegenerated)="SynthesizeFeedThread($event, true)"
-                (inlineReplySubmitted)="submitDetailReply($event.itemId, $event.replyBody, $event.attachments)"
-                (itemGraduated)="graduateDetailItem($event)"
+                (inlineReplySubmitted)="detail.submitReply($event.itemId, $event.replyBody, $event.attachments)"
+                (itemGraduated)="detail.graduateItem($event)"
                 (askShareRequested)="openAskShareModal()"
                 (navigateToTab)="SelectTab($event)"
                 (sessionRsvpToggled)="toggleSessionRsvp($event)"
-                (digestPreviewRequested)="openDigestDrawer()"
-                (artifactViewerRequested)="openArtifactViewerForCommonsItem($event)"
+                (digestPreviewRequested)="digest.openDrawer()"
+                (artifactViewerRequested)="detail.openArtifactViewerForItem($event)"
               ></mjc-knowledge-stream>
               }
             </section>
@@ -813,22 +813,22 @@
               [attr.aria-labelledby]="'mjc-hub-tab-qa-canon-workbench'"
             >
               <mjc-qa-canon-workbench
-                [items]="qaCanonItems"
-                [selectedQaId]="selectedQaId"
-                [showQuestionComposer]="showQuestionComposer"
-                [newQuestionTitle]="newQuestionTitle"
-                [newQuestionBody]="newQuestionBody"
-                [newAnswerBody]="newAnswerBody"
-                [qaActionMessage]="qaActionMessage"
-                (toggleComposer)="showQuestionComposer = !showQuestionComposer"
-                (newQuestionTitleChange)="newQuestionTitle = $event"
-                (newQuestionBodyChange)="newQuestionBody = $event"
-                (createQuestion)="CreateQuestion()"
-                (selectQa)="SelectQAQuestion($event)"
-                (gradeAnswer)="GradeAnswerWithAI($event)"
-                (promoteAnswer)="PromoteAnswerToCanon($event)"
-                (newAnswerBodyChange)="newAnswerBody = $event"
-                (submitAnswer)="SubmitAnswer($event.itemId, $event.answerBody)"
+                [items]="qa.items"
+                [selectedQaId]="qa.selectedId"
+                [showQuestionComposer]="qa.showQuestionComposer"
+                [newQuestionTitle]="qa.newQuestionTitle"
+                [newQuestionBody]="qa.newQuestionBody"
+                [newAnswerBody]="qa.newAnswerBody"
+                [qaActionMessage]="qa.actionMessage"
+                (toggleComposer)="qa.showQuestionComposer = !qa.showQuestionComposer"
+                (newQuestionTitleChange)="qa.newQuestionTitle = $event"
+                (newQuestionBodyChange)="qa.newQuestionBody = $event"
+                (createQuestion)="qa.createQuestion()"
+                (selectQa)="qa.selectQuestion($event)"
+                (gradeAnswer)="qa.gradeAnswerWithAI($event)"
+                (promoteAnswer)="qa.promoteAnswerToCanon($event)"
+                (newAnswerBodyChange)="qa.newAnswerBody = $event"
+                (submitAnswer)="qa.submitAnswer($event.itemId, $event.answerBody)"
               ></mjc-qa-canon-workbench>
             </section>
           }
@@ -1046,28 +1046,28 @@
               [attr.aria-labelledby]="'mjc-hub-tab-living-co-authoring'"
             >
               <mjc-living-co-authoring
-                [items]="livingDocItems"
-                [selectedDocId]="selectedLivingDocId"
+                [items]="livingDocs.items"
+                [selectedDocId]="livingDocs.selectedId"
                 [currentUser]="activeCurrentUser"
-                [editingDocMarkdown]="editingDocMarkdown"
-                [docActionMessage]="docActionMessage"
+                [editingDocMarkdown]="livingDocs.editingMarkdown"
+                [docActionMessage]="livingDocs.actionMessage"
                 [threadSynthesisResult]="threadSynthesisResult"
-                [formRespondentName]="formRespondentName"
-                [formConfidenceRating]="formConfidenceRating"
-                [formComments]="formComments"
-                [formSubmissionCount]="formSubmissionCount"
-                [formSubmittedMessage]="formSubmittedMessage"
-                [sandboxedMiniAppSrcdoc]="sandboxedMiniAppSrcdoc"
-                (selectDoc)="SelectLivingDoc($event)"
-                (editingDocMarkdownChange)="editingDocMarkdown = $event"
-                (saveDoc)="SaveCoAuthoringDocument($event.docId, $event.markdown)"
+                [formRespondentName]="livingDocs.formRespondentName"
+                [formConfidenceRating]="livingDocs.formConfidenceRating"
+                [formComments]="livingDocs.formComments"
+                [formSubmissionCount]="livingDocs.formSubmissionCount"
+                [formSubmittedMessage]="livingDocs.formSubmittedMessage"
+                [sandboxedMiniAppSrcdoc]="livingDocs.sandboxedMiniAppSrcdoc"
+                (selectDoc)="livingDocs.selectDoc($event)"
+                (editingDocMarkdownChange)="livingDocs.editingMarkdown = $event"
+                (saveDoc)="livingDocs.saveDocument($event.docId, $event.markdown)"
                 (synthesizeDoc)="SynthesizeFeedThread($event)"
-                (openArtifactDrawer)="openArtifactViewerDrawer($event)"
-                (formRespondentNameChange)="formRespondentName = $event"
-                (formConfidenceRatingChange)="formConfidenceRating = $event"
-                (formCommentsChange)="formComments = $event"
-                (submitInlineForm)="SubmitInlineForm($event)"
-                (resetMiniApp)="ResetMiniApp($event)"
+                (openArtifactDrawer)="detail.openArtifactViewerDrawer($event)"
+                (formRespondentNameChange)="livingDocs.formRespondentName = $event"
+                (formConfidenceRatingChange)="livingDocs.formConfidenceRating = $event"
+                (formCommentsChange)="livingDocs.formComments = $event"
+                (submitInlineForm)="livingDocs.submitInlineForm($event)"
+                (resetMiniApp)="livingDocs.resetMiniApp($event)"
               ></mjc-living-co-authoring>
             </section>
           }
@@ -1100,12 +1100,12 @@
       </div>
 
       <!-- + NEW POST MODAL -->
-      @if (isAskShareModalOpen) {
+      @if (askShare.isOpen) {
         <div
           id="mjc-ask-share-modal-backdrop"
           class="mjc-modal-backdrop"
           role="presentation"
-          (click)="closeAskShareModal()"
+          (click)="askShare.close()"
         >
           <div
             #askShareDialog
@@ -1127,22 +1127,22 @@
                 id="mjc-ask-share-close-btn"
                 class="mjc-drawer-close"
                 aria-label="Close New Post modal"
-                (click)="closeAskShareModal()"
+                (click)="askShare.close()"
               >
                 ✕
               </button>
             </div>
 
-            <form class="mjc-modal-body" (ngSubmit)="submitAskShareModal()">
+            <form class="mjc-modal-body" (ngSubmit)="askShare.submit()">
               <div class="mjc-modal-grid">
                 <div class="mjc-community-hub__field">
                   <label for="mjc-ask-share-type" class="mjc-community-hub__label">Entry Type</label>
                   <select
                     id="mjc-ask-share-type"
-                    name="askShareEntryType"
+                    name="askShare.entryType"
                     class="mjc-community-hub__input"
-                    [ngModel]="askShareEntryType"
-                    (ngModelChange)="onAskShareEntryTypeChange($event)"
+                    [ngModel]="askShare.entryType"
+                    (ngModelChange)="askShare.onEntryTypeChange($event)"
                   >
                     <option value="Question">Question</option>
                     <option value="Discussion Post">Discussion Post</option>
@@ -1157,24 +1157,24 @@
                   @if (!isOfflineDemoMode) {
                     <select
                       id="mjc-ask-share-space"
-                      name="askShareForumId"
+                      name="askShare.forumId"
                       class="mjc-community-hub__input"
-                      [ngModel]="askShareForumId"
-                      (ngModelChange)="onAskShareForumChange($event)"
+                      [ngModel]="askShare.forumId"
+                      (ngModelChange)="askShare.onForumChange($event)"
                     >
-                      @if (compatibleAskShareForums.length === 0) {
+                      @if (askShare.compatibleForums.length === 0) {
                         <option value="">No compatible forums available</option>
                       }
-                      @for (forum of compatibleAskShareForums; track forum.id) {
+                      @for (forum of askShare.compatibleForums; track forum.id) {
                         <option [value]="forum.id">{{ forum.name }}</option>
                       }
                     </select>
                   } @else {
                     <select
                       id="mjc-ask-share-space"
-                      name="askShareSpaceId"
+                      name="askShare.spaceId"
                       class="mjc-community-hub__input"
-                      [(ngModel)]="askShareSpaceId"
+                      [(ngModel)]="askShare.spaceId"
                     >
                       @for (space of spaceDirectory; track space.id) {
                         <option [value]="space.id">{{ space.name }}</option>
@@ -1188,28 +1188,28 @@
                 <label for="mjc-ask-share-title-input" class="mjc-community-hub__label">Title</label>
                 <input
                   id="mjc-ask-share-title-input"
-                  name="askShareTitle"
+                  name="askShare.title"
                   type="text"
                   class="mjc-community-hub__input"
                   placeholder="Enter a clear title or question..."
-                  [ngModel]="askShareTitle"
-                  (ngModelChange)="onAskShareTitleChange($event)"
+                  [ngModel]="askShare.title"
+                  (ngModelChange)="askShare.onTitleChange($event)"
                 />
-                @if (askShareValidationErrors.title) {
-                  <span class="mjc-field-error" role="alert">{{ askShareValidationErrors.title }}</span>
+                @if (askShare.validationErrors.title) {
+                  <span class="mjc-field-error" role="alert">{{ askShare.validationErrors.title }}</span>
                 }
               </div>
 
-              @if (askShareDeflectionMatches.length > 0) {
+              @if (askShare.deflectionMatches.length > 0) {
                 <div id="mjc-ask-share-deflection-box" class="mjc-deflection-box">
                   <div class="mjc-deflection-box__title">
                     Similar Verified Answers Already Exist:
                   </div>
-                  @for (match of askShareDeflectionMatches; track match.id) {
+                  @for (match of askShare.deflectionMatches; track match.id) {
                     <button
                       type="button"
                       class="mjc-deflection-box__item"
-                      (click)="inspectAskShareDeflection(match.sourcePostId)"
+                      (click)="askShare.inspectDeflection(match.sourcePostId)"
                     >
                       <span>{{ match.title }}</span>
                       <span class="mjc-deflection-box__meta">
@@ -1225,29 +1225,29 @@
                 <label for="mjc-ask-share-body-input" class="mjc-community-hub__label">Body</label>
                 <textarea
                   id="mjc-ask-share-body-input"
-                  name="askShareBody"
+                  name="askShare.body"
                   rows="4"
                   class="mjc-community-hub__textarea"
                   placeholder="Share context, details, or notes..."
-                  [(ngModel)]="askShareBody"
+                  [(ngModel)]="askShare.body"
                 ></textarea>
-                @if (askShareValidationErrors.body) {
-                  <span class="mjc-field-error" role="alert">{{ askShareValidationErrors.body }}</span>
+                @if (askShare.validationErrors.body) {
+                  <span class="mjc-field-error" role="alert">{{ askShare.validationErrors.body }}</span>
                 }
               </div>
 
               <div class="mjc-community-hub__field">
                 <label for="mjc-ask-share-tags-input" class="mjc-community-hub__label">Tags</label>
-                @if (selectedAskShareTopicTags.length > 0) {
+                @if (askShare.selectedTopicTags.length > 0) {
                   <div class="mjc-tag-selected-list" role="list" aria-label="Selected tags">
-                    @for (tag of selectedAskShareTopicTags; track tag.ID) {
+                    @for (tag of askShare.selectedTopicTags; track tag.ID) {
                       <span class="mjc-tag-chip" role="listitem">
                         <span>#{{ tag.Name }}</span>
                         <button
                           type="button"
                           class="mjc-tag-chip__remove"
                           [attr.aria-label]="'Remove tag ' + tag.Name"
-                          (click)="removeAskShareTopicTag(tag.ID)"
+                          (click)="askShare.removeTopicTag(tag.ID)"
                         >
                           ×
                         </button>
@@ -1258,36 +1258,36 @@
                 <div class="mjc-tag-autocomplete">
                   <input
                     id="mjc-ask-share-tags-input"
-                    name="askShareTags"
+                    name="askShare.tags"
                     type="text"
                     autocomplete="off"
                     role="combobox"
                     aria-autocomplete="list"
-                    [attr.aria-expanded]="isAskShareTagMenuOpen"
+                    [attr.aria-expanded]="askShare.isTagMenuOpen"
                     aria-controls="mjc-ask-share-tag-suggestions"
                     class="mjc-community-hub__input"
                     placeholder="Type to search tags..."
-                    [ngModel]="askShareTags"
-                    (ngModelChange)="onAskShareTagInputChange($event)"
-                    (focus)="onAskShareTagInputFocus()"
-                    (blur)="onAskShareTagInputBlur()"
-                    (keydown)="onAskShareTagInputKeydown($event)"
+                    [ngModel]="askShare.tags"
+                    (ngModelChange)="askShare.onTagInputChange($event)"
+                    (focus)="askShare.onTagInputFocus()"
+                    (blur)="askShare.onTagInputBlur()"
+                    (keydown)="askShare.onTagInputKeydown($event)"
                   />
-                  @if (isAskShareTagMenuOpen) {
+                  @if (askShare.isTagMenuOpen) {
                     <ul
                       id="mjc-ask-share-tag-suggestions"
                       class="mjc-tag-suggestions"
                       role="listbox"
                       aria-label="Matching topic tags"
                     >
-                      @for (tag of askShareTagSuggestions; track tag.ID; let idx = $index) {
+                      @for (tag of askShare.tagSuggestions; track tag.ID; let idx = $index) {
                         <li
                           role="option"
                           class="mjc-tag-suggestion"
-                          [class.mjc-tag-suggestion--active]="idx === askShareTagHighlightIndex"
-                          [attr.aria-selected]="idx === askShareTagHighlightIndex"
-                          (mousedown)="$event.preventDefault(); selectAskShareTagSuggestion(tag)"
-                          (mouseenter)="askShareTagHighlightIndex = idx"
+                          [class.mjc-tag-suggestion--active]="idx === askShare.tagHighlightIndex"
+                          [attr.aria-selected]="idx === askShare.tagHighlightIndex"
+                          (mousedown)="$event.preventDefault(); askShare.selectTagSuggestion(tag)"
+                          (mouseenter)="askShare.tagHighlightIndex = idx"
                         >
                           <span class="mjc-tag-suggestion__name">#{{ tag.Name }}</span>
                           @if (tag.PostCount && tag.PostCount > 0) {
@@ -1303,25 +1303,25 @@
               <div class="mjc-community-hub__field">
                 <label class="mjc-community-hub__label">Attachments &amp; MJ Artifacts</label>
                 <mjc-attachment-picker
-                  [spaceId]="askShareSpaceId"
-                  (artifactLink)="askShareBody = askShareBody + $event"
-                  [entryType]="askShareAttachmentEntryType"
+                  [spaceId]="askShare.spaceId"
+                  (artifactLink)="askShare.body = askShare.body + $event"
+                  [entryType]="askShare.attachmentEntryType"
                   pickerLabel="Post attachments and MJ Artifacts"
                   [accessibleArtifacts]="accessibleArtifacts"
                   [catalogState]="catalogState"
                   (catalogRequested)="requestArtifactCatalog()"
                   [drafts]="askShareAttachments"
                   (draftsChange)="askShareAttachments = $event"
-                  (validationError)="askShareAttachmentError = $event"
+                  (validationError)="askShare.attachmentError = $event"
                 ></mjc-attachment-picker>
               </div>
 
-              @if (askShareError) {
-                <p id="mjc-ask-share-error" class="mjc-field-error" role="alert">{{ askShareError }}</p>
+              @if (askShare.error) {
+                <p id="mjc-ask-share-error" class="mjc-field-error" role="alert">{{ askShare.error }}</p>
               }
 
               <div class="mjc-modal-footer">
-                <button type="button" class="mjc-community-hub__btn" (click)="closeAskShareModal()">
+                <button type="button" class="mjc-community-hub__btn" (click)="askShare.close()">
                   Cancel
                 </button>
                 <button type="submit" id="mjc-ask-share-submit-btn" class="mjc-community-hub__btn mjc-community-hub__btn--primary">
@@ -1334,12 +1334,12 @@
       }
 
       <!-- MY DIGEST PREVIEW DRAWER -->
-      @if (isDigestDrawerOpen) {
+      @if (digest.isDrawerOpen) {
         <div
           id="mjc-digest-drawer-backdrop"
           class="mjc-drawer-backdrop"
           role="presentation"
-          (click)="closeDigestDrawer()"
+          (click)="digest.closeDrawer()"
         >
           <div
             #digestDrawerDialog
@@ -1354,7 +1354,7 @@
             <div class="mjc-drawer-header">
               <div class="mjc-drawer-header__badges">
                 <span class="mjc-community-hub__badge">My Digest</span>
-                @if (digestProfileSummary; as prof) {
+                @if (digest.profileSummary; as prof) {
                   <span class="mjc-community-hub__badge">{{ prof.providerName }}</span>
                 }
               </div>
@@ -1363,7 +1363,7 @@
                 id="mjc-digest-drawer-close-btn"
                 class="mjc-drawer-close"
                 aria-label="Close digest preview"
-                (click)="closeDigestDrawer()"
+                (click)="digest.closeDrawer()"
               >
                 ✕
               </button>
@@ -1386,9 +1386,9 @@
                       type="button"
                       id="mjc-digest-cadence-daily"
                       class="mjc-preset-btn"
-                      [class.mjc-preset-btn--active]="digestCadence === 'daily'"
-                      [attr.aria-pressed]="digestCadence === 'daily'"
-                      (click)="setDigestCadence('daily')"
+                      [class.mjc-preset-btn--active]="digest.cadence === 'daily'"
+                      [attr.aria-pressed]="digest.cadence === 'daily'"
+                      (click)="digest.setCadence('daily')"
                     >
                       Daily
                     </button>
@@ -1396,9 +1396,9 @@
                       type="button"
                       id="mjc-digest-cadence-weekly"
                       class="mjc-preset-btn"
-                      [class.mjc-preset-btn--active]="digestCadence === 'weekly'"
-                      [attr.aria-pressed]="digestCadence === 'weekly'"
-                      (click)="setDigestCadence('weekly')"
+                      [class.mjc-preset-btn--active]="digest.cadence === 'weekly'"
+                      [attr.aria-pressed]="digest.cadence === 'weekly'"
+                      (click)="digest.setCadence('weekly')"
                     >
                       Weekly
                     </button>
@@ -1406,19 +1406,19 @@
                       type="button"
                       id="mjc-digest-cadence-off"
                       class="mjc-preset-btn"
-                      [class.mjc-preset-btn--active]="digestCadence === 'off'"
-                      [attr.aria-pressed]="digestCadence === 'off'"
-                      (click)="setDigestCadence('off')"
+                      [class.mjc-preset-btn--active]="digest.cadence === 'off'"
+                      [attr.aria-pressed]="digest.cadence === 'off'"
+                      (click)="digest.setCadence('off')"
                     >
                       Off
                     </button>
                   </div>
                 </div>
 
-                @if (digestProfileSummary && digestProfileSummary.topTopicTags.length > 0) {
+                @if (digest.profileSummary && digest.profileSummary.topTopicTags.length > 0) {
                   <div class="mjc-drawer-tags">
                     <span class="mjc-drawer-meta">Your topics:</span>
-                    @for (tag of digestProfileSummary.topTopicTags; track tag) {
+                    @for (tag of digest.profileSummary.topTopicTags; track tag) {
                       <span class="mjc-community-hub__badge">#{{ tag }}</span>
                     }
                   </div>
@@ -1429,16 +1429,16 @@
                     type="button"
                     id="mjc-digest-send-test-btn"
                     class="mjc-community-hub__btn mjc-community-hub__btn--primary"
-                    [disabled]="isSendingTestDigest"
-                    (click)="sendTestDigest()"
+                    [disabled]="digest.isSendingTest"
+                    (click)="digest.sendTest()"
                   >
                     <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-                    <span>{{ isSendingTestDigest ? 'Sending Test Email…' : 'Send Test Digest' }}</span>
+                    <span>{{ digest.isSendingTest ? 'Sending Test Email…' : 'Send Test Digest' }}</span>
                   </button>
                   <button
                     type="button"
                     class="mjc-community-hub__btn"
-                    [disabled]="isExportingDigest"
+                    [disabled]="digest.isExporting"
                     (click)="exportDigestPdf()"
                   >
                     <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
@@ -1453,27 +1453,27 @@
                   <strong>Reply by Email Enabled</strong> · Reply directly to any digest email to post back into the thread without signing in.
                 </div>
                 <span class="mjc-digest-reply-banner__token">
-                  Reply-To: {{ sendTestDigestResult?.topReplyToAddress || digestPreviewItems[0]?.replyByEmailHint || 'reply+hmac_signed@reply.bizapps.local' }}
+                  Reply-To: {{ digest.sendTestResult?.topReplyToAddress || digest.previewItems[0]?.replyByEmailHint || 'reply+hmac_signed@reply.bizapps.local' }}
                 </span>
               </div>
 
-              @if (sendTestDigestError) {
-                <p id="mjc-digest-send-error" class="mjc-community-hub__error" role="alert">{{ sendTestDigestError }}</p>
+              @if (digest.sendTestError) {
+                <p id="mjc-digest-send-error" class="mjc-community-hub__error" role="alert">{{ digest.sendTestError }}</p>
               }
-              @if (sendTestDigestResult; as dispatch) {
+              @if (digest.sendTestResult; as dispatch) {
                 <p id="mjc-digest-send-status" class="mjc-community-hub__status" role="status">
                   {{ dispatch.message }} · Provider: {{ dispatch.providerName }} ({{ dispatch.sentCount }} sent)
                 </p>
               }
 
               <!-- Embedding-Ranked Digest Items -->
-              @if (isLoadingDigestPreview) {
+              @if (digest.isLoadingPreview) {
                 <p class="mjc-community-hub__hint">Ranking community threads against your interest vector…</p>
-              } @else if (digestPreviewItems.length === 0) {
+              } @else if (digest.previewItems.length === 0) {
                 <p class="mjc-community-hub__hint">No active community threads are available for digest ranking yet.</p>
               } @else {
                 <div id="mjc-digest-items-list" class="mjc-digest-items">
-                  @for (digestItem of digestPreviewItems; track digestItem.postId; let idx = $index) {
+                  @for (digestItem of digest.previewItems; track digestItem.postId; let idx = $index) {
                     <article class="mjc-digest-item-card">
                       <div class="mjc-digest-item-card__top">
                         <div class="mjc-drawer-header__badges">
@@ -1495,7 +1495,7 @@
                         <button
                           type="button"
                           class="mjc-community-hub__btn"
-                          (click)="openDigestItemInDetail(digestItem.sourceItemId)"
+                          (click)="digest.openItemInDetail(digestItem.sourceItemId)"
                         >
                           Inspect Thread →
                         </button>
@@ -1512,11 +1512,11 @@
       <!-- SLIDE-OVER MJ ARTIFACT VIEWER DRAWER (ForumArtifactPost & ForumInteractivePost) -->
       <mjc-community-artifact-viewer
         mode="drawer"
-        [open]="isArtifactViewerOpen"
-        [request]="activeArtifactViewerRequest"
-        [preloadedMetadata]="activeArtifactViewerMetadata"
+        [open]="detail.isArtifactViewerOpen"
+        [request]="detail.artifactRequest"
+        [preloadedMetadata]="detail.artifactMetadata"
         [currentUser]="activeCurrentUser"
-        (closed)="closeArtifactViewerDrawer()"
+        (closed)="detail.closeArtifactViewerDrawer()"
       ></mjc-community-artifact-viewer>
     </div>
 </ng-template>
