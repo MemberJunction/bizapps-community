@@ -59,6 +59,35 @@ function walkTs(dir, out = []) {
   return out;
 }
 
+/**
+ * Validates a single package.json object's `mjUILayer` field against its expected layer.
+ */
+export function checkPackageUILayer(pkgPath, pkg, expected) {
+  const violations = [];
+  if (!VALID_UI_LAYERS.has(pkg?.mjUILayer)) {
+    violations.push(`${pkgPath}: invalid or missing mjUILayer (${String(pkg?.mjUILayer)})`);
+  } else if (pkg.mjUILayer !== expected) {
+    violations.push(`${pkgPath}: expected mjUILayer="${expected}", found "${pkg.mjUILayer}"`);
+  }
+  return violations;
+}
+
+/**
+ * Scans a TypeScript source string for forbidden imports/symbols for the given UI layer (`widgets` | `surface`).
+ */
+export function findUILayerSourceViolations(file, src, layer) {
+  const violations = [];
+  const forbidden = layer === 'widgets' ? WIDGETS_FORBIDDEN_IMPORTS : SURFACE_FORBIDDEN_IMPORTS;
+  for (const token of forbidden) {
+    if (src.includes(`'${token}`) || src.includes(`"${token}`)) {
+      violations.push(`${file}: forbidden ${layer}-layer import "${token}"`);
+    } else if (layer === 'widgets' && token.startsWith('Base') && new RegExp(`\\b${token}\\b`).test(src)) {
+      violations.push(`${file}: forbidden Explorer base symbol "${token}"`);
+    }
+  }
+  return violations;
+}
+
 export function checkUILayering() {
   const violations = [];
 
@@ -68,31 +97,17 @@ export function checkUILayering() {
       continue;
     }
     const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-    if (!VALID_UI_LAYERS.has(pkg.mjUILayer)) {
-      violations.push(`${pkgPath}: invalid or missing mjUILayer (${String(pkg.mjUILayer)})`);
-    } else if (pkg.mjUILayer !== expected) {
-      violations.push(`${pkgPath}: expected mjUILayer="${expected}", found "${pkg.mjUILayer}"`);
-    }
+    violations.push(...checkPackageUILayer(pkgPath, pkg, expected));
   }
 
   for (const file of walkTs('packages/AngularWidgets/src')) {
     const src = readFileSync(file, 'utf8');
-    for (const token of WIDGETS_FORBIDDEN_IMPORTS) {
-      if (src.includes(`'${token}`) || src.includes(`"${token}`)) {
-        violations.push(`${file}: forbidden widgets-layer import "${token}"`);
-      } else if (token.startsWith('Base') && new RegExp(`\\b${token}\\b`).test(src)) {
-        violations.push(`${file}: forbidden Explorer base symbol "${token}"`);
-      }
-    }
+    violations.push(...findUILayerSourceViolations(file, src, 'widgets'));
   }
 
   for (const file of walkTs('packages/Angular/src')) {
     const src = readFileSync(file, 'utf8');
-    for (const token of SURFACE_FORBIDDEN_IMPORTS) {
-      if (src.includes(`'${token}`) || src.includes(`"${token}`)) {
-        violations.push(`${file}: forbidden surface-layer import "${token}"`);
-      }
-    }
+    violations.push(...findUILayerSourceViolations(file, src, 'surface'));
   }
 
   return violations;
