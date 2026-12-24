@@ -153,11 +153,13 @@ describe('Field-Level Security (FLS) & restricted-user enforcement on real paths
     };
     resolver.GetUserFromPayload = () => RESTRICTED_USER;
 
+    const seenRunViewParams: RunViewParams[] = [];
     const seenRunViewUsers: Array<UserInfo | undefined> = [];
     const seenEntityUsers: Array<UserInfo | undefined> = [];
     let existingReactionIds: Array<{ ID: string }> = [];
 
-    const rvMock = mock.method(RunView.prototype, 'RunView', async (_params: RunViewParams, user?: UserInfo) => {
+    const rvMock = mock.method(RunView.prototype, 'RunView', async (params: RunViewParams, user?: UserInfo) => {
+      seenRunViewParams.push(params);
       seenRunViewUsers.push(user);
       return { Success: true, Results: existingReactionIds };
     });
@@ -209,6 +211,8 @@ describe('Field-Level Security (FLS) & restricted-user enforcement on real paths
       assert.equal(seenEntityUsers.length, 2);
       assert.ok(seenRunViewUsers.every((u) => u === RESTRICTED_USER));
       assert.ok(seenEntityUsers.every((u) => u === RESTRICTED_USER));
+      assert.ok(seenRunViewParams.every((p) => (p.ExtraFilter ?? '').includes("ReactionKind = 'Upvote'")));
+      assert.ok(seenRunViewParams.every((p) => !(p.ExtraFilter ?? '').includes('ReactionType')));
     } finally {
       rvMock.mock.restore();
       mdMock.mock.restore();

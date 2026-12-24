@@ -80,7 +80,7 @@
 }
 
 .mjc-picker-btn.mjc-picker-btn:hover:not(:disabled) {
-  background: var(--mj-bg-surface-hover, var(--mj-bg-surface));
+  background: var(--mj-bg-surface);
   border-color: var(--mj-brand-primary);
   color: var(--mj-brand-primary);
 }
@@ -97,7 +97,7 @@
 }
 
 .mjc-picker-btn.mjc-picker-btn--accent:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--mj-brand-primary) 16%, var(--mj-bg-surface));
+  background: color-mix(in srgb, var(--mj-brand-primary) 10%, var(--mj-bg-surface));
   border-color: var(--mj-brand-primary);
   color: var(--mj-brand-primary);
 }
@@ -138,7 +138,7 @@
 }
 
 .mjc-picker-icon-btn.mjc-picker-icon-btn:hover:not(:disabled) {
-  background: var(--mj-bg-surface-hover, var(--mj-bg-surface));
+  background: var(--mj-bg-surface);
   border-color: var(--mj-brand-primary);
   color: var(--mj-brand-primary);
 }

@@ -152,7 +152,8 @@
   cursor: pointer;
 }
 
-.mjc-lib-pill:hover {
+.mjc-lib-pill.mjc-lib-pill:hover:not(:disabled) {
+  background: var(--mj-bg-surface);
   border-color: var(--mj-brand-primary);
   color: var(--mj-brand-primary);
 }
@@ -284,6 +285,11 @@
 .mjc-lib-thumb-fallback {
   font-size: 2rem;
   color: var(--mj-text-muted);
+}
+
+.mjc-lib-thumb-fallback i,
+.mjc-lib-video-overlay i {
+  font-size: inherit;
 }
 
 .mjc-lib-video-overlay {

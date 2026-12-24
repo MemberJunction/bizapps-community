@@ -45,7 +45,8 @@
   cursor: pointer;
 }
 
-.mjc-att-btn:hover {
+.mjc-att-btn.mjc-att-btn:hover:not(:disabled) {
+  background: var(--mj-bg-surface);
   border-color: var(--mj-brand-primary);
   color: var(--mj-brand-primary);
 }
@@ -71,9 +72,10 @@
   color: var(--mj-brand-on-primary);
 }
 
-.mjc-att-btn--primary:hover {
+.mjc-att-btn.mjc-att-btn--primary:hover:not(:disabled) {
   color: var(--mj-brand-on-primary);
   background: var(--mj-brand-primary-hover, var(--mj-brand-primary));
+  border-color: var(--mj-brand-primary-hover, var(--mj-brand-primary));
 }
 
 .mjc-att-badge {
@@ -305,7 +307,8 @@
   box-shadow: var(--mj-shadow-sm);
 }
 
-.mjc-att-carousel__nav:hover {
+.mjc-att-carousel__nav.mjc-att-carousel__nav:hover:not(:disabled) {
+  background: var(--mj-bg-surface);
   border-color: var(--mj-brand-primary);
   color: var(--mj-brand-primary);
 }
@@ -368,6 +371,11 @@
 .mjc-att-thumb__placeholder {
   color: var(--mj-text-muted);
   font-size: var(--mj-text-xs);
+}
+
+.mjc-att-thumb__video-badge i,
+.mjc-att-thumb__placeholder i {
+  font-size: inherit;
 }
 
 /* ─── AUDIO PLAYER & MULTI-TRACK SWITCHER ─────────────────────────────────── */

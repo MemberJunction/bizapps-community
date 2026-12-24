@@ -150,7 +150,9 @@
   cursor: pointer;
 }
 
-.mjc-link-btn:hover {
+.mjc-link-btn.mjc-link-btn:hover:not(:disabled) {
+  background: transparent;
+  color: var(--mj-brand-primary);
   text-decoration: underline;
 }
 
@@ -356,7 +358,9 @@
   cursor: pointer;
 }
 
-.mjc-topics-toggle:hover {
+.mjc-topics-toggle.mjc-topics-toggle:hover:not(:disabled) {
+  background: transparent;
+  color: var(--mj-brand-primary);
   text-decoration: underline;
 }
 
@@ -675,7 +679,8 @@
   transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
 }
 
-.mjc-upvote-btn:hover {
+.mjc-upvote-btn.mjc-upvote-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--mj-bg-page) 65%, var(--mj-bg-surface));
   border-color: var(--mj-brand-primary);
   color: var(--mj-brand-primary);
 }
@@ -804,7 +809,8 @@
   cursor: pointer;
 }
 
-.mjc-stream-card__title-btn:hover {
+.mjc-stream-card__title-btn.mjc-stream-card__title-btn:hover:not(:disabled) {
+  background: transparent;
   color: var(--mj-brand-primary);
 }
 

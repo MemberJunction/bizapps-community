@@ -1115,7 +1115,7 @@ export class CommunityGraduationResolver extends ResolverBase {
       // Load existing reaction ID with a narrow simple projection before entity mutation
       const existingReactions = await new RunView().RunView<{ ID: string }>({
         EntityName: COMMUNITY_ENTITY_NAMES.ForumPostReactions,
-        ExtraFilter: `PostID = '${validPostId}' AND UserID = '${validUserId}' AND ReactionType = '${EscapeSqlLiteral(input.ReactionType)}'`,
+        ExtraFilter: `PostID = '${validPostId}' AND UserID = '${validUserId}' AND ReactionKind = '${EscapeSqlLiteral(input.ReactionType)}'`,
         Fields: ['ID'],
         ResultType: 'simple',
         MaxRows: 1,
@@ -1155,11 +1155,24 @@ export class CommunityGraduationResolver extends ResolverBase {
           };
         }
 
+        const postScoreRes = await new RunView().RunView<{ ReactionScore: number }>({
+          EntityName: COMMUNITY_ENTITY_NAMES.ForumPosts,
+          ExtraFilter: `ID = '${validPostId}'`,
+          Fields: ['ReactionScore'],
+          ResultType: 'simple',
+          MaxRows: 1,
+        }, contextUser);
+        const refreshedScore =
+          postScoreRes.Success && postScoreRes.Results && postScoreRes.Results.length > 0 && typeof postScoreRes.Results[0].ReactionScore === 'number'
+            ? postScoreRes.Results[0].ReactionScore
+            : undefined;
+
         return {
           Success: true,
           PostID: validPostId,
           ReactionType: input.ReactionType,
           Reacted: false,
+          ReactionScore: refreshedScore,
         };
       } else {
         // Create new reaction
@@ -1188,11 +1201,25 @@ export class CommunityGraduationResolver extends ResolverBase {
           };
         }
 
+        const postScoreRes = await new RunView().RunView<{ ReactionScore: number }>({
+          EntityName: COMMUNITY_ENTITY_NAMES.ForumPosts,
+          ExtraFilter: `ID = '${validPostId}'`,
+          Fields: ['ReactionScore'],
+          ResultType: 'simple',
+          MaxRows: 1,
+        }, contextUser);
+        const refreshedScore =
+          postScoreRes.Success && postScoreRes.Results && postScoreRes.Results.length > 0 && typeof postScoreRes.Results[0].ReactionScore === 'number'
+            ? postScoreRes.Results[0].ReactionScore
+            : undefined;
+
         return {
           Success: true,
           PostID: validPostId,
           ReactionType: input.ReactionType,
           Reacted: true,
+          ReactionScore: refreshedScore,
+          ReactionID: reaction.ID || undefined,
         };
       }
     } catch (error) {
