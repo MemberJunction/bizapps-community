@@ -665,6 +665,158 @@ describe('ModerationEscalationAction — Deterministic Rubric & RLS Safety', () 
         expectedSeverity: 'low',
         expectedAction: 'needs_review',
       },
+      // Cycle 4 F-1 real leak reports with incidental preventive words (ReasonDetails & post body)
+      {
+        name: 'ReasonDetails: block user exposing customer credit card numbers',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Normal post body',
+        details: 'Please block this user, he is exposing customer credit card numbers',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'ReasonDetails: stop user leaking customer SSNs',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Normal post body',
+        details: 'Please stop this user, they are leaking customer SSNs',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'ReasonDetails: negated stop ("will not stop leaking customer credentials")',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Normal post body',
+        details: 'This member will not stop leaking customer credentials',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'ReasonDetails: colon clause boundary ("Mods never removed this: it exposes customer SSNs")',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Normal post body',
+        details: 'Mods never removed this: it exposes customer SSNs',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'ReasonDetails: comma clause boundary ("never have been posted, it exposes customer SSNs")',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Normal post body',
+        details: 'This should never have been posted, it exposes customer SSNs',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'ReasonDetails: "but" clause boundary ("do not know ... but it leaks our production credentials")',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Normal post body',
+        details: "I don't know who approved this but it leaks our production credentials",
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'Body: "Never mind, I pasted my API key above"',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Never mind, I pasted my API key above',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: "Body: I don't know how but I leaked our production credentials",
+        reasonCategory: 'Other',
+        title: null,
+        body: "I don't know how but I leaked our production credentials",
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'Body: "Without thinking I pasted my API keys here"',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'Without thinking I pasted my API keys here',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: "Body: Please don't share this thread, I exposed our database password",
+        reasonCategory: 'Other',
+        title: null,
+        body: "Please don't share this thread, I exposed our database password",
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'Body: passive voice after prevent ("We could not prevent it and our API keys were leaked")',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'We could not prevent it and our API keys were leaked',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      // Cycle 4 F-3 residual code references, URLs, numeric tokens, and dotted passwords
+      {
+        name: 'harmless TypeScript non-null env assertion',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'const apiKey = process.env.OPENAI_API_KEY!;',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'harmless helper function call getApiKey()',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'const apiKey = getApiKey();',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'harmless localStorage.getItem call',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'const token = localStorage.getItem("token")',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'harmless plural tokens numeric count',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'tokens: 128000',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'harmless password_reset_url without credentials',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'password_reset_url: https://example.com/reset',
+        expectedSeverity: 'low',
+        expectedAction: 'needs_review',
+      },
+      {
+        name: 'dotted password value Jason.Smith1',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'password: Jason.Smith1',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
+      {
+        name: 'dotted password value config.Prod1',
+        reasonCategory: 'Other',
+        title: null,
+        body: 'password: config.Prod1',
+        expectedSeverity: 'critical',
+        expectedAction: 'recommend_redaction',
+      },
       // Cycle 2 F-4 false alarms (MUST all stay low / needs_review)
       {
         name: 'benign SSH private key generation question',
@@ -887,6 +1039,43 @@ describe('ModerationEscalationAction — Deterministic Rubric & RLS Safety', () 
       assert.equal(decision.recommendedAction, tc.expectedAction, `${tc.name}: recommendedAction`);
       assert.equal(decision.requiresHumanModeratorReview, true, `${tc.name}: requiresHumanModeratorReview`);
     }
+  });
+
+  it('evaluates 100 KB adversarial bodies in linear time without ReDoS and still detects leaks at the tail', () => {
+    const repeatedChunks = ['password_', 'token_a', 'a_pass_'] as const;
+    for (const chunk of repeatedChunks) {
+      const body = chunk.repeat(Math.ceil(100_000 / chunk.length)).slice(0, 100_000);
+      const startMs = performance.now();
+      const decision = EvaluateModerationEscalation({
+        reasonCategory: 'Other',
+        reasonDetails: null,
+        postTitle: null,
+        postBodyMarkdown: body,
+        openFlagCount: 1,
+        postStatus: 'Published',
+      });
+      const elapsedMs = performance.now() - startMs;
+      assert.ok(elapsedMs < 500, `100 KB repeated "${chunk}" took ${elapsedMs.toFixed(1)}ms (expected < 500ms)`);
+      assert.equal(decision.severity, 'low');
+      assert.equal(decision.recommendedAction, 'needs_review');
+    }
+
+    // Must NOT truncate: a real leak appended at the end of a 100 KB body must still be caught
+    const tailLeakBody = `${'password_'.repeat(11_200)}
+DB_PASSWORD=Sup3rSecret!`;
+    const startTailMs = performance.now();
+    const tailDecision = EvaluateModerationEscalation({
+      reasonCategory: 'Other',
+      reasonDetails: null,
+      postTitle: null,
+      postBodyMarkdown: tailLeakBody,
+      openFlagCount: 1,
+      postStatus: 'Published',
+    });
+    const elapsedTailMs = performance.now() - startTailMs;
+    assert.ok(elapsedTailMs < 500, `100 KB tail-leak body took ${elapsedTailMs.toFixed(1)}ms (expected < 500ms)`);
+    assert.equal(tailDecision.severity, 'critical');
+    assert.equal(tailDecision.recommendedAction, 'recommend_redaction');
   });
 
   it('rejects missing ContextUser, malformed UUIDs, and RLS-hidden posts without creating flags', async () => {

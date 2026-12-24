@@ -33,33 +33,32 @@ const VALID_REASON_CATEGORIES: ReadonlySet<ModerationReasonCategory> = new Set([
   'Spam',
 ]);
 
-const PRIVATE_KEY_BLOCK_PATTERN = /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/;
+const PRIVATE_KEY_BLOCK_PATTERN = /-----BEGIN (?:[A-Z0-9 ]{1,32} )?PRIVATE KEY-----/;
 const SECRET_PREFIX_PATTERN =
   /\b(?:sk[-_](?:live|test|proj|ant|or)[-_][A-Za-z0-9_-]{6,}|sk-[A-Za-z0-9_-]{10,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/i;
-const BEARER_TOKEN_PATTERN = /\bbearer\s+([^\s"'`,;)\]]{12,})/gi;
+const BEARER_TOKEN_PATTERN = /\bbearer[ \t]+([^\s"'`,;)\]]{12,})/gi;
 
-const COMPOUND_CREDENTIAL_KEY_SOURCE =
-  '(?:pass(?:word|wd)|api[ _-]?keys?|api[ _-]?tokens?|secret[ _-]?access[ _-]?keys?|secret[ _-]?keys?|access[ _-]?keys?|access[ _-]?tokens?|auth[ _-]?tokens?|refresh[ _-]?tokens?|bearer[ _-]?tokens?|client[ _-]?secrets?|private[ _-]?keys?|api[ _-]?secrets?|signing[ _-]?secrets?|tokens?|secrets?)';
+// Linear-time O(n) assignment matchers: flat bounded identifier token or bounded 2-3 word label,
+// with credential-keyword classification performed on the short captured key in code.
+const IDENTIFIER_ASSIGNMENT_PATTERN =
+  /(?:^|[^A-Za-z0-9_-])([A-Za-z][A-Za-z0-9_-]{1,127})["'`*_]{0,3}[ \t]*[:=](?:\*{1,3}|_{1,2}|`)?[ \t]*(["'`]?[^\s"'`,;)\]]+["'`]?)/g;
 
-const SIMPLE_CREDENTIAL_KEY_SOURCE = '(?:pass|pwd)';
+const SPACED_CREDENTIAL_ASSIGNMENT_PATTERN =
+  /(?:^|[^A-Za-z0-9_])((?:api|secret|access|auth|refresh|bearer|client|private|signing|db|database|admin|root|smtp|ssh|aws)[ \t]+(?:access[ \t]+)?(?:keys?|tokens?|secrets?|pass(?:words?|wd)?))["'`*_]{0,3}[ \t]*[:=](?:\*{1,3}|_{1,2}|`)?[ \t]*(["'`]?[^\s"'`,;)\]]+["'`]?)/gi;
 
-const FULL_CREDENTIAL_KEY_SOURCE = `(?:[A-Za-z0-9_]*${COMPOUND_CREDENTIAL_KEY_SOURCE}|(?:[A-Za-z0-9]+_)*${SIMPLE_CREDENTIAL_KEY_SOURCE})(?:_[A-Za-z0-9]+)*`;
-
-const CREDENTIAL_ASSIGNMENT_PATTERN = new RegExp(
-  `(?:^|[^A-Za-z0-9_])(${FULL_CREDENTIAL_KEY_SOURCE})["'\`*_]{0,3}\\s*[:=](?:\\*{1,3}|_{1,2}|\`)?\\s*(["'\`]?[^\\s"'\`,;)\\]]+["'\`]?)`,
-  'gi',
-);
+const CREDENTIAL_KEY_CHECK_PATTERN =
+  /(?:pass(?:word|wd)|api[ _-]?keys?|api[ _-]?tokens?|secret[ _-]?access[ _-]?keys?|secret[ _-]?keys?|access[ _-]?keys?|access[ _-]?tokens?|auth[ _-]?tokens?|refresh[ _-]?tokens?|bearer[ _-]?tokens?|client[ _-]?secrets?|private[ _-]?keys?|api[ _-]?secrets?|signing[ _-]?secrets?|tokens?|secrets?)|(?:^|[_-])(?:pass|pwd)(?:$|[_-])/i;
 
 const PROSE_CREDENTIAL_NOUN_SOURCE =
   '(?:pass(?:word|wd)?|pwd|api[ _-]?keys?|api[ _-]?tokens?|secret[ _-]?access[ _-]?keys?|secret[ _-]?keys?|access[ _-]?keys?|access[ _-]?tokens?|auth[ _-]?tokens?|refresh[ _-]?tokens?|bearer[ _-]?tokens?|client[ _-]?secrets?|private[ _-]?keys?|api[ _-]?secrets?|signing[ _-]?secrets?|tokens?|secrets?)';
 
 const CREDENTIAL_IS_VALUE_PATTERN = new RegExp(
-  `\\b(${PROSE_CREDENTIAL_NOUN_SOURCE})[*_\`]{0,2}\\s+(?:is|was)\\s*:?\\s+(["'\`]?[^\\s"'\`,;)\\]]+["'\`]?)`,
+  `\\b(${PROSE_CREDENTIAL_NOUN_SOURCE})[*_\`]{0,2}[ \\t]+(?:is|was)[ \\t]*:?[ \\t]+(["'\`]?[^\\s"'\`,;)\\]]+["'\`]?)`,
   'gi',
 );
 
 const URI_CREDENTIAL_PATTERN =
-  /\b[a-z][a-z0-9+.-]{1,20}:\/\/[^\s/:@"'<>]*:([^\s/@"'<>]+)@[^\s/"'<>]+/gi;
+  /\b[a-z][a-z0-9+.-]{1,20}:\/\/[^\s/:@"'<>]{0,128}:([^\s/@"'<>]{1,256})@[^\s/"'<>]{1,256}/gi;
 
 const SSN_PATTERN = /(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)/;
 const CREDIT_CARD_PATTERN =
@@ -72,26 +71,33 @@ const STRONG_DISCLOSURE_VERB_SOURCE =
   '(?:leaks?|leaked|leaking|expos(?:e|ed|es|ing|ure)|past(?:e|ed|ing)|dump(?:ed|ing)|commit(?:ted|ting)|publish(?:ed|ing)|disclos(?:e|ed|es|ing|ure))';
 
 const INTERVENING_WORD =
-  '(?!(?:about|regarding|concerning|bug|bugs|issue|issues|question|questions|guide|guides|doc|docs|tutorial|tutorials|how|why|error|errors)\\b)[A-Za-z0-9_\'-]+\\s+';
+  '(?!(?:about|regarding|concerning|bug|bugs|issue|issues|question|questions|guide|guides|doc|docs|tutorial|tutorials|how|why|error|errors)\\b)[A-Za-z0-9_\'-]{1,40}[ \\t]+';
 
 const STRONG_DISCLOSURE_FORWARD_PATTERN = new RegExp(
-  `\\b${STRONG_DISCLOSURE_VERB_SOURCE}\\s+(?:${INTERVENING_WORD}){0,3}${SENSITIVE_DATA_NOUN_SOURCE}\\b`,
+  `\\b${STRONG_DISCLOSURE_VERB_SOURCE}[ \\t]+(?:${INTERVENING_WORD}){0,3}${SENSITIVE_DATA_NOUN_SOURCE}\\b`,
   'gi',
 );
 
 const STRONG_DISCLOSURE_REVERSE_PATTERN = new RegExp(
-  `\\b${SENSITIVE_DATA_NOUN_SOURCE}\\s+(?:${INTERVENING_WORD}){0,3}${STRONG_DISCLOSURE_VERB_SOURCE}\\b`,
-  'gi',
+  `\\b${SENSITIVE_DATA_NOUN_SOURCE}[ \\t]+(?:${INTERVENING_WORD}){0,3}${STRONG_DISCLOSURE_VERB_SOURCE}\\b`,
+  'i',
 );
 
-const PREVENTIVE_CLAUSE_PREFIX_PATTERN =
-  /\b(?:avoid(?:ing|s)?|prevent(?:ing|s|ion)?|stop(?:ping|s)?|block(?:ing|s)?|guard(?:ing)?\s+against|protect(?:ing)?\s+against|never|don't|do\s+not|not\s+to|without|how\s+to\s+(?:avoid|prevent|stop|block|detect|check\s+for)|how\s+(?:do|can|should|would)\s+\w+\s+(?:avoid|prevent|stop|block|detect))\b/i;
+// Must directly govern the matched disclosure verb at the very end of the clause prefix.
+const DIRECT_PREVENTIVE_GOVERNOR_PATTERN =
+  /(?:^|\s)(?:avoid(?:ing|s)?|prevent(?:ing|s)?|stop(?:ping|s)?|guard(?:ing)?\s+against|protect(?:ing)?\s+against|never|don't|do\s+not|not\s+to|without)\s+(?:(?:accidentally|inadvertently|ever)\s+)?$/i;
+
+// Negated preventive verbs (e.g. "will not stop leaking", "won't stop exposing") describe an active leak.
+const NEGATED_PREVENTIVE_PATTERN =
+  /\b(?:not|never|won't|will\s+not|can't|cannot|could\s+not|couldn't|didn't|did\s+not|doesn't|does\s+not|refus(?:e|es|ed|ing)\s+to|fail(?:s|ed|ing)?\s+to)\s+(?:avoid(?:ing|s)?|prevent(?:ing|s)?|stop(?:ping|s)?)\s+(?:(?:accidentally|inadvertently|ever)\s+)?$/i;
+
+const CLAUSE_CONJUNCTION_SPLIT_PATTERN = /(?:\b(?:but|and)\b|[.!?\n,;:])/gi;
 
 const POSSESSIVE_QUALIFIER_SOURCE =
   '(?:staging|prod(?:uction)?|live|dev(?:elopment)?|new|old|current|personal|ssh|aws|db|database|admin|root|full|raw|unencrypted|internal|customer|client|user|member|employee)';
 
 const POSSESSIVE_DISCLOSURE_PATTERN = new RegExp(
-  `\\b(?:here(?:'s| is| are)|post(?:ed|ing)|shar(?:e|ed|ing)|attach(?:ed|ing)|includ(?:ed|ing))\\s+(?:my|our|their|his|her|customer|client|employee|member|user(?:'s)?|the\\s+${POSSESSIVE_QUALIFIER_SOURCE})\\s+(?:${POSSESSIVE_QUALIFIER_SOURCE}\\s+){0,2}${SENSITIVE_DATA_NOUN_SOURCE}\\b`,
+  `\\b(?:here(?:'s| is| are)|post(?:ed|ing)|shar(?:e|ed|ing)|attach(?:ed|ing)|includ(?:ed|ing))[ \\t]+(?:my|our|their|his|her|customer|client|employee|member|user(?:'s)?|the[ \\t]+${POSSESSIVE_QUALIFIER_SOURCE})[ \\t]+(?:${POSSESSIVE_QUALIFIER_SOURCE}[ \\t]+){0,2}${SENSITIVE_DATA_NOUN_SOURCE}\\b`,
   'i',
 );
 
@@ -108,6 +114,39 @@ const PLACEHOLDER_TEMPLATE_PATTERN =
 
 const DESCRIPTIVE_TECH_VALUE_PATTERN =
   /^(?:base(?:32|64)(?:url)?|utf-?(?:8|16|32)|ascii|hex|url|json|jwt|pem|der)(?:-(?:encoded|decoded|formatted|serialized|wrapped|hashed|encrypted|signed))?$|^(?:md5|sha-?(?:1|224|256|384|512)|hmac-?sha-?(?:256|512)|[hrpe]s(?:256|384|512)|bcrypt|scrypt|argon2(?:i|d|id)?|pbkdf2|aes-?(?:128|192|256)(?:-(?:gcm|cbc|ctr))?|rsa-?(?:1024|2048|4096)|ed25519|x25519|p-?(?:256|384|521)|pkcs(?:1|7|8|12)|x\.?509|oauth2(?:\.0)?|oidc|saml2(?:\.0)?|tls1\.[23]|\d+-?bits?)$/i;
+
+const KNOWN_CODE_ROOTS: ReadonlySet<string> = new Set([
+  'app',
+  'auth',
+  'cfg',
+  'client',
+  'config',
+  'context',
+  'creds',
+  'credentials',
+  'ctx',
+  'env',
+  'globalthis',
+  'localstorage',
+  'options',
+  'opts',
+  'params',
+  'process',
+  'props',
+  'req',
+  'request',
+  'res',
+  'response',
+  'secrets',
+  'self',
+  'sessionstorage',
+  'settings',
+  'state',
+  'store',
+  'this',
+  'vault',
+  'window',
+]);
 
 const SEVERE_ABUSE_KEYWORDS =
   /\b(?:threat(?!\s+(?:model(?:ing|ling)?|intel(?:ligence)?|detect(?:ion)?|hunt(?:ing)?|landscape|actors?|vectors?|assessments?|analysis|feeds?|surface|mitigation|matrix|protection))|threats|threaten(?:s|ed|ing)?|dox{1,2}(?:es|ed|ing)?|violen(?:ce|t|tly)|slurs?|(?<!anti[- ])(?<!non[- ])harass(?:es|ed|ing)|(?<!anti[- ])(?<!non[- ])harassment(?!\s+(?:polic(?:y|ies)|training|guidelines?|reporting|prevention))|extort(?:s|ed|ing|ion)?|intimidat(?:e|es|ed|ing|ion)|blackmail(?:s|ed|ing)?)\b/i;
@@ -135,18 +174,36 @@ function isScreamingSnakeEnvKey(rawKey: string): boolean {
   return key.length >= 4 && /^[A-Z][A-Z0-9_]*$/.test(key);
 }
 
+function isUnquotedFunctionCall(rawCandidate: string): boolean {
+  const trimmed = rawCandidate.trim();
+  if (!trimmed || trimmed.startsWith('"') || trimmed.startsWith("'") || trimmed.startsWith('`')) {
+    return false;
+  }
+  return /^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*\(/.test(trimmed);
+}
+
 function isCodeReferenceValue(value: string): boolean {
+  const withoutAssertion = value.endsWith('!') ? value.slice(0, -1) : value;
   if (
-    /^(?:process\.env|import\.meta\.env|Deno\.env|os\.environ)\.[A-Za-z_][A-Za-z0-9_.]*$/i.test(value) ||
-    /^\$\{[^}]+\}?$/.test(value) ||
-    /^\$[A-Z_][A-Z0-9_]*$/.test(value) ||
-    /^\{\{[^}]+\}\}?$/.test(value)
+    /^(?:process\.env|import\.meta\.env|Deno\.env|os\.environ)\.[A-Za-z_][A-Za-z0-9_.]*$/i.test(withoutAssertion) ||
+    /^\$\{[^}]+\}?$/.test(withoutAssertion) ||
+    /^\$[A-Z_][A-Z0-9_]*$/.test(withoutAssertion) ||
+    /^\{\{[^}]+\}\}?$/.test(withoutAssertion)
   ) {
     return true;
   }
-  if (/^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)+$/.test(value)) {
-    const segments = value.split('.');
-    return segments.every((seg) => /^[A-Za-z_$][A-Za-z_$]*\d?$/.test(seg));
+  if (/^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)+$/.test(withoutAssertion)) {
+    const segments = withoutAssertion.split('.');
+    const lastSegment = segments[segments.length - 1];
+    // Final segment must be a pure identifier with no digits (so `Jason.Smith1` and `config.Prod1` stay secrets)
+    if (!/^[A-Za-z_$][A-Za-z_$]*$/.test(lastSegment)) {
+      return false;
+    }
+    const allSegmentsClean = segments.every((seg) => /^[A-Za-z_$][A-Za-z_$]*\d?$/.test(seg));
+    if (!allSegmentsClean) {
+      return false;
+    }
+    return segments.length >= 3 || KNOWN_CODE_ROOTS.has(segments[0].toLowerCase());
   }
   return false;
 }
@@ -156,6 +213,9 @@ interface SecretValueOptions {
 }
 
 function isSecretLikeValue(raw: string, options: SecretValueOptions = {}): boolean {
+  if (isUnquotedFunctionCall(raw)) {
+    return false;
+  }
   const value = normalizeCandidateSecret(raw);
   if (value.length < 5 || /\s/.test(value)) {
     return false;
@@ -201,15 +261,39 @@ function isSecretLikeValue(raw: string, options: SecretValueOptions = {}): boole
   return false;
 }
 
+function evaluateAssignmentMatch(rawKey: string, rawCandidate: string): boolean {
+  if (!CREDENTIAL_KEY_CHECK_PATTERN.test(rawKey) || isExcludedCredentialKey(rawKey)) {
+    return false;
+  }
+  const normalizedKey = rawKey.replace(/^_+|_+$/g, '').trim();
+  const normalizedValue = normalizeCandidateSecret(rawCandidate);
+  // Plural `tokens` with purely numeric count (e.g. `tokens: 128000`) is a metric, not a secret.
+  if (/^(?:[A-Za-z0-9_-]*[_-])?tokens$/i.test(normalizedKey) && /^\d+$/.test(normalizedValue)) {
+    return false;
+  }
+  // URL/URI/endpoint keys whose value is a plain URL without embedded credentials (e.g. `password_reset_url: https://...`)
+  if (
+    /(?:_|-|(?<=[a-z]))(?:url|uri|endpoint)$/i.test(normalizedKey) &&
+    /^[a-z][a-z0-9+.-]{1,20}:\/\/[^\s@]+$/i.test(normalizedValue)
+  ) {
+    return false;
+  }
+  const allowLowercaseWord = isScreamingSnakeEnvKey(normalizedKey);
+  return isSecretLikeValue(rawCandidate, { allowLowercaseWord });
+}
+
 function hasCredentialAssignmentLeak(text: string): boolean {
-  for (const match of text.matchAll(CREDENTIAL_ASSIGNMENT_PATTERN)) {
+  for (const match of text.matchAll(IDENTIFIER_ASSIGNMENT_PATTERN)) {
     const key = match[1];
     const candidate = match[2];
-    if (!key || !candidate || isExcludedCredentialKey(key)) {
-      continue;
+    if (key && candidate && evaluateAssignmentMatch(key, candidate)) {
+      return true;
     }
-    const allowLowercaseWord = isScreamingSnakeEnvKey(key);
-    if (isSecretLikeValue(candidate, { allowLowercaseWord })) {
+  }
+  for (const match of text.matchAll(SPACED_CREDENTIAL_ASSIGNMENT_PATTERN)) {
+    const key = match[1];
+    const candidate = match[2];
+    if (key && candidate && evaluateAssignmentMatch(key, candidate)) {
       return true;
     }
   }
@@ -244,19 +328,26 @@ function hasSecretPatternMatch(
   return false;
 }
 
-function hasNonPreventiveDisclosureMatch(text: string, pattern: RegExp): boolean {
-  for (const match of text.matchAll(pattern)) {
+function extractImmediateClausePrefix(text: string, matchIndex: number): string {
+  const windowStart = Math.max(0, matchIndex - 80);
+  const rawPrefix = text.slice(windowStart, matchIndex);
+  let lastBoundaryEnd = 0;
+  for (const boundary of rawPrefix.matchAll(CLAUSE_CONJUNCTION_SPLIT_PATTERN)) {
+    if (boundary.index !== undefined) {
+      lastBoundaryEnd = boundary.index + boundary[0].length;
+    }
+  }
+  return rawPrefix.slice(lastBoundaryEnd);
+}
+
+function hasNonPreventiveForwardDisclosureMatch(text: string): boolean {
+  for (const match of text.matchAll(STRONG_DISCLOSURE_FORWARD_PATTERN)) {
     const idx = match.index ?? 0;
-    const windowStart = Math.max(0, idx - 60);
-    const rawPrefix = text.slice(windowStart, idx);
-    const lastBoundary = Math.max(
-      rawPrefix.lastIndexOf('.'),
-      rawPrefix.lastIndexOf('!'),
-      rawPrefix.lastIndexOf('?'),
-      rawPrefix.lastIndexOf('\n'),
-    );
-    const clausePrefix = lastBoundary >= 0 ? rawPrefix.slice(lastBoundary + 1) : rawPrefix;
-    if (!PREVENTIVE_CLAUSE_PREFIX_PATTERN.test(clausePrefix)) {
+    const clausePrefix = extractImmediateClausePrefix(text, idx);
+    const isPreventive =
+      DIRECT_PREVENTIVE_GOVERNOR_PATTERN.test(clausePrefix) &&
+      !NEGATED_PREVENTIVE_PATTERN.test(clausePrefix);
+    if (!isPreventive) {
       return true;
     }
   }
@@ -277,8 +368,8 @@ function hasRedactionExposureSignal(text: string): boolean {
     return true;
   }
   return (
-    hasNonPreventiveDisclosureMatch(text, STRONG_DISCLOSURE_FORWARD_PATTERN) ||
-    hasNonPreventiveDisclosureMatch(text, STRONG_DISCLOSURE_REVERSE_PATTERN) ||
+    hasNonPreventiveForwardDisclosureMatch(text) ||
+    STRONG_DISCLOSURE_REVERSE_PATTERN.test(text) ||
     POSSESSIVE_DISCLOSURE_PATTERN.test(text)
   );
 }
