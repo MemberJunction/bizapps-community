@@ -2,7 +2,8 @@
 
 > **Companion Specifications:**
 > - [`docs/EXTENSIBILITY_PLAN.md`](../docs/EXTENSIBILITY_PLAN.md) — Plug-in driver contracts, metadata directories, and peer `SpaceType` interoperability.
-> - [`migrations/V202611060001__v0.1.x__Baseline_Tables_And_Access.sql`](../migrations/V202611060001__v0.1.x__Baseline_Tables_And_Access.sql) — Canonical SQL Server DDL and access TVF.
+> - [`migrations/V202611060001__v0.1.x__Baseline_Tables_And_Access.sql`](../migrations/V202611060001__v0.1.x__Baseline_Tables_And_Access.sql) — Canonical SQL Server baseline DDL.
+> - [`migrations/V202612081000__v0.2.x__RecordAccess_Community_Policies_And_Retire_TVF.sql`](../migrations/V202612081000__v0.2.x__RecordAccess_Community_Policies_And_Retire_TVF.sql) — Slice 6A native `MJ: Entity Access Policies` and `RecordAccessGrant` RLS cutover.
 > - [`migrations-pg/V202611060001__v0.1.x__Baseline_Tables_And_Access.pg.sql`](../migrations-pg/V202611060001__v0.1.x__Baseline_Tables_And_Access.pg.sql) — Dual-dialect PostgreSQL baseline.
 > - [`scripts/seed-world.mjs`](../scripts/seed-world.mjs) / [`scripts/seed-world.sql`](../scripts/seed-world.sql) — Multi-domain World Data Model seed dataset (>=25 records).
 
@@ -33,7 +34,7 @@
    - Stack Overflow-style Q&A with weighted voting and asynchronous MJ Agent Epistemic Rubric (*Canon Verified*, *Novel Insight*, *Partially Outdated*, *Conflicts With Canon*).
    - Ideation campaigns featuring 100-Point Wallets or Quadratic Voting ($\text{Cost} = \text{Votes}^2$) with demographic/tier slicing.
 7. **Security & Anonymous Public Access:**
-   Granular access evaluated via `fnCommunityForumAccess(@UserID)` combining Collaboration Space membership, Space open status, and forum overrides, supporting configurable anonymous reading (`None`, `Teaser Only`, `Full Read`) while shielding `Team`-band discussions unconditionally.
+   Granular access evaluated via Slice 6A native MemberJunction Row-Level Security (`MJ: Entity Access Policies`, `__mj.RecordAccessGrant`, `__mj.RecordHierarchyClosure`, and `__mj.vwUserEffectivePrincipals`), combining Collaboration Space membership, Forum roles, and `VisibilityBand` tiers (`Team`, `Shared`, `PrivateForum`) while supporting configurable anonymous reading (`None`, `Teaser Only`, `Full Read`) and shielding `Team`-band discussions unconditionally.
 
 ---
 
@@ -43,7 +44,7 @@
 
 | Upstream Dependency | Schema | Integration Points |
 |---|---|---|
-| **BizApps Collaboration** (`mj-bizapps-collaboration`) | `__mj_BizAppsCollaboration` | `CommunitySpace(ID)` IsA `Space(ID)`; `Forum.SpaceID` and `ForumPost.PromotedToSpaceID` reference `Space(ID)`; attachments and artifacts reference `SpaceItem(ID)`; reachability uses `fnCollaborationAccess(@UserID)` and `fnCollaborationSpaceStatuses()`. |
+| **BizApps Collaboration** (`mj-bizapps-collaboration`) | `__mj_BizAppsCollaboration` | `CommunitySpace(ID)` IsA `Space(ID)`; `Forum.SpaceID` and `ForumPost.PromotedToSpaceID` reference `Space(ID)`; attachments and artifacts reference `SpaceItem(ID)`; reachability uses Slice 6A native `MJ: Entity Access Policies` / `RecordAccessGrant` / `vwUserEffectivePrincipals`. |
 | **BizApps Forms** (`mj-bizapps-forms`) | `__mj_BizAppsForms` | `ForumFormPost(ID)` (IsA `ForumPost`) references `Form(ID)` and `FormDistribution(ID)` with real SQL FKs for inline polls, pulse surveys, and structured questionnaire intakes. |
 | **BizApps Tasks** (`mj-bizapps-tasks`) | `__mj_BizAppsTasks` | Action items extracted from discussions or created during Space graduation link directly to `Task(ID)` via `ForumPost.LinkedTaskID`. |
 | **BizApps Common** (`__mj_BizAppsCommon`) | `__mj_BizAppsCommon` | Author attribution and member profiles reference `Person(ID)` via `ForumPost.AuthorPersonID` and `CommunityMemberProfile.PersonID`. |
@@ -176,55 +177,17 @@ Every physical table defines:
 
 ---
 
-## 5. Security & Composable Access TVF (`fnCommunityForumAccess`)
+## 5. Security & Native Row-Level Security (Slice 6A `RecordAccessGrant`)
 
-Security is evaluated in SQL through an inline Table-Valued Function that combines Collaboration Space membership, Space status, and forum overrides without referencing non-existent properties:
+Security is enforced natively across SQL Server and PostgreSQL via **Slice 6A `MJ: Entity Access Policies`** (`metadata/entity-access-policies/.community-entity-access-policies.json`) and **Native `RecordAccessGrant` RLS filters** (`metadata/row-level-security-filters/.row-level-security-filters.json`, `RecordAccessModel = 'RecordGrant'`):
 
-```sql
-CREATE FUNCTION [${flyway:defaultSchema}].[fnCommunityForumAccess](@UserID UNIQUEIDENTIFIER)
-RETURNS TABLE
-AS
-RETURN (
-    SELECT
-        f.ID AS ForumID,
-        f.SpaceID,
-        sa.CanSeeTeam,
-        CAST(
-            CASE
-                WHEN f.Status = N'Locked' THEN 0
-                WHEN ss.ReadOnly = 1 THEN 0
-                WHEN sa.CanContribute = 0 THEN 0
-                WHEN fm.Status = N'Muted' THEN 0
-                WHEN fr.CanCreateRootPost = 0 AND fr.CanReply = 0 THEN 0
-                WHEN f.PostingPolicy = N'ReadOnly' AND ISNULL(fr.CanConfigureForum, 0) = 0 THEN 0
-                ELSE 1
-            END AS BIT
-        ) AS CanPost,
-        CAST(ISNULL(fr.CanModerateQueue, 0) AS BIT) AS CanModerate
-    FROM [${flyway:defaultSchema}].[Forum] AS f
-    INNER JOIN [__mj_BizAppsCollaboration].[fnCollaborationAccess](@UserID) AS sa
-        ON sa.SpaceID = f.SpaceID
-    INNER JOIN [__mj_BizAppsCollaboration].[fnCollaborationSpaceStatuses]() AS ss
-        ON ss.SpaceID = f.SpaceID AND ss.Visible = 1
-    LEFT JOIN [${flyway:defaultSchema}].[ForumMember] AS fm
-        ON fm.ForumID = f.ID AND fm.UserID = @UserID
-    LEFT JOIN [${flyway:defaultSchema}].[ForumRoleType] AS fr
-        ON fr.ID = fm.ForumRoleTypeID
-    WHERE
-        (
-            f.InheritsSpaceMembers = 1
-            AND (
-                f.VisibilityBand = N'Shared'
-                OR (f.VisibilityBand = N'Team' AND sa.CanSeeTeam = 1)
-            )
-            AND (fm.ID IS NULL OR fm.Status IN (N'Active', N'Muted'))
-        )
-        OR (
-            fm.Status = N'Active'
-        )
-);
-GO
-```
+1. **`Forum.ParentForumID` Containment Closure**: Configured with `MaintainClosure: true` (`InheritanceScope = 'Containment'`, `MaxClosureDepth = 32`) maintaining `__mj.RecordHierarchyClosure` via trigger `trgForum_ParentForumID_HierarchyClosure`.
+2. **`ForumMember` → `PrincipalGroupMember` Projection**: Active `ForumMember` rows project into `__mj.PrincipalGroupMember` (`PrincipalType = 'Forum'`), mapping `CanModerateQueue` roles to Tier `0` for moderation queues.
+3. **Forum & ForumPost `RecordAccessGrant` Policies**:
+   - `Forum` grants resolve direct `Forum` principals, inherited `Space` principals (respecting `VisibilityBand` tiers `Team = 1`, `Shared = 2`), `Public` broadcast (`AnonymousReadMode = 'Full Read'` on `Shared` forums only), and `ParentForumID` `Containment` inheritance.
+   - `ForumPost` grants resolve `AuthorUserID` ownership (all statuses including drafts), Tier `0` moderation queues for non-published posts, published `VisibilityBand` forum grants, and `ParentInherit` from `Forum`.
+   - Child tables (`ForumPostTag`, `ForumPostReaction`, `ForumPostAttachment`, `ForumPostFlag`, `ForumInteractiveSession`, `ForumIdeaAllocation`) inherit visibility from their parent post via `ParentInherit` policies and native `RecordAccessGrant` filters.
+4. **Dual-Dialect RLS Predicates**: Every RLS filter ships both SQL Server (`FilterText`) and verified PostgreSQL (`PlatformVariants.FilterText.postgresql`) predicates joining `__mj.RecordAccessGrant` with `__mj.vwUserEffectivePrincipals` and blocking anonymous access when `'{{IsAnonymous}}' = '1'`. The legacy SQL table-valued function was retired in `V202612081000` (with atomic backfill-before-flip and RLS cutover strictly prior to dropping the function).
 
 ---
 
@@ -291,7 +254,7 @@ flowchart TD
   - `migrations-pg/V202611060001__v0.1.x__Baseline_Tables_And_Access.pg.sql`
   - `teardown/V1__Remove_Community_Schema.sql`
   - `teardown-pg/V1__Remove_Community_Schema.pg.sql`
-- **Exit Gate:** Schema applies cleanly on blank SQL Server and PostgreSQL databases; all 25 tables carry `__mj_CreatedAt`, `__mj_UpdatedAt`, and string collations; `fnCommunityForumAccess` passes integration verification.
+- **Exit Gate:** Schema applies cleanly on blank SQL Server and PostgreSQL databases; all 25 tables carry `__mj_CreatedAt`, `__mj_UpdatedAt`, and string collations; Slice 6A native `RecordAccessGrant` RLS policies pass dual-dialect verification.
 
 ### Wave 2: Browser-Safe EngineBase & Generated Entities
 - **Objective:** Run CodeGen to emit typed entity classes; wire `CommunityEngineBase` and subtype directories.
@@ -333,7 +296,7 @@ flowchart TD
 - **Key Artifacts:**
   - `scripts/seed-world.sql` & `scripts/seed-world.mjs` & `scripts/seed-world.pg.sql` (>=25 realistic records across 3 spaces, 7 forums, 4 tags, 11 posts, ideation allocations, and Q&A canon).
   - Integration test suite (`packages/IntegrationTests/` or package integration suites) testing:
-    - User access filtering via `fnCommunityForumAccess`.
+    - User access filtering via native Slice 6A `RecordAccessGrant` / `MJ: Entity Access Policies` RLS.
     - Ask-First deflection flow.
     - Question submission, answer verification, and epistemic status grading.
     - Quadratic ideation point allocation math.

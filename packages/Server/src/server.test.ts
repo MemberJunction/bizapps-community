@@ -388,7 +388,7 @@ describe('@mj-biz-apps/community-server services and document blocks', () => {
 
   // GraduateThreadToSpace's full provider-backed orchestration (actual Space/Task/SpaceMember
   // creation) is not exercised by this DB-less node:test runner — same documented constraint as
-  // ApplyCanonPromotion's real persistence and fnCommunityForumAccess. The CONTROL-FLOW structure
+  // ApplyCanonPromotion's real persistence and live-DB RLS verification. The CONTROL-FLOW structure
   // (prerequisite resolution strictly before any Save(), the reply/authorization rejections, the
   // deterministic role-type preference) is verified directly against the real, uncommented source.
   describe('GraduateThreadToSpace orchestration (static source verification — see comment above)', () => {
