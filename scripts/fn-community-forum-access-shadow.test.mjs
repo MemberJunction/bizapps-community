@@ -110,4 +110,21 @@ describe('retired SQL TVF regression guard (Slice 6A native RLS)', () => {
     assert.match(readinessSrc, /RecordAccessGrant/);
     assert.match(readinessSrc, /ENTITY_ACCESS_POLICIES_METADATA/);
   });
+
+  it('ensures retired verify-fn-community-forum-access.sql is replaced by Slice 6A verification', () => {
+    assert.equal(existsSync(join(REPO_ROOT, 'scripts', 'verify-fn-community-forum-access.sql')), false);
+    const slice6aSqlPath = join(REPO_ROOT, 'scripts', 'verify-slice6a-record-access.sql');
+    assert.equal(existsSync(slice6aSqlPath), true);
+    const slice6aSql = readFileSync(slice6aSqlPath, 'utf8');
+    assert.equal(/\[__mj_BizAppsCommunity\]\.\[fnCommunityForumAccess\]\s*\(/i.test(slice6aSql), false);
+    assert.match(slice6aSql, /EntityAccessPolicy/);
+    assert.match(slice6aSql, /RecordAccessGrant/);
+    assert.match(slice6aSql, /RowLevelSecurityFilter/);
+
+    const paritySrc = readFileSync(join(REPO_ROOT, 'scripts', 'verify-migration-parity.mjs'), 'utf8');
+    assert.equal(paritySrc.includes('verify-fn-community-forum-access.sql'), false);
+    assert.equal(paritySrc.includes('verifyFnCommunityForumAccessScript'), false);
+    assert.match(paritySrc, /verify-slice6a-record-access\.sql/);
+    assert.match(paritySrc, /verifySlice6aRecordAccessScript/);
+  });
 });
