@@ -388,7 +388,10 @@ describe('Slice 4 — UserInfoEngine Preference Persistence & Media Library Arch
     const libHtml = readFileSync(join(LIB_DIR, 'community-media-library.component.html'), 'utf8');
     const libCss = readFileSync(join(LIB_DIR, 'community-media-library.component.css'), 'utf8');
     const libLogicTs = readFileSync(join(LIB_DIR, 'community-media-library.ts'), 'utf8');
-    const hubTs = readFileSync(join(LIB_DIR, 'community-hub-resource.component.ts'), 'utf8');
+    const hubTs = [
+      'community-hub-resource.component.ts',
+      'community-hub-models.ts',
+    ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
     const hubHtml = readFileSync(join(LIB_DIR, 'community-hub-resource.component.html'), 'utf8');
     const publicApi = readFileSync(join(HERE, 'public-api.ts'), 'utf8');
 
@@ -429,7 +432,10 @@ describe('Slice 4 — UserInfoEngine Preference Persistence & Media Library Arch
     assert.equal(resolvedUrl, `/api/files/${fileId}`);
     assert.equal(SanitizeCommunityAttachmentUrl(resolvedUrl, 'image'), `/api/files/${fileId}`);
 
-    const hubTs = readFileSync(join(LIB_DIR, 'community-hub-resource.component.ts'), 'utf8');
+    const hubTs = [
+      'community-hub-resource.component.ts',
+      'community-hub-attachments-loader.ts',
+    ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
     assert.match(hubTs, /ResolveAuthoritativeFileUrl/);
     assert.match(hubTs, /companionVersionByFileId/);
     assert.doesNotMatch(hubTs, /entityName:\s*'MJ: Files',\s*[\r\n]+[^\}]*fields:\s*\[/);

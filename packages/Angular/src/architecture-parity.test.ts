@@ -187,8 +187,9 @@ describe('OpenApp Readiness — CommunityHubResource architecture', () => {
   });
 
   it('declares all 5 required Community Hub tabs', () => {
+    const modelsSource = stripComments(readFileSync(join(ANGULAR_SRC, 'lib', 'community-hub-models.ts'), 'utf8'));
     for (const label of ['Feed', 'Q&A', 'Ideas', 'Playbooks', 'Library']) {
-      assert.ok(componentSource.includes(`label: '${label}'`), `missing tab label "${label}"`);
+      assert.ok(modelsSource.includes(`label: '${label}'`), `missing tab label "${label}"`);
     }
   });
 

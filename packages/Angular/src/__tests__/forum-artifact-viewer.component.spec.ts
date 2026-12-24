@@ -495,7 +495,11 @@ describe('CommunityArtifactViewer — State Transitions, PinnedVersion Pass-Thro
 describe('CommunityArtifactViewerComponent — Angular Template & Wiring Verification', () => {
   const viewerTs = readFileSync(join(LIB_DIR, 'community-artifact-viewer.component.ts'), 'utf8');
   const viewerHtml = readFileSync(join(LIB_DIR, 'community-artifact-viewer.component.html'), 'utf8');
-  const hubTs = readFileSync(join(LIB_DIR, 'community-hub-resource.component.ts'), 'utf8');
+  const hubTs = [
+    'community-hub-resource.component.ts',
+    'community-hub-state-loader.ts',
+    'community-hub-state-mapper.ts',
+  ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
   const hubHtml = readFileSync(join(LIB_DIR, 'community-hub-resource.component.html'), 'utf8');
   const livingHtml = readFileSync(join(LIB_DIR, 'living-co-authoring.component.html'), 'utf8');
   const streamHtml = readFileSync(join(LIB_DIR, 'knowledge-stream.component.html'), 'utf8');
