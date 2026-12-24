@@ -21,6 +21,8 @@ export interface AskFirstDeflectionResult {
   suggestedPostTypeCode: string;
   suggestedTitle: string;
   suggestedTagSlugs: string[];
+  embeddingSource?: 'ai-engine' | 'deterministic-fallback';
+  embeddingModelName?: string | null;
 }
 
 export interface ThreadGraduationRequest {
@@ -44,6 +46,7 @@ export interface ThreadGraduationResult {
 // Node-only package. Re-exported here for existing server-side consumers.
 export { COMMUNITY_ACTION_IDS } from '@mj-biz-apps/community-core';
 export * from './custom/action-id-params.ts';
+export * from './custom/ai-engine-embedding-provider.ts';
 export * from './custom/save-or-fail.ts';
 export * from './custom/ask-first-deflection.ts';
 export * from './custom/AskFirstDeflectionAction.ts';

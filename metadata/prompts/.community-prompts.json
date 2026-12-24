@@ -92,5 +92,79 @@
       "lastModified": "2026-12-16T03:40:15.587Z",
       "checksum": "2e798e8aefea571f6a94ab266794dbb20b8dc2e01aa2693b14b5fc3d4139beb4"
     }
+  },
+  {
+    "fields": {
+      "Name": "Community: Epistemic Answer Grading",
+      "Description": "Evaluates a community Q&A answer against its question and existing canon answer, returning a structured epistemic status (Canon Verified, Novel Insight, Partially Outdated, or Conflicts With Canon), confidence score, citations, and rationale.",
+      "TypeID": "A6DA423E-F36B-1410-8DAC-00021F8B792E",
+      "CategoryID": "C67A5167-AB47-400F-90A1-9493F7F364AB",
+      "TemplateText": "@file:templates/epistemic-answer-grading.template.md",
+      "Status": "Active",
+      "ResponseFormat": "JSON",
+      "SelectionStrategy": "Specific",
+      "PowerPreference": "Lowest",
+      "ParallelizationMode": "None",
+      "MaxRetries": 1,
+      "PromptRole": "System",
+      "PromptPosition": "First",
+      "OutputType": "object",
+      "OutputExample": "{\"epistemicStatus\": \"Canon Verified\", \"confidenceScore\": 0.91, \"citationReferences\": [\"https://example.com/reference\"], \"rationaleMarkdown\": \"Directly addresses the question with corroborated citations and aligns with existing canon.\"}"
+    },
+    "relatedEntities": {
+      "MJ: AI Prompt Models": [
+        {
+          "fields": {
+            "PromptID": "@parent:ID",
+            "ModelID": "CA2A5DA9-E471-44E2-A712-48A2C9145DDB",
+            "VendorID": "@lookup:MJ: AI Vendors.Name=Google",
+            "Priority": 12,
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "072CD635-DE1B-4705-951E-C57DD9197D4F"
+          }
+        },
+        {
+          "fields": {
+            "PromptID": "@parent:ID",
+            "ModelID": "CA2A5DA9-E471-44E2-A712-48A2C9145DDB",
+            "VendorID": "@lookup:MJ: AI Vendors.Name=Vertex AI",
+            "Priority": 11,
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "F3614C52-2FF7-4923-8CA6-4D176DD03704"
+          }
+        },
+        {
+          "fields": {
+            "PromptID": "@parent:ID",
+            "ModelID": "CA2A5DA9-E471-44E2-A712-48A2C9145DDB",
+            "VendorID": "@lookup:MJ: AI Vendors.Name=OpenRouter",
+            "Priority": 10,
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "42764F5B-5306-4DFC-8678-EB18F3FB3EB9"
+          }
+        },
+        {
+          "fields": {
+            "PromptID": "@parent:ID",
+            "ModelID": "461042D2-3E2D-4978-B618-978C1B0C6D43",
+            "VendorID": "@lookup:MJ: AI Vendors.Name=OpenAI",
+            "Priority": 5,
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "70606AB1-C112-481A-9DC4-E95B044F8731"
+          }
+        }
+      ]
+    },
+    "primaryKey": {
+      "ID": "1C1419B7-A7D2-4DCC-8770-A17AF82FA7E2"
+    }
   }
 ]

@@ -15,8 +15,22 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { UserInfo } from '@memberjunction/core';
 import { GetGlobalObjectStore, IsValidUUID } from '@memberjunction/global';
-import type { PersonalizedPostScore } from '@mj-biz-apps/community-core';
+import {
+  CommunityEmbeddingPersonalizationService,
+  type CommunityMemberInteraction,
+  type MemberInterestProfile,
+  type PersonalizationCandidatePost,
+  type PersonalizationRankOptions,
+  type PersonalizedPostScore,
+} from '@mj-biz-apps/community-core';
+import {
+  AIEngineCommunityEmbeddingProvider,
+  ResolveCommunityEmbeddingProvider,
+  type AIEngineEmbeddingClientLike,
+  type CommunityEmbeddingSource,
+} from './ai-engine-embedding-provider.ts';
 
 const EPHEMERAL_SECRET_GLOBAL_KEY = '___COMMUNITY_DIGEST_REPLY_SECRET__';
 const TOKEN_STORE_GLOBAL_KEY = '___COMMUNITY_DIGEST_REPLY_TOKEN_STORE__';
@@ -1292,5 +1306,61 @@ export function RenderPersonalizedDigestEmail(params: {
     textBody: textLines.join('\n'),
     primaryReplyToAddress,
     itemCount: params.items.length,
+  };
+}
+
+export interface RankDigestPostsWithEmbeddingsInput {
+  userId: string;
+  interactions: ReadonlyArray<CommunityMemberInteraction>;
+  explicitTopicTags?: ReadonlyArray<string>;
+  candidates: ReadonlyArray<PersonalizationCandidatePost>;
+  options?: PersonalizationRankOptions;
+  contextUser?: UserInfo;
+  aiEngine?: AIEngineEmbeddingClientLike | null;
+  preferAIEngine?: boolean;
+}
+
+export interface RankDigestPostsWithEmbeddingsResult {
+  profile: MemberInterestProfile;
+  ranked: PersonalizedPostScore[];
+  embeddingSource: CommunityEmbeddingSource;
+  embeddingModelName: string | null;
+}
+
+/**
+ * Ranks personalized digest candidates using live `AIEngine` embeddings (or an explicitly
+ * configured {@link CommunityEmbeddingPersonalizationService} provider) by default, falling
+ * back cleanly to the deterministic offline vector helper only when no live embedding model
+ * is configured or invocation fails. Surfaces `embeddingSource` (`'ai-engine'` or
+ * `'deterministic-fallback'`) in the returned metadata.
+ */
+export async function RankDigestPostsWithEmbeddings(
+  input: RankDigestPostsWithEmbeddingsInput,
+): Promise<RankDigestPostsWithEmbeddingsResult> {
+  const resolved = await ResolveCommunityEmbeddingProvider({
+    contextUser: input.contextUser,
+    aiEngine: input.aiEngine,
+    preferAIEngine: input.preferAIEngine,
+    inputType: 'document',
+  });
+
+  const { profile, ranked } = await CommunityEmbeddingPersonalizationService.Instance.RankPostsForMember({
+    userId: input.userId,
+    interactions: input.interactions,
+    explicitTopicTags: input.explicitTopicTags,
+    candidates: input.candidates,
+    options: {
+      ...input.options,
+      embeddingProvider: resolved.provider,
+    },
+  });
+
+  const usedFallback =
+    resolved.provider instanceof AIEngineCommunityEmbeddingProvider && resolved.provider.UsedFallback;
+  return {
+    profile,
+    ranked,
+    embeddingSource: usedFallback ? 'deterministic-fallback' : resolved.embeddingSource,
+    embeddingModelName: usedFallback ? null : resolved.modelName,
   };
 }

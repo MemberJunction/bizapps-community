@@ -1,9 +1,16 @@
+import type { UserInfo } from '@memberjunction/core';
 import {
   CommunityEmbeddingPersonalizationService,
   CosineSimilarity,
   NormalizeVector,
   type EpistemicAnswerStatus,
 } from '@mj-biz-apps/community-core';
+import {
+  AIEngineCommunityEmbeddingProvider,
+  ResolveCommunityEmbeddingProvider,
+  type AIEngineEmbeddingClientLike,
+  type CommunityEmbeddingSource,
+} from './ai-engine-embedding-provider.ts';
 import type { AskFirstCitation, AskFirstDeflectionResult } from '../index.ts';
 
 /**
@@ -34,6 +41,12 @@ export interface AskFirstDeflectionOptions {
   semanticWeight?: number;
   /** Weight given to lexical/tag overlap in hybrid fusion. Default 0.35. */
   lexicalWeight?: number;
+  /** Optional server user context used when initializing `AIEngine`. */
+  contextUser?: UserInfo;
+  /** Optional injected `AIEngine`-compatible client (defaults to `AIEngine.Instance`). */
+  aiEngine?: AIEngineEmbeddingClientLike | null;
+  /** When `false`, skips `AIEngine` lookup and explicitly uses deterministic offline vectors. Defaults to `true`. */
+  preferAIEngine?: boolean;
 }
 
 const STOP_WORDS = new Set([
@@ -146,6 +159,8 @@ function buildDeflectionResult(
   scored: ScoredAskFirstCandidate[],
   minConfidence: number,
   maxCitations: number,
+  embeddingSource: CommunityEmbeddingSource = 'deterministic-fallback',
+  embeddingModelName: string | null = null,
 ): AskFirstDeflectionResult {
   const best = scored[0];
   if (!best || best.confidenceScore < minConfidence) {
@@ -157,6 +172,8 @@ function buildDeflectionResult(
       suggestedPostTypeCode: 'question',
       suggestedTitle: queryText.trim().slice(0, 300),
       suggestedTagSlugs: [],
+      embeddingSource,
+      ...(embeddingModelName ? { embeddingModelName } : {}),
     };
   }
 
@@ -196,6 +213,8 @@ function buildDeflectionResult(
     suggestedPostTypeCode: 'question',
     suggestedTitle: queryText.trim().slice(0, 300),
     suggestedTagSlugs,
+    embeddingSource,
+    ...(embeddingModelName ? { embeddingModelName } : {}),
   };
 }
 
@@ -234,10 +253,11 @@ export function ComputeAskFirstDeflection(
 }
 
 /**
- * Hybrid semantic + lexical Ask-First deflection search powered by
- * {@link CommunityEmbeddingPersonalizationService}. Fuses embedding cosine similarity with
- * lexical/tag overlap and applies epistemic canon boosts (`Verified > Accepted > Unverified`)
- * so paraphrased questions deflect accurately to cited canonical answers.
+ * Hybrid semantic + lexical Ask-First deflection search backed by MJ `AIEngine` embeddings
+ * (or an explicitly configured {@link CommunityEmbeddingPersonalizationService} provider),
+ * falling back cleanly to the deterministic offline vector helper only when no live embedding
+ * model/provider is available or invocation fails. Surfaces `embeddingSource` (`'ai-engine'` or
+ * `'deterministic-fallback'`) on the returned result.
  */
 export async function ComputeSemanticAskFirstDeflection(
   queryText: string,
@@ -246,7 +266,14 @@ export async function ComputeSemanticAskFirstDeflection(
 ): Promise<AskFirstDeflectionResult> {
   const trimmedQuery = queryText.trim();
   if (!trimmedQuery || candidates.length === 0) {
-    return buildDeflectionResult(queryText, [], options?.minConfidence ?? 0.35, options?.maxCitations ?? 3);
+    return buildDeflectionResult(
+      queryText,
+      [],
+      options?.minConfidence ?? 0.35,
+      options?.maxCitations ?? 3,
+      'deterministic-fallback',
+      null,
+    );
   }
 
   const minConfidence = options?.minConfidence ?? 0.35;
@@ -259,8 +286,14 @@ export async function ComputeSemanticAskFirstDeflection(
   const lexicalWeight = weightSum > 0 ? rawLexWeight / weightSum : 0.35;
 
   const personalization = CommunityEmbeddingPersonalizationService.Instance;
+  const resolved = await ResolveCommunityEmbeddingProvider({
+    contextUser: options?.contextUser,
+    aiEngine: options?.aiEngine,
+    preferAIEngine: options?.preferAIEngine,
+    inputType: 'query',
+  });
   const queryTokens = tokenize(trimmedQuery);
-  const rawQueryVector = await personalization.GetEmbeddingProvider().EmbedText(trimmedQuery);
+  const rawQueryVector = await resolved.provider.EmbedText(trimmedQuery);
   const queryVector = NormalizeVector(rawQueryVector);
   const hasQueryVectorSignal = queryVector.some((v) => Math.abs(v) > 1e-9);
 
@@ -272,13 +305,16 @@ export async function ComputeSemanticAskFirstDeflection(
       const candidateVector =
         candidate.precomputedEmbedding && candidate.precomputedEmbedding.length > 0
           ? NormalizeVector(candidate.precomputedEmbedding)
-          : await personalization.ComputePostEmbedding({
-              postId: candidate.postId,
-              title: candidate.title,
-              bodyMarkdown: candidate.bodyMarkdown,
-              topicTags: candidate.topicTags,
-              forumName: candidate.forumSlug,
-            });
+          : await personalization.ComputePostEmbedding(
+              {
+                postId: candidate.postId,
+                title: candidate.title,
+                bodyMarkdown: candidate.bodyMarkdown,
+                topicTags: candidate.topicTags,
+                forumName: candidate.forumSlug,
+              },
+              resolved.provider,
+            );
       semanticSimilarity = Math.max(0, CosineSimilarity(queryVector, candidateVector));
     }
 
@@ -300,6 +336,20 @@ export async function ComputeSemanticAskFirstDeflection(
     }
   }
 
+  const usedFallback =
+    resolved.provider instanceof AIEngineCommunityEmbeddingProvider && resolved.provider.UsedFallback;
+  const effectiveSource: CommunityEmbeddingSource = usedFallback
+    ? 'deterministic-fallback'
+    : resolved.embeddingSource;
+  const effectiveModelName = usedFallback ? null : resolved.modelName;
+
   scored.sort((a, b) => b.confidenceScore - a.confidenceScore || b.canonBoost - a.canonBoost);
-  return buildDeflectionResult(trimmedQuery, scored, minConfidence, maxCitations);
+  return buildDeflectionResult(
+    trimmedQuery,
+    scored,
+    minConfidence,
+    maxCitations,
+    effectiveSource,
+    effectiveModelName,
+  );
 }

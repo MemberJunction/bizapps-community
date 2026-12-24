@@ -5,7 +5,6 @@ import { CommunicationEngine, ProcessedMessageServer } from '@memberjunction/com
 import { BaseCommunicationProvider, Message } from '@memberjunction/communication-types';
 import { MJGlobal, RegisterClass } from '@memberjunction/global';
 import {
-  CommunityEmbeddingPersonalizationService,
   CommunityRules,
   type CommunityMemberInteraction,
   type EpistemicAnswerStatus,
@@ -19,12 +18,14 @@ import {
 } from '@mj-biz-apps/community-entities';
 import { CommunityEngineBase } from '@mj-biz-apps/community-engine-base';
 import { ParseAllowedForumIDsParam, ParseOptionalUUIDParam } from './action-id-params.ts';
+import type { AIEngineEmbeddingClientLike, CommunityEmbeddingSource } from './ai-engine-embedding-provider.ts';
 import {
   COMMUNITY_TEST_EMAIL_DRIVER_NAME,
   CommunityTestCommunicationProvider,
 } from './CommunityTestCommunicationProvider.ts';
 import {
   BuildReplyToEmailAddress,
+  RankDigestPostsWithEmbeddings,
   RenderPersonalizedDigestEmail,
   ResolveDigestReplySigningSecret,
   SignDigestReplyToken,
@@ -162,6 +163,8 @@ export interface DigestDeliverySummary {
   usedCommunicationEngine: boolean;
   dryRun: boolean;
   success: boolean;
+  embeddingSource?: CommunityEmbeddingSource;
+  embeddingModelName?: string | null;
   error?: string;
 }
 
@@ -225,6 +228,11 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
    */
   protected resolveSigningSecret(): string {
     return ResolveDigestReplySigningSecret();
+  }
+
+  /** Optional `AIEngine` client hook for isolated unit testing. Returns `undefined` to use `AIEngine.Instance`. */
+  protected resolveAIEngineClient(): AIEngineEmbeddingClientLike | null | undefined {
+    return undefined;
   }
 
   protected async InternalRunAction(params: RunActionParams): Promise<ActionResultSimple> {
@@ -310,8 +318,10 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
       );
     }
 
-    const personalization = CommunityEmbeddingPersonalizationService.Instance;
+    const preferAIEngine = parseBoolParam(paramValue(params, 'PreferAIEngine'), true);
     const deliveries: DigestDeliverySummary[] = [];
+    let lastEmbeddingSource: CommunityEmbeddingSource = 'deterministic-fallback';
+    let lastEmbeddingModelName: string | null = null;
 
     for (const recipient of recipients) {
       const recipientAuth = await this.resolveRecipientAuthorization(
@@ -372,7 +382,7 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
         authorizedPostIds,
         user,
       );
-      const { ranked } = await personalization.RankPostsForMember({
+      const { ranked, embeddingSource, embeddingModelName } = await RankDigestPostsWithEmbeddings({
         userId: recipient.ID,
         interactions,
         explicitTopicTags: recipientAuth.explicitTags,
@@ -381,7 +391,12 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
           maxItems: maxItemsPerDigest,
           maxCandidateScan: maxCandidatePosts,
         },
+        contextUser: user,
+        aiEngine: this.resolveAIEngineClient(),
+        preferAIEngine,
       });
+      lastEmbeddingSource = embeddingSource;
+      lastEmbeddingModelName = embeddingModelName;
 
       const renderItems: DigestRenderItem[] = ranked.map((r) => {
         const perm = recipientAuth.forumPermissions.get(r.post.forumId.toLowerCase());
@@ -439,6 +454,8 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
         usedCommunicationEngine: dispatchResult.usedCommunicationEngine,
         dryRun: dispatchResult.dryRun,
         success: dispatchResult.success,
+        embeddingSource,
+        embeddingModelName,
         error: dispatchResult.error,
       });
     }
@@ -451,6 +468,8 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
       { Name: 'FailedCount', Value: failedCount, Type: 'Output' },
       { Name: 'DryRun', Value: dryRun, Type: 'Output' },
       { Name: 'ProviderName', Value: providerName, Type: 'Output' },
+      { Name: 'EmbeddingSource', Value: lastEmbeddingSource, Type: 'Output' },
+      { Name: 'EmbeddingModelName', Value: lastEmbeddingModelName, Type: 'Output' },
       { Name: 'DeliveriesJSON', Value: JSON.stringify(deliveries), Type: 'Output' },
     ];
 
