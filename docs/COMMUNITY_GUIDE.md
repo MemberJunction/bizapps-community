@@ -1,6 +1,6 @@
 # BizApps Community — Feature & Architecture Showcase Guide
 
-**BizApps Community** (`@mj-biz-apps/community-*`) is an AI-native, upgrade-safe MemberJunction Open App built directly on [**BizApps Collaboration**](https://github.com/MemberJunction/bizapps-collaboration) inside schema `__mj_BizAppsCommunity`. Every discussion, verified Q&A canon entry, living synthesis, quadratic vote, and email reply lives inside your MemberJunction database under one unified permission boundary (`fnCommunityForumAccess` + `fnCollaborationAccess`) and feeds your AI agents directly.
+**BizApps Community** (`@mj-biz-apps/community-*`) is an AI-native, upgrade-safe MemberJunction Open App built directly on [**BizApps Collaboration**](https://github.com/MemberJunction/bizapps-collaboration) inside schema `__mj_BizAppsCommunity`. Every discussion, verified Q&A canon entry, living synthesis, quadratic vote, and email reply lives inside your MemberJunction database under one unified permission boundary (Slice 6A native `MJ: Entity Access Policies` / `RecordAccessGrant` / `RecordHierarchyClosure` RLS) and feeds your AI agents directly.
 
 This guide walks through each flagship capability, the underlying TypeScript / GraphQL / Action architecture, and the **American Guild of Practicing Architects (`ARCH-WORLD`)** persistent integration & showcase dataset.
 

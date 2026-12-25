@@ -91,6 +91,19 @@
     "visibility": "public",
     "sourceDirectory": "packages"
   },
+  "certification": {
+    "suiteNames": [
+      "BizApps Community Integration Tests"
+    ],
+    "worldSeedScript": "scripts/world/certify-seed-world.mjs",
+    "worldManifestPath": "world-manifest.community.json",
+    "regressionSuiteName": "BizApps Community Regression Suite",
+    "uiRegressionEnabled": true,
+    "testMetadataDirs": [
+      "metadata-optional/integration-test",
+      "metadata-optional/regression-test"
+    ]
+  },
   "categories": [
     "Business",
     "Collaboration",

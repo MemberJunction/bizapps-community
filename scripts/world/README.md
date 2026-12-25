@@ -85,6 +85,16 @@ ARCH_WORLD_MSSQL_URL="Server=...;Database=...;..." node scripts/world/arch-world
 ARCH_WORLD_PG_URL="postgres://..." node scripts/world/arch-world-loader.mjs --apply-db --dialect postgres
 ```
 
+#### Release Fortress Certification Wrapper (`certify-seed-world.mjs`)
+
+`scripts/world/certify-seed-world.mjs` is invoked by `mj test estate-certify` (via `mj-app.json` `certification.worldSeedScript`). It requires `DB_PLATFORM` (`sqlserver` or `postgres`; SQLite/in-memory fallbacks are disabled) plus the corresponding `ARCH_WORLD_*_URL` / `DATABASE_URL` or `DB_*` / `PG_*` connection settings.
+
+When resolving `pg` or `mssql`, the wrapper checks in order:
+1. `MJ_ROOT` (and `$MJ_ROOT/packages/MJAPI`) plus workspace root/parent paths.
+2. `@memberjunction/postgresql-dataprovider` / `@memberjunction/sqlserver-dataprovider` (directly or via `@memberjunction/cli`) when strict pnpm isolation does not hoist `pg`/`mssql`.
+
+If neither resolves a driver (for example in a standalone checkout without `@memberjunction/cli`), set `MJ_ROOT` to the MemberJunction monorepo/workspace root containing the driver or corresponding `@memberjunction/*-dataprovider` package.
+
 ### Mode B: Offline/CI Relational SQLite + `ArchWorldEntityProvider` Store
 
 For zero-credential CI, integration suites, and Playwright E2E verification, `LoadArchitectAssociationWorld()` uses Node's built-in `node:sqlite` (`DatabaseSync` with `PRAGMA foreign_keys = ON;`) backed by `.local-storage/arch-world.sqlite` (and JSON snapshot `.local-storage/arch-world-state.json`) alongside `ArchWorldEntityProvider`:
