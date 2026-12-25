@@ -339,8 +339,7 @@ describe('Integration check bundles & mj.config.cjs registration parity', () => 
     const cliPkg = reqFromHere.resolve('@memberjunction/cli/package.json');
     const reqFromCli = createRequire(cliPkg);
     const testingCliPkg = reqFromCli.resolve('@memberjunction/testing-cli/package.json');
-    const reqFromTestingCli = createRequire(testingCliPkg);
-    const loaderPath = reqFromTestingCli.resolve('@memberjunction/testing-cli/dist/utils/check-module-loader.js');
+    const loaderPath = join(dirname(testingCliPkg), 'dist', 'utils', 'check-module-loader.js');
     const { LoadCheckModules } = await import(pathToFileURL(loaderPath).href);
 
     const cfg = loadFreshMjConfig({});
