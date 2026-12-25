@@ -7,10 +7,13 @@
       <div class="mjc-rail-nav" role="navigation" aria-label="Community Spaces">
         @for (space of spaces; track space.id; let idx = $index) {
           <button
+            mjButton
+            Variant="flat"
+            Size="sm"
             type="button"
             class="mjc-rail-nav__item"
             [class.mjc-rail-nav__item--active]="space.id === activeSpaceFilter"
-            [attr.aria-pressed]="space.id === activeSpaceFilter"
+            [mjcPressed]="space.id === activeSpaceFilter"
             (click)="selectSpace(space.id)"
           >
             <span class="mjc-rail-nav__left">
@@ -54,6 +57,9 @@
         <span class="mjc-rail-card__heading">Topics</span>
         @if (hasActiveFilters) {
           <button
+            mjButton
+            Variant="flat"
+            Size="sm"
             type="button"
             id="mjc-commons-reset-filters-btn"
             class="mjc-link-btn"
@@ -69,10 +75,13 @@
         } @else {
           @for (topic of visibleTopics; track topic) {
             <button
+              mjButton
+              Variant="flat"
+              Size="sm"
               type="button"
               class="mjc-topic-pill"
               [class.mjc-topic-pill--active]="topic === activeTopicFilter"
-              [attr.aria-pressed]="topic === activeTopicFilter"
+              [mjcPressed]="topic === activeTopicFilter"
               (click)="selectTopic(topic)"
             >
               #{{ topic }}
@@ -82,6 +91,9 @@
       </div>
       @if (topics.length > 10) {
         <button
+          mjButton
+          Variant="flat"
+          Size="sm"
           type="button"
           class="mjc-topics-toggle"
           (click)="toggleShowAllTopics()"
@@ -100,6 +112,9 @@
         <i class="fa-solid fa-pen-to-square"></i>
       </span>
       <button
+        mjButton
+        Variant="flat"
+        Size="sm"
         type="button"
         id="mjc-quick-composer-btn"
         class="mjc-quick-composer__trigger"
@@ -108,6 +123,9 @@
         <span>Ask a question or share an update with the community...</span>
       </button>
       <button
+        mjButton
+        Variant="secondary"
+        Size="sm"
         type="button"
         id="mjc-feed-synthesize-btn"
         class="mjc-btn mjc-ai-summary-btn"
@@ -131,10 +149,13 @@
       <div class="mjc-stream-filter-bar__pills" role="group" aria-label="Stream activity type filters">
         @for (opt of streamTypeOptions; track opt.key) {
           <button
+            mjButton
+            Variant="flat"
+            Size="sm"
             type="button"
             class="mjc-filter-pill"
             [class.mjc-filter-pill--active]="opt.key === activeStreamTypeFilter"
-            [attr.aria-pressed]="opt.key === activeStreamTypeFilter"
+            [mjcPressed]="opt.key === activeStreamTypeFilter"
             (click)="selectStreamType(opt.key)"
           >
             <i [class]="opt.icon" aria-hidden="true"></i>
@@ -188,7 +209,7 @@
             }
           </div>
         </div>
-        <button type="button" class="mjc-btn mjc-btn--ghost" (click)="resetAllFilters()">
+        <button mjButton Variant="flat" Size="sm" type="button" class="mjc-btn mjc-btn--ghost" (click)="resetAllFilters()">
           Show All Spaces
         </button>
       </mj-card>
@@ -198,10 +219,13 @@
         <div class="mjc-space-directory__grid">
           @for (space of featuredSpaces; track space.id; let idx = $index) {
             <button
+              mjButton
+              Variant="flat"
+              Size="sm"
               type="button"
               class="mjc-space-tile"
               [class.mjc-space-tile--active]="space.id === activeSpaceFilter"
-              [attr.aria-pressed]="space.id === activeSpaceFilter"
+              [mjcPressed]="space.id === activeSpaceFilter"
               (click)="selectSpace(space.id)"
             >
               @if (hasRenderableAvatar(space)) {
@@ -254,10 +278,10 @@
           Try clearing active space or topic filters, or start a new post.
         </p>
         <div mjCardFooter class="mjc-empty-stream__actions">
-          <button type="button" class="mjc-btn mjc-btn--secondary" (click)="resetAllFilters()">
+          <button mjButton Variant="secondary" Size="sm" type="button" class="mjc-btn mjc-btn--secondary" (click)="resetAllFilters()">
             Reset Filters
           </button>
-          <button type="button" class="mjc-btn mjc-btn--primary" (click)="openComposer()">
+          <button mjButton Variant="primary" Size="sm" type="button" class="mjc-btn mjc-btn--primary" (click)="openComposer()">
             + New Post
           </button>
         </div>
@@ -278,10 +302,13 @@
               <!-- LEFT VERTICAL UPVOTE COLUMN (matches Modern Commons mockup) -->
               <div class="mjc-stream-card__vote-col">
                 <button
+                  mjButton
+                  Variant="flat"
+                  Size="sm"
                   type="button"
                   class="mjc-upvote-btn"
                   [class.mjc-upvote-btn--active]="item.upvotedByMe"
-                  [attr.aria-pressed]="item.upvotedByMe"
+                  [mjcPressed]="item.upvotedByMe"
                   [attr.title]="'Upvote ' + item.title"
                   (click)="upvoteItem($event, item.id)"
                 >
@@ -340,7 +367,7 @@
                 </div>
 
                 <h3 class="mjc-stream-card__title">
-                  <button type="button" class="mjc-stream-card__title-btn" (click)="inspectItem(item.id)">
+                  <button mjButton Variant="flat" Size="sm" type="button" class="mjc-stream-card__title-btn" (click)="inspectItem(item.id)">
                     {{ item.title }}
                   </button>
                 </h3>
@@ -363,6 +390,9 @@
                   <div class="mjc-tag-row">
                     @for (tag of item.tags; track tag) {
                       <button
+                        mjButton
+                        Variant="flat"
+                        Size="sm"
                         type="button"
                         class="mjc-tag-chip"
                         [class.mjc-tag-chip--active]="tag === activeTopicFilter"
@@ -387,6 +417,9 @@
               </div>
               <div class="mjc-card-actions">
                 <button
+                  mjButton
+                  Variant="flat"
+                  Size="sm"
                   type="button"
                   class="mjc-btn mjc-btn--ghost mjc-expand-btn"
                   [class.mjc-expand-btn--active]="isItemExpanded(item.id)"
@@ -398,6 +431,9 @@
                   <span class="mjc-reply-count">({{ item.replyCount }})</span>
                 </button>
                 <button
+                  mjButton
+                  Variant="flat"
+                  Size="sm"
                   type="button"
                   class="mjc-btn mjc-btn--ghost mjc-ai-summary-btn"
                   [disabled]="isSynthesizing"
@@ -408,6 +444,9 @@
                 </button>
                 @if (hasArtifactViewerTarget(item)) {
                   <button
+                    mjButton
+                    Variant="secondary"
+                    Size="sm"
                     type="button"
                     class="mjc-btn mjc-btn--secondary mjc-view-artifact-btn"
                     (click)="openArtifactViewer(item)"
@@ -417,6 +456,9 @@
                   </button>
                 }
                 <button
+                  mjButton
+                  Variant="flat"
+                  Size="sm"
                   type="button"
                   class="mjc-btn mjc-btn--ghost mjc-inspect-btn"
                   (click)="inspectItem(item.id)"
@@ -437,6 +479,9 @@
                   </span>
                   <div class="mjc-inline-thread__actions">
                     <button
+                      mjButton
+                      Variant="secondary"
+                      Size="sm"
                       type="button"
                       class="mjc-btn mjc-btn--secondary"
                       [disabled]="item.graduatedToDeliverable"
@@ -446,6 +491,9 @@
                       <span>{{ item.graduatedToDeliverable ? 'Working Group Active' : 'Start Working Group' }}</span>
                     </button>
                     <button
+                      mjButton
+                      Variant="flat"
+                      Size="sm"
                       type="button"
                       class="mjc-btn mjc-btn--ghost"
                       (click)="inspectItem(item.id)"
@@ -470,6 +518,9 @@
                         }
                         <div class="mjc-inline-synthesis__actions">
                           <button
+                            mjButton
+                            Variant="flat"
+                            Size="sm"
                             type="button"
                             class="mjc-btn mjc-btn--ghost mjc-btn--xs mjc-inline-resynthesize-btn"
                             [disabled]="isSynthesizing"
@@ -532,6 +583,9 @@
                       (ngModelChange)="setInlineReplyDraft(item.id, $event)"
                     />
                     <button
+                      mjButton
+                      Variant="primary"
+                      Size="sm"
                       type="submit"
                       class="mjc-btn mjc-btn--primary"
                       [disabled]="!getInlineReplyDraft(item.id).trim() || !!getInlineReplyAttachmentError(item.id)"
@@ -604,6 +658,10 @@
       </div>
       <div mjCardFooter class="mjc-rail-card__footer">
         <button
+          mjButton
+          Variant="secondary"
+          Size="sm"
+          [FullWidth]="true"
           type="button"
           id="mjc-rail-open-digest-btn"
           class="mjc-btn mjc-btn--secondary mjc-btn--full"
@@ -636,6 +694,10 @@
       </div>
       <div mjCardFooter class="mjc-rail-card__footer">
         <button
+          mjButton
+          Variant="secondary"
+          Size="sm"
+          [FullWidth]="true"
           type="button"
           id="mjc-rail-open-ideation-btn"
           class="mjc-btn mjc-btn--secondary mjc-btn--full"
@@ -658,11 +720,14 @@
                 <div class="mjc-session-item__meta">{{ session.scheduleLabel }} · {{ session.groupLabel }}</div>
               </div>
               <button
+                mjButton
+                Variant="outline"
+                Size="sm"
                 mjRowTrailing
                 type="button"
                 class="mjc-rsvp-btn"
                 [class.mjc-rsvp-btn--active]="session.rsvped"
-                [attr.aria-pressed]="session.rsvped"
+                [mjcPressed]="session.rsvped"
                 (click)="toggleRsvp(session.id)"
               >
                 {{ session.rsvped ? 'Going' : 'RSVP' }}

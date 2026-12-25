@@ -22,20 +22,23 @@ import type {
 } from '@mj-biz-apps/community-entities';
 import type { ResolvedCommunityArtifactMetadata } from './community-artifact-viewer.ts';
 import type { CommunityHubTabKey } from './community-hub-preferences.ts';
+import {
+  ComputeNextTrapFocusTarget,
+  type CommunitySpaceDirectoryItem,
+  type CommunitySpaceFilterId,
+} from '@mj-biz-apps/community-ng-widgets/pure';
 import { StripMarkdownToPlainText } from './community-markdown.ts';
+
+export {
+  ComputeNextTrapFocusTarget,
+  type CommunitySpaceDirectoryItem,
+  type CommunitySpaceFilterId,
+};
 
 function toPlainExcerpt(markdown: string | null | undefined, maxLength = 190): string {
   const plain = StripMarkdownToPlainText(markdown);
   return plain.length > maxLength ? `${plain.slice(0, maxLength).trimEnd()}...` : plain;
 }
-
-export type CommunitySpaceFilterId =
-  | 'all'
-  | 'architecture-standards'
-  | 'product-ideation'
-  | 'operations-playbooks'
-  | 'governance-rfcs'
-  | (string & {});
 
 export type CommunityStreamTypeFilter =
   | 'all'
@@ -51,18 +54,6 @@ export type AskShareEntryType = 'Question' | 'Discussion Post' | 'Playbook Note'
 export type CommunityBadgeTone = 'success' | 'warning' | 'danger' | 'brand' | 'neutral';
 
 export const DEFAULT_COMMUNITY_SPACE_ICON_CLASS = 'fa-solid fa-people-roof' as const;
-
-export interface CommunitySpaceDirectoryItem {
-  id: CommunitySpaceFilterId;
-  name: string;
-  category: string;
-  description: string;
-  badge?: string;
-  imageUrl?: string | null;
-  bannerImageUrl?: string | null;
-  iconClass?: string | null;
-  color?: string | null;
-}
 
 export interface CommunityStreamTypeOption {
   key: CommunityStreamTypeFilter;
@@ -1844,31 +1835,6 @@ export async function PersistAskSharePost(params: PersistAskShareParams): Promis
     resolvedForumId: authorizedForumId,
     createdItem,
   };
-}
-
-export function ComputeNextTrapFocusTarget<T>(
-  focusables: ReadonlyArray<T>,
-  activeElement: T | null,
-  shiftKey: boolean,
-): T | null {
-  if (focusables.length === 0) {
-    return null;
-  }
-  const first = focusables[0];
-  const last = focusables[focusables.length - 1];
-  const currentIndex = activeElement ? focusables.indexOf(activeElement) : -1;
-
-  if (shiftKey) {
-    if (currentIndex <= 0) {
-      return last;
-    }
-    return focusables[currentIndex - 1];
-  }
-
-  if (currentIndex < 0 || currentIndex >= focusables.length - 1) {
-    return first;
-  }
-  return focusables[currentIndex + 1];
 }
 
 const SAFE_ICON_CLASS_REGEX = /^[a-zA-Z0-9_-]+(?:\s+[a-zA-Z0-9_-]+)*$/;

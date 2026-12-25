@@ -91,6 +91,8 @@ export const COMMUNITY_WIDGET_STYLES = `
     color: var(--mj-text-secondary);
     border-radius: var(--mj-radius-sm, 6px);
     padding: 4px 8px;
+    min-width: 0;
+    min-height: 0;
     font-size: var(--mj-text-xs, 0.75rem);
     cursor: pointer;
   }
@@ -124,8 +126,12 @@ export const COMMUNITY_WIDGET_STYLES = `
   .mjc-dw__row {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
     gap: 2px;
     width: 100%;
+    min-height: 0;
+    white-space: normal;
     text-align: left;
     border: 1px solid var(--mj-border-default);
     background: var(--mj-bg-surface);
@@ -209,10 +215,12 @@ export const COMMUNITY_WIDGET_STYLES = `
     color: var(--mj-text-secondary);
     border-radius: 999px;
     padding: 2px 10px;
+    min-height: 0;
     font-size: var(--mj-text-xs, 0.75rem);
     cursor: pointer;
   }
-  .mjc-dw__pill--active {
+  .mjc-dw__pill.mjc-dw__pill--active,
+  .mjc-dw__pill.mjc-dw__pill--active:hover:not(:disabled) {
     border-color: var(--mj-brand-primary);
     background: var(--mj-status-info-bg);
     color: var(--mj-status-info-text);
