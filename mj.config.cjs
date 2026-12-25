@@ -32,9 +32,9 @@ module.exports = {
   ...(dbPlatform ? { dbPlatform } : {}),
   dbHost: process.env.DB_HOST || (dbPlatform === 'postgresql' ? process.env.PG_HOST : undefined) || 'localhost',
   dbPort: Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : defaultPort,
-  dbDatabase: process.env.DB_DATABASE || (dbPlatform === 'postgresql' ? process.env.PG_DATABASE : undefined),
-  dbUsername: process.env.DB_USERNAME || (dbPlatform === 'postgresql' ? process.env.PG_USER : undefined),
-  dbPassword: process.env.DB_PASSWORD || (dbPlatform === 'postgresql' ? process.env.PG_PASSWORD : undefined),
+  dbDatabase: process.env.DB_DATABASE || (dbPlatform === 'postgresql' ? process.env.PG_DATABASE : undefined) || '',
+  dbUsername: process.env.DB_USERNAME || (dbPlatform === 'postgresql' ? process.env.PG_USER : undefined) || '',
+  dbPassword: process.env.DB_PASSWORD || (dbPlatform === 'postgresql' ? process.env.PG_PASSWORD : undefined) || '',
   dbTrustServerCertificate:
     process.env.DB_TRUST_SERVER_CERTIFICATE === '1' ||
     process.env.DB_TRUST_SERVER_CERTIFICATE === 'true',

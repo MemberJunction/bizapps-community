@@ -32,7 +32,7 @@ Declarative metadata lives in [`metadata/user-views/.builtin-views.json`](../met
 
 ## Security, Administration & Customization
 
-- **Database-Enforced Community & Space RLS (`fnCommunityForumAccess` + `fnCollaborationAccess`):** Every built-in view is owned by the platform `System` user (`not.set@nowhere.com`) and granted read-only `View` permission to the `UI` role. All queries, pivots, charts, and Master-Detail expansions enforce the viewer's exact SQL row-level security scope across `Shared`, `Team`, and `PrivateForum` boundaries.
+- **Database-Enforced Community & Space RLS (Slice 6A native `MJ: Entity Access Policies` / `RecordAccessGrant` / `RecordHierarchyClosure` RLS):** Every built-in view is owned by the platform `System` user (`not.set@nowhere.com`) and granted read-only `View` permission to the `UI` role. All queries, pivots, charts, and Master-Detail expansions enforce the viewer's exact SQL row-level security scope across `Shared`, `Team`, and `PrivateForum` boundaries.
 - **Hide a View Globally:** Administrators (`User.Type = 'Owner'`) can open **Data Explorer → Configure View → Properties** and set **`IsShared = false`** to turn off any built-in view for non-owner users without deleting the record.
 - **Restrict to Specific Roles:** Open **Configure View → Sharing** (`MJ: Resource Permissions`), revoke the `UI` role grant, and assign `View` only to designated community managers or moderators.
 - **Customize Upgrade-Safely (`Save As`):** Open any built-in view and click **Save As** to save a custom copy with your own filters or columns while keeping shipped metadata cleanly upgradeable.
