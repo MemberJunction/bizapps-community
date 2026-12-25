@@ -187,8 +187,9 @@ describe('OpenApp Readiness — CommunityHubResource architecture', () => {
   });
 
   it('declares all 5 required Community Hub tabs', () => {
+    const modelsSource = stripComments(readFileSync(join(ANGULAR_SRC, 'lib', 'community-hub-models.ts'), 'utf8'));
     for (const label of ['Feed', 'Q&A', 'Ideas', 'Playbooks', 'Library']) {
-      assert.ok(componentSource.includes(`label: '${label}'`), `missing tab label "${label}"`);
+      assert.ok(modelsSource.includes(`label: '${label}'`), `missing tab label "${label}"`);
     }
   });
 
@@ -213,21 +214,29 @@ describe('OpenApp Readiness — CommunityHubResource architecture', () => {
   });
 
   it('implements the WAI-ARIA tablist keyboard handler (ArrowRight/ArrowLeft/Home/End/Enter/Space)', () => {
+    const digestSource = stripComments(
+      readFileSync(join(ANGULAR_SRC, 'lib', 'community-hub-digest.ts'), 'utf8'),
+    );
+    const combined = `${componentSource}\n${digestSource}`;
     assert.match(componentSource, /public OnTabKeydown\(event: KeyboardEvent, currentKey: CommunityHubTabKey\)/);
     for (const key of ["'ArrowRight'", "'ArrowLeft'", "'Home'", "'End'", "'Enter'"]) {
-      assert.ok(componentSource.includes(key), `OnTabKeydown is missing a case for ${key}`);
+      assert.ok(combined.includes(key), `OnTabKeydown is missing a case for ${key}`);
     }
   });
 
   it('implements a keyboard-accessible idea selector (CR-16): native <button> with roving tabindex and an ArrowUp/ArrowDown/Home/End/Enter/Space handler', () => {
     const template = readFileSync(join(ANGULAR_SRC, 'lib', 'community-hub-resource.component.html'), 'utf8');
+    const digestSource = stripComments(
+      readFileSync(join(ANGULAR_SRC, 'lib', 'community-hub-digest.ts'), 'utf8'),
+    );
+    const combined = `${componentSource}\n${digestSource}`;
     assert.match(template, /<button[^>]*role="option"/s, 'idea selector must be a native <button>, not a bare clickable <li>');
     assert.match(template, /\(keydown\)="OnIdeaKeydown\(\$event, idea\.id\)"/);
     assert.match(template, /\[attr\.tabindex\]="idea\.id === focusedIdeaId \? 0 : -1"/);
 
     assert.match(componentSource, /public OnIdeaKeydown\(event: KeyboardEvent, currentIdeaId: string\)/);
     for (const key of ["'ArrowDown'", "'ArrowUp'", "'Home'", "'End'", "'Enter'"]) {
-      assert.ok(componentSource.includes(key), `OnIdeaKeydown is missing a case for ${key}`);
+      assert.ok(combined.includes(key), `OnIdeaKeydown is missing a case for ${key}`);
     }
   });
 

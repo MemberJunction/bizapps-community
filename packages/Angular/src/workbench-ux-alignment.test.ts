@@ -34,7 +34,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const LIB_DIR = join(HERE, 'lib');
 
 describe('Slice 1 Polish — Active Campaign Budget Initialization & ExportDigestPDF Preservation', () => {
-  const hubTs = readFileSync(join(LIB_DIR, 'community-hub-resource.component.ts'), 'utf8');
+  const hubTs = [
+    'community-hub-resource.component.ts',
+    'community-hub-state-loader.ts',
+    'community-hub-wave2-loader.ts',
+    'community-hub-ideation-state.ts',
+    'community-hub-qa-controller.ts',
+    'community-hub-actions-service.ts',
+  ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
   const hubHtml = readFileSync(join(LIB_DIR, 'community-hub-resource.component.html'), 'utf8');
   const hubCss = readFileSync(join(LIB_DIR, 'community-hub-resource.component.css'), 'utf8');
 
@@ -47,7 +54,7 @@ describe('Slice 1 Polish — Active Campaign Budget Initialization & ExportDiges
     assert.equal(NormalizeCampaignBudget(150), 150);
 
     assert.match(hubTs, /NormalizeCampaignBudget\(c\.DefaultBudgetPoints/);
-    assert.match(hubTs, /ComputeIdeationWalletSummary\(this\.visibleIdeationItems,\s*this\.activeCampaign\.budgetPoints\)/);
+    assert.match(hubTs, /ComputeIdeationWalletSummary\(\[\.\.\.params\.visibleItems\],\s*params\.budgetPoints\)/);
   });
 
   it('retains Community.ExportDigestPDF action wiring and active tab hover specificity fix', () => {
@@ -306,7 +313,14 @@ describe('Slice 2 UX Alignment — Living Co-Authoring & Interactive Mini-Apps W
 });
 
 describe('Slice 2 — Graduation/Canon GraphQL Bridge & Idea PostType Fix', () => {
-  const hubTs = readFileSync(join(LIB_DIR, 'community-hub-resource.component.ts'), 'utf8');
+  const hubTs = [
+    'community-hub-resource.component.ts',
+    'community-hub-state-loader.ts',
+    'community-hub-wave2-loader.ts',
+    'community-hub-ideation-state.ts',
+    'community-hub-qa-controller.ts',
+    'community-hub-actions-service.ts',
+  ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
   const rootPostId = '11111111-1111-4111-8111-111111111111';
   const questionId = '22222222-2222-4222-8222-222222222222';
   const answerId = '33333333-3333-4333-8333-333333333333';
