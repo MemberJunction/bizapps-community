@@ -1,9 +1,18 @@
+import type { UserInfo } from '@memberjunction/core';
 import {
   CommunityEmbeddingPersonalizationService,
   CosineSimilarity,
+  DeterministicSemanticEmbeddingProvider,
   NormalizeVector,
   type EpistemicAnswerStatus,
+  type ICommunityEmbeddingProvider,
 } from '@mj-biz-apps/community-core';
+import {
+  AIEngineCommunityEmbeddingProvider,
+  ResolveCommunityEmbeddingProvider,
+  type AIEngineEmbeddingClientLike,
+  type CommunityEmbeddingSource,
+} from './ai-engine-embedding-provider.ts';
 import type { AskFirstCitation, AskFirstDeflectionResult } from '../index.ts';
 
 /**
@@ -34,6 +43,12 @@ export interface AskFirstDeflectionOptions {
   semanticWeight?: number;
   /** Weight given to lexical/tag overlap in hybrid fusion. Default 0.35. */
   lexicalWeight?: number;
+  /** Optional server user context used when initializing `AIEngine`. */
+  contextUser?: UserInfo;
+  /** Optional injected `AIEngine`-compatible client (defaults to `AIEngine.Instance`). */
+  aiEngine?: AIEngineEmbeddingClientLike | null;
+  /** When `false`, skips `AIEngine` lookup and explicitly uses deterministic offline vectors. Defaults to `true`. */
+  preferAIEngine?: boolean;
 }
 
 const STOP_WORDS = new Set([
@@ -146,6 +161,8 @@ function buildDeflectionResult(
   scored: ScoredAskFirstCandidate[],
   minConfidence: number,
   maxCitations: number,
+  embeddingSource: CommunityEmbeddingSource = 'deterministic-fallback',
+  embeddingModelName: string | null = null,
 ): AskFirstDeflectionResult {
   const best = scored[0];
   if (!best || best.confidenceScore < minConfidence) {
@@ -157,6 +174,8 @@ function buildDeflectionResult(
       suggestedPostTypeCode: 'question',
       suggestedTitle: queryText.trim().slice(0, 300),
       suggestedTagSlugs: [],
+      embeddingSource,
+      ...(embeddingModelName ? { embeddingModelName } : {}),
     };
   }
 
@@ -196,6 +215,8 @@ function buildDeflectionResult(
     suggestedPostTypeCode: 'question',
     suggestedTitle: queryText.trim().slice(0, 300),
     suggestedTagSlugs,
+    embeddingSource,
+    ...(embeddingModelName ? { embeddingModelName } : {}),
   };
 }
 
@@ -233,58 +254,44 @@ export function ComputeAskFirstDeflection(
   return buildDeflectionResult(queryText, scored, minConfidence, maxCitations);
 }
 
-/**
- * Hybrid semantic + lexical Ask-First deflection search powered by
- * {@link CommunityEmbeddingPersonalizationService}. Fuses embedding cosine similarity with
- * lexical/tag overlap and applies epistemic canon boosts (`Verified > Accepted > Unverified`)
- * so paraphrased questions deflect accurately to cited canonical answers.
- */
-export async function ComputeSemanticAskFirstDeflection(
-  queryText: string,
-  candidates: ReadonlyArray<AskFirstCandidate>,
-  options?: AskFirstDeflectionOptions,
-): Promise<AskFirstDeflectionResult> {
-  const trimmedQuery = queryText.trim();
-  if (!trimmedQuery || candidates.length === 0) {
-    return buildDeflectionResult(queryText, [], options?.minConfidence ?? 0.35, options?.maxCitations ?? 3);
-  }
-
-  const minConfidence = options?.minConfidence ?? 0.35;
-  const maxCitations = Math.max(1, options?.maxCitations ?? 3);
-  const maxScan = Math.max(1, Math.min(500, Math.floor(options?.maxCandidateScan ?? 200)));
-  const rawSemWeight = options?.semanticWeight ?? 0.65;
-  const rawLexWeight = options?.lexicalWeight ?? 0.35;
-  const weightSum = rawSemWeight + rawLexWeight;
-  const semanticWeight = weightSum > 0 ? rawSemWeight / weightSum : 0.65;
-  const lexicalWeight = weightSum > 0 ? rawLexWeight / weightSum : 0.35;
-
+async function scoreCandidatesWithProvider(params: {
+  trimmedQuery: string;
+  candidates: ReadonlyArray<AskFirstCandidate>;
+  provider: ICommunityEmbeddingProvider;
+  maxScan: number;
+  semanticWeight: number;
+  lexicalWeight: number;
+}): Promise<ScoredAskFirstCandidate[]> {
   const personalization = CommunityEmbeddingPersonalizationService.Instance;
-  const queryTokens = tokenize(trimmedQuery);
-  const rawQueryVector = await personalization.GetEmbeddingProvider().EmbedText(trimmedQuery);
+  const queryTokens = tokenize(params.trimmedQuery);
+  const rawQueryVector = await params.provider.EmbedText(params.trimmedQuery);
   const queryVector = NormalizeVector(rawQueryVector);
   const hasQueryVectorSignal = queryVector.some((v) => Math.abs(v) > 1e-9);
 
   const scored: ScoredAskFirstCandidate[] = [];
-  for (const candidate of candidates.slice(0, maxScan)) {
+  for (const candidate of params.candidates.slice(0, params.maxScan)) {
     const lexicalOverlap = computeLexicalAndTagScore(queryTokens, candidate);
     let semanticSimilarity = 0;
     if (hasQueryVectorSignal) {
       const candidateVector =
         candidate.precomputedEmbedding && candidate.precomputedEmbedding.length > 0
           ? NormalizeVector(candidate.precomputedEmbedding)
-          : await personalization.ComputePostEmbedding({
-              postId: candidate.postId,
-              title: candidate.title,
-              bodyMarkdown: candidate.bodyMarkdown,
-              topicTags: candidate.topicTags,
-              forumName: candidate.forumSlug,
-            });
+          : await personalization.ComputePostEmbedding(
+              {
+                postId: candidate.postId,
+                title: candidate.title,
+                bodyMarkdown: candidate.bodyMarkdown,
+                topicTags: candidate.topicTags,
+                forumName: candidate.forumSlug,
+              },
+              params.provider,
+            );
       semanticSimilarity = Math.max(0, CosineSimilarity(queryVector, candidateVector));
     }
 
     const fusedBase =
       hasQueryVectorSignal && semanticSimilarity > 0
-        ? semanticWeight * semanticSimilarity + lexicalWeight * lexicalOverlap
+        ? params.semanticWeight * semanticSimilarity + params.lexicalWeight * lexicalOverlap
         : lexicalOverlap;
     const canonBoost = ComputeEpistemicCanonBoost(candidate);
     const confidenceScore = Math.min(1, fusedBase * canonBoost);
@@ -301,5 +308,86 @@ export async function ComputeSemanticAskFirstDeflection(
   }
 
   scored.sort((a, b) => b.confidenceScore - a.confidenceScore || b.canonBoost - a.canonBoost);
-  return buildDeflectionResult(trimmedQuery, scored, minConfidence, maxCitations);
+  return scored;
+}
+
+/**
+ * Hybrid semantic + lexical Ask-First deflection search backed by MJ `AIEngine` embeddings
+ * (or an explicitly configured {@link CommunityEmbeddingPersonalizationService} provider),
+ * falling back cleanly to the deterministic offline vector helper only when no live embedding
+ * model/provider is available or invocation fails. On an `AIEngine` failure (including partial
+ * failures partway through candidate scoring), reruns the entire operation with the
+ * deterministic provider so vector spaces are never mixed and fallback vectors are never cached
+ * under the `AIEngine` key.
+ */
+export async function ComputeSemanticAskFirstDeflection(
+  queryText: string,
+  candidates: ReadonlyArray<AskFirstCandidate>,
+  options?: AskFirstDeflectionOptions,
+): Promise<AskFirstDeflectionResult> {
+  const trimmedQuery = queryText.trim();
+  if (!trimmedQuery || candidates.length === 0) {
+    return buildDeflectionResult(
+      queryText,
+      [],
+      options?.minConfidence ?? 0.35,
+      options?.maxCitations ?? 3,
+      'deterministic-fallback',
+      null,
+    );
+  }
+
+  const minConfidence = options?.minConfidence ?? 0.35;
+  const maxCitations = Math.max(1, options?.maxCitations ?? 3);
+  const maxScan = Math.max(1, Math.min(500, Math.floor(options?.maxCandidateScan ?? 200)));
+  const rawSemWeight = options?.semanticWeight ?? 0.65;
+  const rawLexWeight = options?.lexicalWeight ?? 0.35;
+  const weightSum = rawSemWeight + rawLexWeight;
+  const semanticWeight = weightSum > 0 ? rawSemWeight / weightSum : 0.65;
+  const lexicalWeight = weightSum > 0 ? rawLexWeight / weightSum : 0.35;
+
+  const resolved = await ResolveCommunityEmbeddingProvider({
+    contextUser: options?.contextUser,
+    aiEngine: options?.aiEngine,
+    preferAIEngine: options?.preferAIEngine,
+    inputType: 'query',
+  });
+
+  let scored: ScoredAskFirstCandidate[];
+  let effectiveSource: CommunityEmbeddingSource = resolved.embeddingSource;
+  let effectiveModelName: string | null = resolved.modelName;
+
+  try {
+    scored = await scoreCandidatesWithProvider({
+      trimmedQuery,
+      candidates,
+      provider: resolved.provider,
+      maxScan,
+      semanticWeight,
+      lexicalWeight,
+    });
+  } catch (err) {
+    if (!(resolved.provider instanceof AIEngineCommunityEmbeddingProvider)) {
+      throw err;
+    }
+    scored = await scoreCandidatesWithProvider({
+      trimmedQuery,
+      candidates,
+      provider: new DeterministicSemanticEmbeddingProvider(),
+      maxScan,
+      semanticWeight,
+      lexicalWeight,
+    });
+    effectiveSource = 'deterministic-fallback';
+    effectiveModelName = null;
+  }
+
+  return buildDeflectionResult(
+    trimmedQuery,
+    scored,
+    minConfidence,
+    maxCitations,
+    effectiveSource,
+    effectiveModelName,
+  );
 }

@@ -1,0 +1,516 @@
+[
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forums",
+      "Name": "Forums — Community Directory & Channel Hierarchy",
+      "Description": "Interactive channel hierarchy mapping community forums and sub-forums by ParentForumID, with one-click switching to a ForumType-grouped Cards catalog and Master-Detail Grid inspection of Posts, Members, and Subscriptions.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"Sequence\",\"direction\":\"asc\"},{\"field\":\"Name\",\"direction\":\"asc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Hierarchy",
+      "GridState": {
+        "sortSettings": [
+          { "field": "Sequence", "dir": "asc" },
+          { "field": "Name", "dir": "asc" }
+        ],
+        "columnSettings": [
+          { "Name": "Name", "DisplayName": "Forum", "orderIndex": 0, "width": 240, "pinned": "left" },
+          { "Name": "ForumType", "DisplayName": "Forum Type", "orderIndex": 1, "width": 150 },
+          { "Name": "ParentForum", "DisplayName": "Parent Forum", "orderIndex": 2, "width": 190 },
+          { "Name": "VisibilityBand", "DisplayName": "Visibility", "orderIndex": 3, "width": 120 },
+          { "Name": "PostingPolicy", "DisplayName": "Policy", "orderIndex": 4, "width": 115 },
+          { "Name": "Status", "DisplayName": "Status", "orderIndex": 5, "width": 100 },
+          { "Name": "InheritsSpaceMembers", "DisplayName": "Inherits Space", "orderIndex": 6, "width": 120, "format": { "type": "boolean", "booleanDisplay": "icon" } },
+          { "Name": "AnonymousReadMode", "DisplayName": "Public Read", "orderIndex": 7, "width": 120 },
+          { "Name": "Description", "DisplayName": "Description", "orderIndex": 8, "width": 300 }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Hierarchy",
+            "config": {
+              "parentField": "ParentForumID",
+              "nameField": "Name",
+              "subtitleField": "ForumType",
+              "iconField": "Icon",
+              "colorField": "ColorHex",
+              "orientation": "left-to-right",
+              "nodeStyle": "card",
+              "initialExpandDepth": 3,
+              "allowDragDropReparent": false,
+              "showSearch": true
+            }
+          },
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Cards",
+            "config": {
+              "layout": "masonry",
+              "titleField": "Name",
+              "subtitleField": "ForumType",
+              "descriptionField": "Description",
+              "badgeField": "VisibilityBand",
+              "footerFields": ["Status", "PostingPolicy", "InheritsSpaceMembers"],
+              "groupByField": "ForumType",
+              "showQuickActions": true,
+              "enableMultiSelect": false
+            }
+          },
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Grid",
+            "config": {
+              "density": "comfortable",
+              "showColumnFilters": false,
+              "conditionalFormatRules": [
+                { "id": "frm-active", "field": "Status", "style": "badge", "op": "eq", "value": "Active", "tone": "success" },
+                { "id": "frm-locked", "field": "Status", "style": "badge", "op": "eq", "value": "Locked", "tone": "warning" },
+                { "id": "frm-archived", "field": "Status", "style": "badge", "op": "eq", "value": "Archived", "tone": "neutral" }
+              ],
+              "masterDetail": {
+                "enabled": true,
+                "layout": "tabbed",
+                "maxDepth": 3,
+                "allowMultipleExpanded": true,
+                "panels": [
+                  {
+                    "id": "frm-subforums",
+                    "type": "self-hierarchy",
+                    "title": "Sub-Forums",
+                    "parentKeyField": "ParentForumID",
+                    "showEmptyChildrenState": true,
+                    "maxRows": 50
+                  },
+                  {
+                    "id": "frm-posts",
+                    "type": "related-view",
+                    "title": "Forum Posts",
+                    "relatedEntityName": "MJ_BizApps_Community: Forum Posts",
+                    "foreignKeyField": "ForumID",
+                    "viewType": "Grid",
+                    "maxRows": 100
+                  },
+                  {
+                    "id": "frm-members",
+                    "type": "related-view",
+                    "title": "Forum Members",
+                    "relatedEntityName": "MJ_BizApps_Community: Forum Members",
+                    "foreignKeyField": "ForumID",
+                    "viewType": "Grid",
+                    "maxRows": 100
+                  },
+                  {
+                    "id": "frm-subscriptions",
+                    "type": "related-view",
+                    "title": "Subscriptions",
+                    "relatedEntityName": "MJ_BizApps_Community: Forum Subscriptions",
+                    "foreignKeyField": "ForumID",
+                    "viewType": "Grid",
+                    "maxRows": 50
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "F9F257A0-3C1E-4E05-AA10-5BB2B5B2B30E"
+    }
+  },
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "Name": "Forum Posts — Discussions & Engagement Console",
+      "Description": "Master-Detail discussion operations grid of root community threads with engagement totals, status badges, nested Thread Replies, Topic Tags, Reactions, and Moderation Flags, plus a switchable Status Kanban board.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": [
+          { "field": "ReplyDepth", "operator": "eq", "value": 0 }
+        ]
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"LastActivityAt\",\"direction\":\"desc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Grid",
+      "GridState": {
+        "sortSettings": [
+          { "field": "LastActivityAt", "dir": "desc" }
+        ],
+        "columnSettings": [
+          { "Name": "Title", "DisplayName": "Thread", "orderIndex": 0, "width": 280, "pinned": "left" },
+          { "Name": "Forum", "DisplayName": "Forum", "orderIndex": 1, "width": 180 },
+          { "Name": "PostType", "DisplayName": "Post Type", "orderIndex": 2, "width": 130 },
+          { "Name": "Status", "DisplayName": "Status", "orderIndex": 3, "width": 130 },
+          { "Name": "VisibilityBand", "DisplayName": "Band", "orderIndex": 4, "width": 95 },
+          { "Name": "AuthorUser", "DisplayName": "Author", "orderIndex": 5, "width": 155 },
+          { "Name": "ReplyCount", "DisplayName": "Replies", "orderIndex": 6, "width": 85, "format": { "type": "number", "decimals": 0, "align": "right" } },
+          { "Name": "ReactionScore", "DisplayName": "Reactions", "orderIndex": 7, "width": 95, "format": { "type": "number", "decimals": 0, "align": "right" } },
+          { "Name": "ViewCount", "DisplayName": "Views", "orderIndex": 8, "width": 85, "format": { "type": "number", "decimals": 0, "thousandsSeparator": true, "align": "right" } },
+          { "Name": "LastActivityAt", "DisplayName": "Last Activity", "orderIndex": 9, "width": 165, "format": { "type": "datetime", "dateFormat": "medium" } }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Grid",
+            "config": {
+              "density": "comfortable",
+              "showColumnFilters": false,
+              "showTotalsFooter": true,
+              "columnSummaries": {
+                "Title": "count",
+                "ReplyCount": "sum",
+                "ReactionScore": "sum",
+                "ViewCount": "sum"
+              },
+              "conditionalFormatRules": [
+                { "id": "fp-answered", "field": "Status", "style": "badge", "op": "eq", "value": "Answered", "tone": "success" },
+                { "id": "fp-resolved", "field": "Status", "style": "badge", "op": "eq", "value": "Resolved", "tone": "success" },
+                { "id": "fp-published", "field": "Status", "style": "badge", "op": "eq", "value": "Published", "tone": "info" },
+                { "id": "fp-pending", "field": "Status", "style": "badge", "op": "eq", "value": "PendingModeration", "tone": "warning" },
+                { "id": "fp-draft", "field": "Status", "style": "badge", "op": "eq", "value": "Draft", "tone": "neutral" },
+                { "id": "fp-archived", "field": "Status", "style": "badge", "op": "eq", "value": "Archived", "tone": "neutral" },
+                { "id": "fp-redacted", "field": "Status", "style": "badge", "op": "eq", "value": "Redacted", "tone": "error" },
+                { "id": "fp-team", "field": "VisibilityBand", "style": "badge", "op": "eq", "value": "Team", "tone": "warning" }
+              ],
+              "masterDetail": {
+                "enabled": true,
+                "layout": "tabbed",
+                "maxDepth": 3,
+                "allowMultipleExpanded": true,
+                "panels": [
+                  {
+                    "id": "fp-overview",
+                    "type": "record-overview",
+                    "title": "Thread Summary",
+                    "fields": ["Title", "Forum", "PostType", "AuthorUser", "Status", "VisibilityBand", "ReplyCount", "ParticipantCount", "ReactionScore", "ViewCount", "LastActivityAt", "PromotedToSpace"],
+                    "columns": 3,
+                    "showOpenRecordButton": true,
+                    "mode": "summary"
+                  },
+                  {
+                    "id": "fp-replies",
+                    "type": "self-hierarchy",
+                    "title": "Thread Replies",
+                    "parentKeyField": "ParentPostID",
+                    "showEmptyChildrenState": true,
+                    "maxRows": 50
+                  },
+                  {
+                    "id": "fp-tags",
+                    "type": "related-view",
+                    "title": "Topic Tags",
+                    "relatedEntityName": "MJ_BizApps_Community: Forum Post Tags",
+                    "foreignKeyField": "PostID",
+                    "viewType": "Grid",
+                    "maxRows": 50
+                  },
+                  {
+                    "id": "fp-reactions",
+                    "type": "related-view",
+                    "title": "Reactions",
+                    "relatedEntityName": "MJ_BizApps_Community: Forum Post Reactions",
+                    "foreignKeyField": "PostID",
+                    "viewType": "Grid",
+                    "maxRows": 50
+                  },
+                  {
+                    "id": "fp-flags",
+                    "type": "related-view",
+                    "title": "Moderation Flags",
+                    "relatedEntityName": "MJ_BizApps_Community: Forum Post Flags",
+                    "foreignKeyField": "PostID",
+                    "viewType": "Grid",
+                    "maxRows": 50
+                  },
+                  {
+                    "id": "fp-attachments",
+                    "type": "related-view",
+                    "title": "Attachments",
+                    "relatedEntityName": "MJ_BizApps_Community: Forum Post Attachments",
+                    "foreignKeyField": "PostID",
+                    "viewType": "Grid",
+                    "maxRows": 50
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Kanban",
+            "config": {
+              "groupByField": "Status",
+              "swimlaneField": "Forum",
+              "summaryField": "ReactionScore",
+              "summaryOp": "sum",
+              "summaryFormat": "integer",
+              "titleField": "Title",
+              "subtitleField": "AuthorUser",
+              "badgeField": "PostType",
+              "sortByField": "LastActivityAt",
+              "sortDirection": "desc",
+              "columnOrder": ["Draft", "PendingModeration", "Published", "Answered", "Resolved", "Archived"],
+              "allowCardDrag": false,
+              "enableQuickAdd": false
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "F986AA0C-5588-4C1F-805C-AF639047041D"
+    }
+  },
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "Name": "Forum Posts — Engagement by Forum & Type",
+      "Description": "Multi-level Forum → PostType × Status Pivot with per-column data bars comparing post volume, reply activity, reaction score, and total views with click-to-drill-down.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": [
+          { "field": "ReplyDepth", "operator": "eq", "value": 0 }
+        ]
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"LastActivityAt\",\"direction\":\"desc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Pivot",
+      "GridState": {
+        "sortSettings": [
+          { "field": "LastActivityAt", "dir": "desc" }
+        ],
+        "columnSettings": [
+          { "Name": "Title", "DisplayName": "Thread", "orderIndex": 0, "width": 270, "pinned": "left" },
+          { "Name": "Forum", "DisplayName": "Forum", "orderIndex": 1, "width": 180 },
+          { "Name": "PostType", "DisplayName": "Post Type", "orderIndex": 2, "width": 130 },
+          { "Name": "Status", "DisplayName": "Status", "orderIndex": 3, "width": 125 },
+          { "Name": "AuthorUser", "DisplayName": "Author", "orderIndex": 4, "width": 155 },
+          { "Name": "ReplyCount", "DisplayName": "Replies", "orderIndex": 5, "width": 85, "format": { "type": "number", "decimals": 0, "align": "right" } },
+          { "Name": "ReactionScore", "DisplayName": "Reactions", "orderIndex": 6, "width": 95, "format": { "type": "number", "decimals": 0, "align": "right" } },
+          { "Name": "ViewCount", "DisplayName": "Views", "orderIndex": 7, "width": 85, "format": { "type": "number", "decimals": 0, "thousandsSeparator": true, "align": "right" } },
+          { "Name": "LastActivityAt", "DisplayName": "Last Activity", "orderIndex": 8, "width": 165, "format": { "type": "datetime", "dateFormat": "medium" } }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Pivot",
+            "config": {
+              "rowFields": ["Forum", "PostType"],
+              "columnFields": ["Status"],
+              "values": [
+                { "field": "ID", "op": "count", "label": "Threads", "format": "integer" },
+                { "field": "ReplyCount", "op": "sum", "label": "Replies", "format": "integer" },
+                { "field": "ReactionScore", "op": "sum", "label": "Reactions", "format": "integer" },
+                { "field": "ViewCount", "op": "sum", "label": "Views", "format": "compact" }
+              ],
+              "showGrandTotals": true,
+              "showSubtotals": true,
+              "cellVisualization": "databars",
+              "colorScale": "distinct-columns",
+              "colorByColumn": true,
+              "iconSet": "dots"
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "215BE5FE-A98F-46AC-9CCF-2163602222DE"
+    }
+  },
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Idea Posts",
+      "Name": "Forum Idea Posts — Quadratic Ideation Votes & Roadmap",
+      "Description": "Dual-axis Combo Bar+Line chart comparing effective quadratic votes and unique member backers across roadmap statuses, with instant switch to Master-Detail inspection of member voice-credit allocations.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"EffectiveQuadraticVotes\",\"direction\":\"desc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Chart",
+      "GridState": {
+        "sortSettings": [
+          { "field": "EffectiveQuadraticVotes", "dir": "desc" }
+        ],
+        "columnSettings": [
+          { "Name": "IdeaStatus", "DisplayName": "Roadmap Status", "orderIndex": 0, "width": 165, "pinned": "left" },
+          { "Name": "TargetReleaseOrQuarter", "DisplayName": "Target Window", "orderIndex": 1, "width": 150 },
+          { "Name": "EffectiveQuadraticVotes", "DisplayName": "Quadratic Votes", "orderIndex": 2, "width": 135, "format": { "type": "number", "decimals": 2, "thousandsSeparator": true, "align": "right" } },
+          { "Name": "TotalPointsAllocated", "DisplayName": "Voice Credits", "orderIndex": 3, "width": 125, "format": { "type": "number", "decimals": 0, "thousandsSeparator": true, "align": "right" } },
+          { "Name": "UniqueBackerCount", "DisplayName": "Unique Backers", "orderIndex": 4, "width": 130, "format": { "type": "number", "decimals": 0, "thousandsSeparator": true, "align": "right" } },
+          { "Name": "StatusRationaleMarkdown", "DisplayName": "Status Rationale", "orderIndex": 5, "width": 320 },
+          { "Name": "__mj_CreatedAt", "DisplayName": "Created", "orderIndex": 6, "width": 160, "format": { "type": "datetime", "dateFormat": "medium" } }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Chart",
+            "config": {
+              "chartType": "combo",
+              "categoryField": "IdeaStatus",
+              "valueField": "EffectiveQuadraticVotes",
+              "op": "sum",
+              "secondaryValueField": "UniqueBackerCount",
+              "secondaryOp": "sum",
+              "secondaryLabel": "Unique Backers",
+              "sortBy": "value_desc",
+              "valueFormat": "number",
+              "legendPosition": "bottom",
+              "showDataLabels": true
+            }
+          },
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Grid",
+            "config": {
+              "density": "comfortable",
+              "showColumnFilters": false,
+              "showTotalsFooter": true,
+              "columnSummaries": {
+                "IdeaStatus": "count",
+                "EffectiveQuadraticVotes": "sum",
+                "TotalPointsAllocated": "sum",
+                "UniqueBackerCount": "sum"
+              },
+              "conditionalFormatRules": [
+                { "id": "idea-shipped", "field": "IdeaStatus", "style": "badge", "op": "eq", "value": "Shipped", "tone": "success" },
+                { "id": "idea-inprog", "field": "IdeaStatus", "style": "badge", "op": "eq", "value": "In Progress", "tone": "brand" },
+                { "id": "idea-planned", "field": "IdeaStatus", "style": "badge", "op": "eq", "value": "Planned", "tone": "info" },
+                { "id": "idea-consider", "field": "IdeaStatus", "style": "badge", "op": "eq", "value": "Under Consideration", "tone": "warning" },
+                { "id": "idea-declined", "field": "IdeaStatus", "style": "badge", "op": "eq", "value": "Declined", "tone": "neutral" }
+              ],
+              "masterDetail": {
+                "enabled": true,
+                "layout": "tabbed",
+                "maxDepth": 2,
+                "allowMultipleExpanded": true,
+                "panels": [
+                  {
+                    "id": "idea-overview",
+                    "type": "record-overview",
+                    "title": "Idea Summary",
+                    "fields": ["IdeaStatus", "TargetReleaseOrQuarter", "EffectiveQuadraticVotes", "TotalPointsAllocated", "UniqueBackerCount", "StatusRationaleMarkdown"],
+                    "columns": 3,
+                    "showOpenRecordButton": true,
+                    "mode": "summary"
+                  },
+                  {
+                    "id": "idea-allocations",
+                    "type": "related-view",
+                    "title": "Member Allocations",
+                    "relatedEntityName": "MJ_BizApps_Community: Forum Idea Allocations",
+                    "foreignKeyField": "IdeaPostID",
+                    "viewType": "Grid",
+                    "maxRows": 100
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "AEFAA868-FBF0-48CC-BB20-6F3A490D9FE3"
+    }
+  },
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Community: Forum Posts",
+      "Name": "Forum Posts — Community Activity Timeline",
+      "Description": "Chronological community activity feed tracking discussions, Q&A threads, ideas, playbooks, and announcements by LastActivityAt, color-coded by PostType and segmented by day.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"LastActivityAt\",\"direction\":\"desc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Timeline",
+      "GridState": {
+        "sortSettings": [
+          { "field": "LastActivityAt", "dir": "desc" }
+        ],
+        "columnSettings": [
+          { "Name": "LastActivityAt", "DisplayName": "Last Activity", "orderIndex": 0, "width": 165, "format": { "type": "datetime", "dateFormat": "medium" } },
+          { "Name": "Title", "DisplayName": "Post", "orderIndex": 1, "width": 260 },
+          { "Name": "Forum", "DisplayName": "Forum", "orderIndex": 2, "width": 180 },
+          { "Name": "PostType", "DisplayName": "Post Type", "orderIndex": 3, "width": 130 },
+          { "Name": "AuthorUser", "DisplayName": "Author", "orderIndex": 4, "width": 155 },
+          { "Name": "Status", "DisplayName": "Status", "orderIndex": 5, "width": 125 },
+          { "Name": "VisibilityBand", "DisplayName": "Band", "orderIndex": 6, "width": 95 },
+          { "Name": "ReplyCount", "DisplayName": "Replies", "orderIndex": 7, "width": 85, "format": { "type": "number", "decimals": 0, "align": "right" } },
+          { "Name": "ReactionScore", "DisplayName": "Reactions", "orderIndex": 8, "width": 95, "format": { "type": "number", "decimals": 0, "align": "right" } }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "timeline",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Timeline",
+            "config": {
+              "layoutMode": "feed",
+              "dateFieldName": "LastActivityAt",
+              "colorByField": "PostType",
+              "orientation": "vertical",
+              "sortOrder": "desc",
+              "segmentGrouping": "day"
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "0155C4E8-2E82-4488-B57B-7E727CD131A9"
+    }
+  }
+]

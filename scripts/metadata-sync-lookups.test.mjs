@@ -11,19 +11,26 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// Unique in MJ (SQL Server unique indexes, checked on MJ 6.3.0-edge.4): Entity.Name, Role.Name,
-// Application.Name, AIVendor.Name, SchemaInfo.SchemaName; EntityField and EntityPermission are looked
-// up by their natural key pairs.
+// Unique in MJ (SQL Server unique indexes, checked on MJ 6.3.0-edge.4+): Entity.Name, Role.Name,
+// Application.Name, AIVendor.Name, SchemaInfo.SchemaName, ResourceType.Name (UQ_ResourceType_Name),
+// ViewType.Name (UQ_ViewType_Name), User.Email (UQ_User_Email); EntityField and EntityPermission are
+// looked up by their natural key pairs.
 const UNIQUE_LOOKUPS = new Set([
   'MJ: Entities.Name',
   'MJ: Roles.Name',
   'MJ: Applications.Name',
   'MJ: AI Vendors.Name',
   'MJ: Schema Info.SchemaName',
+  'MJ: Resource Types.Name',
+  'MJ: View Types.Name',
+  'MJ: Users.Email',
   'MJ: Entity Fields.EntityID',
   'MJ: Entity Permissions.EntityID',
 ]);
-const UNIQUE_TABLES = new Set(['Entity', 'Role', 'Application', 'AIVendor', 'SchemaInfo', 'EntityField', 'EntityPermission']);
+const UNIQUE_TABLES = new Set([
+  'Entity', 'Role', 'Application', 'AIVendor', 'SchemaInfo',
+  'ResourceType', 'ViewType', 'User', 'EntityField', 'EntityPermission',
+]);
 
 function files(dir, keep) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

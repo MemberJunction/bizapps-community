@@ -4,10 +4,13 @@ import { LoadBizAppsCommunityActions } from '@mj-biz-apps/community-actions';
 import { LoadBizAppsCommunityCoreEntitiesServer } from '@mj-biz-apps/community-core-entities-server';
 import { LoadBizAppsCommunityEntities } from '@mj-biz-apps/community-entities';
 import { CommunityGraduationResolver } from './resolvers.ts';
+import { CommunityInboundDigestWebhookMiddleware } from './inbound-digest-webhook-middleware.ts';
 
 export * from './document-blocks.ts';
 export * from './resolvers.ts';
 export * from './attachments.ts';
+export * from './inbound-digest-webhook.ts';
+export * from './inbound-digest-webhook-middleware.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 
@@ -27,4 +30,5 @@ export function LoadBizAppsCommunityServer(): void {
   LoadBizAppsCommunityCoreEntitiesServer();
   LoadBizAppsCommunityActions();
   void CommunityGraduationResolver;
+  void CommunityInboundDigestWebhookMiddleware;
 }
