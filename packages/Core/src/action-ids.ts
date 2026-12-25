@@ -12,6 +12,7 @@ export const COMMUNITY_ACTION_IDS = {
   ExportDigestPDF: '6E7F8091-A2B3-44C5-D5D6-E7F8A9B0C1D2',
   SendPersonalizedDigest: '8F4A2C10-5B9E-4D7A-9C31-6E8B2D4F1A90',
   ProcessInboundDigestReply: '9A5B3D21-6C0F-4E8B-8D42-7F9C3E5A2B01',
+  ModerationEscalation: '132442D0-7D19-40D2-9E47-766678118CF6',
 } as const;
 
 export type CommunityActionKey = keyof typeof COMMUNITY_ACTION_IDS;
@@ -27,6 +28,7 @@ export const COMMUNITY_ACTION_DRIVER_CLASSES = {
   ExportDigestPDF: 'Community.ExportDigestPDF',
   SendPersonalizedDigest: 'Community.SendPersonalizedDigest',
   ProcessInboundDigestReply: 'Community.ProcessInboundDigestReply',
+  ModerationEscalation: 'Community.ModerationEscalation',
 } as const;
 
 /** Human-readable `MJ: Actions` names for fallback lookup in `ActionEngineBase.Instance.Actions`. */
@@ -37,6 +39,7 @@ export const COMMUNITY_ACTION_NAMES: Record<CommunityActionKey, string> = {
   ExportDigestPDF: 'Export Community Digest PDF',
   SendPersonalizedDigest: 'Send Personalized Community Digest',
   ProcessInboundDigestReply: 'Process Inbound Community Digest Reply',
+  ModerationEscalation: 'Moderation Escalation',
 };
 
 /** Structural subset of `MJActionEntityExtended` so Core stays independent of `@memberjunction/actions-base`. */

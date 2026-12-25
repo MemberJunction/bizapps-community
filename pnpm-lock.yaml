@@ -55,13 +55,13 @@ importers:
   packages/Actions:
     dependencies:
       '@mj-biz-apps/community-core':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Core
       '@mj-biz-apps/community-engine-base':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../EngineBase
       '@mj-biz-apps/community-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
       pdfkit:
         specifier: ^0.17.2
@@ -113,16 +113,16 @@ importers:
         specifier: 21.2.22
         version: 21.2.22(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(@angular/platform-browser@21.2.22(@angular/animations@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@mj-biz-apps/community-core':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Core
       '@mj-biz-apps/community-engine-base':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../EngineBase
       '@mj-biz-apps/community-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
       '@mj-biz-apps/community-ng-widgets':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../AngularWidgets
     devDependencies:
       '@angular/compiler':
@@ -204,21 +204,33 @@ importers:
         specifier: 21.2.22
         version: 21.2.22(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(@angular/platform-browser@21.2.22(@angular/animations@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@mj-biz-apps/community-core':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Core
       '@mj-biz-apps/community-engine-base':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../EngineBase
       '@mj-biz-apps/community-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
     devDependencies:
+      '@angular/compiler':
+        specifier: 21.2.22
+        version: 21.2.22
+      '@angular/compiler-cli':
+        specifier: 21.2.22
+        version: 21.2.22(@angular/compiler@21.2.22)(typescript@5.9.3)
+      '@angular/platform-browser':
+        specifier: 21.2.22
+        version: 21.2.22(@angular/animations@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))
       '@memberjunction/core':
         specifier: 6.3.0-edge.4
         version: 6.3.0-edge.4
       '@memberjunction/global':
         specifier: 6.3.0-edge.4
         version: 6.3.0-edge.4
+      '@memberjunction/ng-ui-components':
+        specifier: 6.3.0-edge.4
+        version: 6.3.0-edge.4(f5517fe63f1c615d5901e88463cf954b)
       '@mj-biz-apps/collaboration-ng-widgets':
         specifier: 7.0.0
         version: 7.0.0(9aa3e5a2df7b3e83cb2d1bb2afa6cce6)
@@ -244,13 +256,13 @@ importers:
   packages/CoreEntitiesServer:
     dependencies:
       '@mj-biz-apps/community-core':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Core
       '@mj-biz-apps/community-engine-base':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../EngineBase
       '@mj-biz-apps/community-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
     devDependencies:
       '@memberjunction/core':
@@ -278,10 +290,10 @@ importers:
   packages/EngineBase:
     dependencies:
       '@mj-biz-apps/community-core':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Core
       '@mj-biz-apps/community-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
     devDependencies:
       '@memberjunction/core':
@@ -303,7 +315,7 @@ importers:
   packages/Entities:
     dependencies:
       '@mj-biz-apps/community-core':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Core
       zod:
         specifier: ^3.25.76
@@ -327,19 +339,19 @@ importers:
   packages/Server:
     dependencies:
       '@mj-biz-apps/community-actions':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Actions
       '@mj-biz-apps/community-core':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Core
       '@mj-biz-apps/community-core-entities-server':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../CoreEntitiesServer
       '@mj-biz-apps/community-engine-base':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../EngineBase
       '@mj-biz-apps/community-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
       class-validator:
         specifier: ^0.14.3
@@ -351,6 +363,9 @@ importers:
       '@memberjunction/core-entities':
         specifier: 6.3.0-edge.4
         version: 6.3.0-edge.4
+      '@memberjunction/generic-database-provider':
+        specifier: 6.3.0-edge.4
+        version: 6.3.0-edge.4(@aws-sdk/credential-provider-node@3.973.0)(@modelcontextprotocol/sdk@1.32.2(zod@3.25.76))(@smithy/signature-v4@5.7.6)(@types/node@24.10.11)(axios@1.22.0)(chokidar@5.0.0)(encoding@0.1.14)(typescript@5.9.3)(ws@8.23.2)(zod@3.25.76)
       '@memberjunction/global':
         specifier: 6.3.0-edge.4
         version: 6.3.0-edge.4
@@ -9034,7 +9049,7 @@ packages:
     engines: {node: '>=20'}
 
   xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz:
-    resolution: {integrity: sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==, tarball: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz}
+    resolution: {tarball: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz}
     version: 0.20.3
     engines: {node: '>=0.8'}
     hasBin: true
@@ -11042,7 +11057,7 @@ snapshots:
       - canvas
     optional: true
 
-  '@hyperframes/engine@0.8.134(@types/node@24.10.11)':
+  '@hyperframes/engine@0.8.134':
     dependencies:
       '@hono/node-server': 2.1.13(hono@4.13.27)
       '@hyperframes/core': 0.8.134(@types/node@24.10.11)
@@ -11052,7 +11067,6 @@ snapshots:
       puppeteer: 25.19.0
       puppeteer-core: 25.19.0
     transitivePeerDependencies:
-      - '@types/node'
       - bufferutil
       - canvas
       - proxy-agent
@@ -11089,7 +11103,7 @@ snapshots:
     dependencies:
       '@hono/node-server': 2.1.13(hono@4.13.27)
       '@hyperframes/core': 0.8.134(@types/node@24.10.11)
-      '@hyperframes/engine': 0.8.134(@types/node@24.10.11)
+      '@hyperframes/engine': 0.8.134
       '@hyperframes/lint': 0.8.134
       '@hyperframes/parsers': 0.8.134
       '@hyperframes/studio-server': 0.8.134(@types/node@24.10.11)
@@ -13986,7 +14000,7 @@ snapshots:
 
   '@memberjunction/config@6.3.0-edge.4(typescript@5.9.3)':
     dependencies:
-      cosmiconfig: 9.0.0(typescript@5.9.3)
+      cosmiconfig: 9.0.2(typescript@5.9.3)
       lodash.mergewith: 4.6.2
       zod: 3.25.76
     transitivePeerDependencies:
@@ -14336,7 +14350,7 @@ snapshots:
       '@types/d3-shape': 3.2.0
       '@xmldom/xmldom': 0.8.15
       archiver: 7.0.1(bare-buffer@3.7.4)
-      cosmiconfig: 9.0.0(typescript@5.9.3)
+      cosmiconfig: 9.0.2(typescript@5.9.3)
       cssstyle: 6.2.0
       d3-cloud: 1.2.9
       d3-force: 3.0.1
@@ -14469,7 +14483,7 @@ snapshots:
       '@types/d3-shape': 3.2.0
       '@xmldom/xmldom': 0.8.15
       archiver: 7.0.1(bare-buffer@3.7.4)
-      cosmiconfig: 9.0.0(typescript@5.9.3)
+      cosmiconfig: 9.0.2(typescript@5.9.3)
       cssstyle: 6.2.0
       d3-cloud: 1.2.9
       d3-force: 3.0.1
@@ -14602,7 +14616,7 @@ snapshots:
       '@types/d3-shape': 3.2.0
       '@xmldom/xmldom': 0.8.15
       archiver: 7.0.1(bare-buffer@3.7.4)
-      cosmiconfig: 9.0.0(typescript@5.9.3)
+      cosmiconfig: 9.0.2(typescript@5.9.3)
       cssstyle: 6.2.0
       d3-cloud: 1.2.9
       d3-force: 3.0.1
@@ -14949,7 +14963,7 @@ snapshots:
       '@memberjunction/core-entities': 6.3.0-edge.4
       '@memberjunction/credentials': 6.3.0-edge.4
       '@memberjunction/global': 6.3.0-edge.4
-      cosmiconfig: 9.0.0(typescript@5.9.3)
+      cosmiconfig: 9.0.2(typescript@5.9.3)
     optionalDependencies:
       '@aws-sdk/client-kms': 3.1191.0
       '@azure/identity': 4.14.1
@@ -18969,7 +18983,7 @@ snapshots:
   '@memberjunction/video-studio-render-worker@6.3.0-edge.4(@types/node@24.10.11)':
     dependencies:
       '@hyperframes/core': 0.8.134(@types/node@24.10.11)
-      '@hyperframes/engine': 0.8.134(@types/node@24.10.11)
+      '@hyperframes/engine': 0.8.134
       '@hyperframes/lint': 0.8.134
       '@hyperframes/parsers': 0.8.134
       '@hyperframes/producer': 0.8.134(@types/node@24.10.11)
@@ -20342,7 +20356,7 @@ snapshots:
 
   '@types/uuid@11.0.0':
     dependencies:
-      uuid: 13.0.2
+      uuid: 14.0.3
 
   '@types/validator@13.15.11': {}
 

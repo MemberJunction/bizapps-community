@@ -1,0 +1,28 @@
+{
+  "entity": "MJ: AI Agents",
+  "filePattern": "**/.*.json",
+  "ignoreFiles": [".mj-sync.json"],
+  "pull": {
+    "createNewFileIfNotFound": true,
+    "newFileName": ".community-agents.json",
+    "appendRecordsToExistingFile": true,
+    "updateExistingRecords": true,
+    "ignoreNullFields": true,
+    "ignoreVirtualFields": true,
+    "filter": "Name IN ('Community Moderator & Digest')",
+    "relatedEntities": {
+      "MJ: AI Agent Prompts": {
+        "entity": "MJ: AI Agent Prompts",
+        "foreignKey": "AgentID"
+      },
+      "MJ: AI Agent Actions": {
+        "entity": "MJ: AI Agent Actions",
+        "foreignKey": "AgentID"
+      },
+      "MJ: AI Agent Skills": {
+        "entity": "MJ: AI Agent Skills",
+        "foreignKey": "AgentID"
+      }
+    }
+  }
+}

@@ -445,7 +445,12 @@ describe('Zero-CAC Wedge UX — Live Ask-First, Living Thread Synthesis & GraphQ
   });
 
   it('CommunityHubResource invokes UUID ActionIDs, checks res.Success, and activates Working Space view on Open Working Space (CR-03, CR-07, CR-08)', () => {
-    const hubTs = readFileSync(join(LIB_DIR, 'community-hub-resource.component.ts'), 'utf8');
+    const hubTs = [
+      'community-hub-resource.component.ts',
+      'community-hub-actions-service.ts',
+      'community-hub-interactions-coordinator.ts',
+      'community-hub-qa-ideation.ts',
+    ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
     const hubHtml = readFileSync(join(LIB_DIR, 'community-hub-resource.component.html'), 'utf8');
 
     // CR-03: Never passes raw driver class string to GraphQLActionClient.RunAction

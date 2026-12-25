@@ -234,7 +234,7 @@ test('@mj-biz-apps/community-engine-base CommunityEngineBase tolerates a missing
 // `IMetadataProvider` (RunView, SetProvider, ResolveContextUser, telemetry, …) to exercise for
 // real; building a correct fake of that full interface is its own substantial effort, so the
 // provider-backed wiring itself is left to integration testing against a live database (same
-// constraint already documented for `fnCommunityForumAccess` and `ApplyCanonPromotion`/
+// constraint already documented for live-DB RLS verification and `ApplyCanonPromotion`/
 // `GraduateThreadToSpace` in this package's siblings) — what IS fully covered here is the
 // ApplicationID-scoping and reset-on-reload LOGIC itself.
 

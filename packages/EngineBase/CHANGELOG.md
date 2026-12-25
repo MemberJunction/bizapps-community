@@ -1,5 +1,15 @@
 # @mj-biz-apps/community-engine-base
 
+## 7.1.0
+
+### Patch Changes
+
+- Updated dependencies [95758e1]
+- Updated dependencies [43a1578]
+- Updated dependencies [eb07c6f]
+  - @mj-biz-apps/community-entities@7.1.0
+  - @mj-biz-apps/community-core@7.1.0
+
 ## 7.0.0
 
 ### Major Changes

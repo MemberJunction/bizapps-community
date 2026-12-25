@@ -14,10 +14,13 @@
         <div class="mjc-living-pills" role="group" aria-label="Filter living artifacts by type">
           @for (opt of filterOptions; track opt.key) {
             <button
+              mjButton
+              Variant="flat"
+              Size="sm"
               type="button"
               class="mjc-living-pill"
               [class.mjc-living-pill--active]="opt.key === activeFilter"
-              [attr.aria-pressed]="opt.key === activeFilter"
+              [mjcPressed]="opt.key === activeFilter"
               (click)="setFilter(opt.key)"
             >
               <span>{{ opt.label }}</span>
@@ -87,7 +90,7 @@
               Density="compact"
               Tone="info"
             />
-            <button type="button" id="mjc-calc-save-preset-btn" class="mjc-living-btn mjc-living-btn--primary" (click)="saveCapacityPreset()">
+            <button mjButton Variant="primary" Size="sm" type="button" id="mjc-calc-save-preset-btn" class="mjc-living-btn mjc-living-btn--primary" (click)="saveCapacityPreset()">
               Save Spec Preset
             </button>
           </div>
@@ -119,7 +122,7 @@
         </div>
         <p mjCardBody class="mjc-living-hint">Switch back to All Artifacts to view playbooks, inline forms, and mini-apps.</p>
         <div mjCardFooter class="mjc-living-btn-row">
-          <button type="button" class="mjc-living-btn" (click)="clearFilters()">Show All Artifacts</button>
+          <button mjButton Variant="secondary" Size="sm" type="button" class="mjc-living-btn" (click)="clearFilters()">Show All Artifacts</button>
         </div>
       </mj-card>
     } @else {
@@ -180,6 +183,9 @@
               </div>
               @if (hasArtifactBinding(doc)) {
                 <button
+                  mjButton
+                  Variant="secondary"
+                  Size="sm"
                   type="button"
                   id="mjc-living-open-artifact-drawer-btn"
                   class="mjc-living-btn"
@@ -215,6 +221,9 @@
                   </div>
                   <div class="mjc-living-btn-row">
                     <button
+                      mjButton
+                      Variant="primary"
+                      Size="sm"
                       type="button"
                       id="mjc-living-doc-save-btn"
                       class="mjc-living-btn mjc-living-btn--primary"
@@ -223,6 +232,9 @@
                       Save Co-Authoring Revision
                     </button>
                     <button
+                      mjButton
+                      Variant="secondary"
+                      Size="sm"
                       type="button"
                       id="mjc-living-doc-synth-btn"
                       class="mjc-living-btn"
@@ -286,7 +298,7 @@
                       ></textarea>
                     </div>
                     <div class="mjc-living-btn-row">
-                      <button type="submit" id="mjc-form-submit-btn" class="mjc-living-btn mjc-living-btn--primary">
+                      <button mjButton Variant="primary" Size="sm" type="submit" id="mjc-form-submit-btn" class="mjc-living-btn mjc-living-btn--primary">
                         Submit Inline Form Response
                       </button>
                       <mj-badge class="mjc-living-code-chip" Tone="neutral" Variant="outline" Size="xs" Pill>
@@ -333,7 +345,7 @@
                     ></iframe>
                   }
                   <div class="mjc-living-btn-row">
-                    <button type="button" id="mjc-miniapp-reset-btn" class="mjc-living-btn" (click)="onResetMiniApp()">
+                    <button mjButton Variant="secondary" Size="sm" type="button" id="mjc-miniapp-reset-btn" class="mjc-living-btn" (click)="onResetMiniApp()">
                       Reset Sandboxed Mini-App
                     </button>
                   </div>

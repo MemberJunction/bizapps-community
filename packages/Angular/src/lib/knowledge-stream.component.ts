@@ -10,6 +10,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import type { PrimitiveTone } from '@memberjunction/ui-primitives-core';
+import { MJButtonDirective } from '@memberjunction/ng-ui-components';
+import { CommunityButtonPressedDirective } from './community-button-pressed.directive.ts';
 import {
   MJBadgeComponent,
   MJCardBodyDirective,
@@ -69,6 +71,8 @@ export interface InlineReplySubmittedPayload {
   imports: [
     CommonModule,
     FormsModule,
+    MJButtonDirective,
+    CommunityButtonPressedDirective,
     MJSurfaceComponent,
     MJCardComponent,
     MJCardHeaderDirective,

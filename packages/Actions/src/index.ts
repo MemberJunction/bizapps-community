@@ -21,6 +21,8 @@ export interface AskFirstDeflectionResult {
   suggestedPostTypeCode: string;
   suggestedTitle: string;
   suggestedTagSlugs: string[];
+  embeddingSource?: 'ai-engine' | 'deterministic-fallback';
+  embeddingModelName?: string | null;
 }
 
 export interface ThreadGraduationRequest {
@@ -44,6 +46,7 @@ export interface ThreadGraduationResult {
 // Node-only package. Re-exported here for existing server-side consumers.
 export { COMMUNITY_ACTION_IDS } from '@mj-biz-apps/community-core';
 export * from './custom/action-id-params.ts';
+export * from './custom/ai-engine-embedding-provider.ts';
 export * from './custom/save-or-fail.ts';
 export * from './custom/ask-first-deflection.ts';
 export * from './custom/AskFirstDeflectionAction.ts';
@@ -58,12 +61,15 @@ export * from './custom/CommunityTestCommunicationProvider.ts';
 export * from './custom/digest-reply-loop.ts';
 export * from './custom/SendPersonalizedCommunityDigestAction.ts';
 export * from './custom/ProcessInboundDigestReplyAction.ts';
+export * from './custom/moderation-escalation.ts';
+export * from './custom/ModerationEscalationAction.ts';
 
 import { AskFirstDeflectionAction } from './custom/AskFirstDeflectionAction.ts';
 import { CommunityTestCommunicationProvider } from './custom/CommunityTestCommunicationProvider.ts';
 import { EpistemicAnswerGradingAction } from './custom/EpistemicAnswerGradingAction.ts';
 import { ExportCommunityDigestPDFAction } from './custom/ExportCommunityDigestPDFAction.ts';
 import { LivingThreadSynthesisAction } from './custom/LivingThreadSynthesisAction.ts';
+import { ModerationEscalationAction } from './custom/ModerationEscalationAction.ts';
 import { SendPersonalizedCommunityDigestAction } from './custom/SendPersonalizedCommunityDigestAction.ts';
 import { ProcessInboundDigestReplyAction } from './custom/ProcessInboundDigestReplyAction.ts';
 
@@ -79,4 +85,5 @@ export function LoadBizAppsCommunityActions(): void {
   void CommunityTestCommunicationProvider;
   void SendPersonalizedCommunityDigestAction;
   void ProcessInboundDigestReplyAction;
+  void ModerationEscalationAction;
 }
