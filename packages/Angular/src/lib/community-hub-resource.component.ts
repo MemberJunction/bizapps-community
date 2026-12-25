@@ -113,6 +113,7 @@ export {
 })
 export class CommunityHubResource extends BaseResourceComponent implements OnInit, OnChanges {
   @Input() public ScopeSpaceId: string | null = null;
+  @Input() public ScopeForumId: string | null = null;
   @Input() public InitialTabKey: CommunityHubTabKey | null = null;
   @Input() public EmbeddedMode = false;
   @Input() public ShowTabBar = true;
@@ -398,7 +399,9 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
       this.focusedTabKey = this.InitialTabKey;
       this.cdr.markForCheck();
     }
-    if (this.isInitialized && changes['ScopeSpaceId']) void this.loadHubState();
+    if (this.isInitialized && (changes['ScopeSpaceId'] || changes['ScopeForumId'])) {
+      void this.loadHubState();
+    }
   }
 
   private restoreUserPreferences(): void {
@@ -540,6 +543,7 @@ export class CommunityHubResource extends BaseResourceComponent implements OnIni
         provider,
         user,
         scopeSpaceId: this.ScopeSpaceId,
+        scopeForumId: this.ScopeForumId,
         fallbackSpaceName: this.spaceName,
         authoredPostIds: this.authoredPostIds,
         repliesByRootPostId: this.repliesByRootPostId,

@@ -19,6 +19,8 @@
     "prompts",
     "actions",
     "chief-of-staff-skills",
+    "agent-categories",
+    "agents",
     "user-views",
     "resource-permissions"
   ],

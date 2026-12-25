@@ -1,0 +1,15 @@
+[
+  {
+    "_comments": [
+      "Owned AI Agent Category for BizApps Community agents."
+    ],
+    "fields": {
+      "Name": "Community",
+      "Description": "AI agents for BizApps Community moderation triage, deflection, thread synthesis, epistemic grading, and digest curation.",
+      "Status": "Active"
+    },
+    "primaryKey": {
+      "ID": "47C29F5E-1986-4465-B106-D47B1ECE88BA"
+    }
+  }
+]

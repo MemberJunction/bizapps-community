@@ -52,10 +52,11 @@ export async function loadWave1DirectoryState(params: {
   provider: typeof Metadata.Provider;
   user: UserInfo;
   scopedSpaceId: string | null;
+  scopedForumId?: string | null;
   fallbackSpaceName: string;
   isStale: () => boolean;
 }): Promise<Wave1DirectoryLoadOutcome> {
-  const { rv, provider, user, scopedSpaceId } = params;
+  const { rv, provider, user, scopedSpaceId, scopedForumId = null } = params;
 
   await CommunityEngineBase.Instance.Config(false, user, provider!).catch(() => undefined);
   if (params.isStale()) {
@@ -87,10 +88,19 @@ export async function loadWave1DirectoryState(params: {
     knownEntities,
   );
 
+  const forumFilterParts: string[] = [];
+  if (scopedSpaceId) {
+    forumFilterParts.push(`SpaceID = '${scopedSpaceId}'`);
+  }
+  if (scopedForumId) {
+    forumFilterParts.push(`ID = '${scopedForumId}'`);
+  }
+  const forumsExtraFilter = forumFilterParts.length > 0 ? forumFilterParts.join(' AND ') : '1=1';
+
   const wave1Queries: PaginatedBatchQuerySpec[] = [
     {
       entityName: COMMUNITY_ENTITY_NAMES.Forums,
-      extraFilter: scopedSpaceId ? `SpaceID = '${scopedSpaceId}'` : '1=1',
+      extraFilter: forumsExtraFilter,
       fields: ['ID', 'Name', 'SpaceID', 'ForumTypeID', 'Status', 'PostingPolicy', 'Description'],
     },
     {

@@ -73,6 +73,7 @@ export async function loadLiveHubState(params: {
   provider: typeof Metadata.Provider;
   user: UserInfo;
   scopeSpaceId: string | null;
+  scopeForumId?: string | null;
   fallbackSpaceName: string;
   authoredPostIds: Set<string>;
   repliesByRootPostId: Map<string, CommunityCommonsReply[]>;
@@ -86,12 +87,15 @@ export async function loadLiveHubState(params: {
   const rv = RunView.FromMetadataProvider(provider!);
   const rawScopeId = params.scopeSpaceId?.trim() ?? '';
   const scopedSpaceId = rawScopeId ? AssertValidUUID(rawScopeId, 'ScopeSpaceId') : null;
+  const rawForumScopeId = params.scopeForumId?.trim() ?? '';
+  const scopedForumId = rawForumScopeId ? AssertValidUUID(rawForumScopeId, 'ScopeForumId') : null;
 
   const wave1 = await loadWave1DirectoryState({
     rv,
     provider,
     user,
     scopedSpaceId,
+    scopedForumId,
     fallbackSpaceName: params.fallbackSpaceName,
     isStale: params.isStale,
   });
@@ -122,11 +126,11 @@ export async function loadLiveHubState(params: {
       forumError: wave1.forumsErrorMessage || 'Failed to load Community Forums.',
     };
   }
-  if (scopedSpaceId && baseResult.allowedForumIDs.length === 0) {
+  if ((scopedSpaceId || scopedForumId) && baseResult.allowedForumIDs.length === 0) {
     return baseResult;
   }
 
-  const scopedForumInList = scopedSpaceId
+  const scopedForumInList = (scopedSpaceId || scopedForumId)
     ? buildUuidInClause(baseResult.allowedForumIDs, 'forumId')
     : null;
   const scopedPosts = await loadScopedSpacePosts({

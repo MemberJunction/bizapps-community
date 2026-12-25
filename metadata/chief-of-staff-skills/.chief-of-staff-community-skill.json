@@ -72,6 +72,17 @@
         {
           "fields": {
             "SkillID": "@parent:ID",
+            "ActionID": "132442D0-7D19-40D2-9E47-766678118CF6",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "9DCE95CE-F2FF-4E13-BF47-DEDB98E4D2C1"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
             "ActionID": "B7AB6822-9C20-4B19-A6D5-24D7BA6247DD",
             "Role": "Tool",
             "ExposeToModel": true
