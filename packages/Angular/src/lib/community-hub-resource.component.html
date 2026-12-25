@@ -58,6 +58,9 @@
             @for (tab of tabs; track tab.key) {
               <button
                 #tabButton
+                mjButton
+                Variant="flat"
+                Size="sm"
                 type="button"
                 role="tab"
                 [id]="'mjc-hub-tab-' + tab.key"
@@ -93,6 +96,9 @@
               />
               @if (headerSearchQuery.trim()) {
                 <button
+                  mjButton
+                  Variant="icon"
+                  Size="sm"
                   type="button"
                   id="mjc-header-search-clear-btn"
                   class="mjc-header-search__clear"
@@ -105,6 +111,9 @@
             </div>
 
             <button
+              mjButton
+              Variant="secondary"
+              Size="sm"
               type="button"
               id="mjc-header-digest-btn"
               class="mjc-community-hub__btn"
@@ -116,6 +125,9 @@
             </button>
 
             <button
+              mjButton
+              Variant="secondary"
+              Size="sm"
               type="button"
               id="mjc-header-export-pdf-btn"
               class="mjc-community-hub__btn mjc-digest-export__button"
@@ -128,6 +140,9 @@
             </button>
 
             <button
+              mjButton
+              Variant="primary"
+              Size="sm"
               type="button"
               id="mjc-header-ask-share-btn"
               [disabled]="isHubLoading"
@@ -163,6 +178,9 @@
             </div>
             <div class="mjc-spotlight-banner__actions">
               <button
+                mjButton
+                Variant="primary"
+                Size="sm"
                 type="button"
                 id="mjc-spotlight-open-answer-btn"
                 class="mjc-community-hub__btn mjc-community-hub__btn--primary"
@@ -171,6 +189,9 @@
                 View Answer
               </button>
               <button
+                mjButton
+                Variant="secondary"
+                Size="sm"
                 type="button"
                 id="mjc-spotlight-jump-qa-btn"
                 class="mjc-community-hub__btn"
@@ -191,6 +212,9 @@
         @if (EmbeddedMode && !ShowTabBar && InitialTabKey && activeTabKey !== InitialTabKey) {
           <div class="mjc-embedded-return-bar">
             <button
+              mjButton
+              Variant="secondary"
+              Size="sm"
               type="button"
               id="mjc-embedded-return-btn"
               class="mjc-community-hub__btn"
@@ -210,6 +234,9 @@
             <div class="mjc-working-space-shell__header">
               <div class="mjc-working-space-shell__title-group">
                 <button
+                  mjButton
+                  Variant="secondary"
+                  Size="sm"
                   type="button"
                   id="mjc-working-space-back-btn"
                   class="mjc-community-hub__btn"
@@ -248,6 +275,9 @@
               </div>
               <div class="mjc-community-hub__btn-row">
                 <button
+                  mjButton
+                  Variant="primary"
+                  Size="sm"
                   type="button"
                   id="mjc-working-space-open-record-btn"
                   class="mjc-community-hub__btn mjc-community-hub__btn--primary"
@@ -276,6 +306,9 @@
           >
             <div class="mjc-full-thread-nav">
               <button
+                mjButton
+                Variant="secondary"
+                Size="sm"
                 type="button"
                 id="mjc-detail-sheet-close-btn"
                 class="mjc-community-hub__btn"
@@ -288,6 +321,9 @@
 
               <div class="mjc-community-hub__btn-row">
                 <button
+                  mjButton
+                  Variant="secondary"
+                  Size="sm"
                   type="button"
                   id="mjc-detail-upvote-btn"
                   class="mjc-community-hub__btn"
@@ -297,6 +333,9 @@
                   ▲ Upvote ({{ activeDetail.upvoteCount }})
                 </button>
                 <button
+                  mjButton
+                  Variant="secondary"
+                  Size="sm"
                   type="button"
                   id="mjc-detail-synthesize-btn"
                   class="mjc-community-hub__btn"
@@ -306,6 +345,9 @@
                   <span>AI Summary</span>
                 </button>
                 <button
+                  mjButton
+                  Variant="secondary"
+                  Size="sm"
                   type="button"
                   id="mjc-detail-graduate-btn"
                   class="mjc-community-hub__btn"
@@ -344,6 +386,9 @@
                     ></mjc-community-artifact-viewer>
                     <div class="mjc-community-hub__btn-row">
                       <button
+                        mjButton
+                        Variant="secondary"
+                        Size="sm"
                         type="button"
                         id="mjc-detail-open-artifact-drawer-btn"
                         class="mjc-community-hub__btn"
@@ -389,6 +434,9 @@
                           Open Working Group →
                         </a>
                         <button
+                          mjButton
+                          Variant="secondary"
+                          Size="sm"
                           type="button"
                           class="mjc-community-hub__btn"
                           (click)="setSpaceFilter(promotedSpaceId); detail.close()"
@@ -425,6 +473,9 @@
                               <span class="mjc-community-hub__badge">{{ synth.modelUsed }}</span>
                             }
                             <button
+                              mjButton
+                              Variant="flat"
+                              Size="sm"
                               type="button"
                               id="mjc-detail-resynthesize-btn"
                               class="mjc-community-hub__btn"
@@ -522,6 +573,9 @@
                     ></mjc-attachment-picker>
                     <div class="mjc-community-hub__btn-row">
                       <button
+                        mjButton
+                        Variant="primary"
+                        Size="sm"
                         type="submit"
                         id="mjc-detail-reply-submit-btn"
                         class="mjc-community-hub__btn mjc-community-hub__btn--primary"
@@ -569,6 +623,9 @@
                     <div class="mjc-related-thread-list">
                       @for (rel of detail.relatedItems; track rel.id) {
                         <button
+                          mjButton
+                          Variant="flat"
+                          Size="sm"
                           type="button"
                           class="mjc-related-thread-btn"
                           (click)="detail.open(rel.id)"
@@ -625,7 +682,7 @@
                 </div>
               } @else if (hubLoadError && !commonsItems.length) {
                 <div class="mjc-stream-error">
-                  <button type="button" class="mjc-community-hub__btn" (click)="retryHubLoad()">Retry discussions</button>
+                  <button mjButton Variant="secondary" Size="sm" type="button" class="mjc-community-hub__btn" (click)="retryHubLoad()">Retry discussions</button>
                 </div>
               } @else {
               <!-- COLLAPSIBLE WEEKLY HIGHLIGHTS STRIP + 3 FEATURED HIGHLIGHT CARDS -->
@@ -634,6 +691,9 @@
                   <div class="mjc-porch__topbar">
                     <span class="mjc-porch__edition">Weekly Highlights · {{ spaceName }}</span>
                     <button
+                      mjButton
+                      Variant="flat"
+                      Size="sm"
                       type="button"
                       id="mjc-porch-toggle-btn"
                       class="mjc-porch__toggle"
@@ -676,6 +736,9 @@
                         </p>
                         <div class="mjc-porch__cta-row">
                           <button
+                            mjButton
+                            Variant="primary"
+                            Size="sm"
                             type="button"
                             class="mjc-community-hub__btn mjc-community-hub__btn--primary"
                             (click)="openAskShareModal('Question')"
@@ -683,6 +746,9 @@
                             + New Post
                           </button>
                           <button
+                            mjButton
+                            Variant="secondary"
+                            Size="sm"
                             type="button"
                             class="mjc-community-hub__btn"
                             (click)="SelectTab('qa-canon-workbench')"
@@ -690,6 +756,9 @@
                             Explore Q&amp;A
                           </button>
                           <button
+                            mjButton
+                            Variant="secondary"
+                            Size="sm"
                             type="button"
                             class="mjc-community-hub__btn"
                             (click)="SelectTab('quadratic-ideation-wallet')"
@@ -714,6 +783,9 @@
                         <div class="mjc-porch__callout-footer">
                           <span>{{ qa.items.length }} Verified Answers</span>
                           <button
+                            mjButton
+                            Variant="secondary"
+                            Size="sm"
                             type="button"
                             class="mjc-community-hub__btn"
                             (click)="jumpToQaCanon(qa.items[0]?.id)"
@@ -746,6 +818,9 @@
                         <div class="mjc-highlight-card__footer">
                           <span class="mjc-highlight-card__footer-meta">{{ highlight.footerMeta }}</span>
                           <button
+                            mjButton
+                            Variant="flat"
+                            Size="sm"
                             type="button"
                             class="mjc-highlight-card__cta"
                             (click)="openHighlight(highlight)"
@@ -856,6 +931,9 @@
                   <div class="mjc-community-hub__btn-row" role="group" aria-label="Ideation Campaigns">
                     @for (camp of campaigns; track camp.id) {
                       <button
+                        mjButton
+                        Variant="flat"
+                        Size="sm"
                         type="button"
                         class="mjc-community-hub__btn"
                         [class.mjc-community-hub__btn--primary]="camp.id === activeCampaign.id"
@@ -879,6 +957,9 @@
                     {{ walletSummary.backedIdeasCount }} backed {{ walletSummary.backedIdeasCount === 1 ? 'idea' : 'ideas' }} · {{ walletSummary.utilizationPct }}% spent
                   </span>
                   <button
+                    mjButton
+                    Variant="primary"
+                    Size="sm"
                     type="button"
                     id="mjc-idea-toggle-composer-btn"
                     class="mjc-community-hub__btn mjc-community-hub__btn--primary"
@@ -902,7 +983,7 @@
                     <textarea id="mjc-idea-new-summary" name="newIdeaSummary" rows="2" class="mjc-community-hub__textarea" [(ngModel)]="newIdeaSummary"></textarea>
                   </div>
                   <div class="mjc-community-hub__btn-row">
-                    <button type="submit" id="mjc-idea-submit-btn" class="mjc-community-hub__btn mjc-community-hub__btn--primary">Submit Idea</button>
+                    <button mjButton Variant="primary" Size="sm" type="submit" id="mjc-idea-submit-btn" class="mjc-community-hub__btn mjc-community-hub__btn--primary">Submit Idea</button>
                   </div>
                 </form>
               }
@@ -923,6 +1004,9 @@
                         <div class="mjc-idea-card__select-wrap" role="listbox" [attr.aria-label]="'Select idea ' + idea.title">
                           <button
                             #ideaButton
+                            mjButton
+                            Variant="flat"
+                            Size="sm"
                             type="button"
                             class="mjc-idea-card__select"
                             role="option"
@@ -951,6 +1035,9 @@
                           </div>
                           <div class="mjc-idea-stepper" role="group" [attr.aria-label]="'Adjust votes for ' + idea.title">
                             <button
+                              mjButton
+                              Variant="icon"
+                              Size="sm"
                               type="button"
                               class="mjc-stepper-btn"
                               [disabled]="!canStepIdeaVote(idea, -1)"
@@ -961,6 +1048,9 @@
                             </button>
                             <span class="mjc-stepper-val">{{ idea.myEffectiveVotes | number: '1.0-1' }}</span>
                             <button
+                              mjButton
+                              Variant="icon"
+                              Size="sm"
                               type="button"
                               class="mjc-stepper-btn"
                               [disabled]="!canStepIdeaVote(idea, 1)"
@@ -1011,6 +1101,9 @@
                         <div class="mjc-ideation-presets" role="group" aria-label="Quick point presets">
                           @for (presetPts of selectedIdeaPointPresets; track presetPts) {
                             <button
+                              mjButton
+                              Variant="outline"
+                              Size="sm"
                               type="button"
                               class="mjc-preset-btn"
                               [class.mjc-preset-btn--active]="presetPts === pointsOnSelectedIdea"
@@ -1123,6 +1216,9 @@
                 <h2 id="mjc-ask-share-title" class="mjc-modal-title">Ask a Question, Start a Discussion, or Share a Playbook</h2>
               </div>
               <button
+                mjButton
+                Variant="icon"
+                Size="sm"
                 type="button"
                 id="mjc-ask-share-close-btn"
                 class="mjc-drawer-close"
@@ -1207,6 +1303,9 @@
                   </div>
                   @for (match of askShare.deflectionMatches; track match.id) {
                     <button
+                      mjButton
+                      Variant="flat"
+                      Size="sm"
                       type="button"
                       class="mjc-deflection-box__item"
                       (click)="askShare.inspectDeflection(match.sourcePostId)"
@@ -1244,6 +1343,9 @@
                       <span class="mjc-tag-chip" role="listitem">
                         <span>#{{ tag.Name }}</span>
                         <button
+                          mjButton
+                          Variant="icon"
+                          Size="sm"
                           type="button"
                           class="mjc-tag-chip__remove"
                           [attr.aria-label]="'Remove tag ' + tag.Name"
@@ -1321,10 +1423,10 @@
               }
 
               <div class="mjc-modal-footer">
-                <button type="button" class="mjc-community-hub__btn" (click)="askShare.close()">
+                <button mjButton Variant="outline" Size="sm" type="button" class="mjc-community-hub__btn" (click)="askShare.close()">
                   Cancel
                 </button>
-                <button type="submit" id="mjc-ask-share-submit-btn" class="mjc-community-hub__btn mjc-community-hub__btn--primary">
+                <button mjButton Variant="primary" Size="sm" type="submit" id="mjc-ask-share-submit-btn" class="mjc-community-hub__btn mjc-community-hub__btn--primary">
                   Post
                 </button>
               </div>
@@ -1359,6 +1461,9 @@
                 }
               </div>
               <button
+                mjButton
+                Variant="icon"
+                Size="sm"
                 type="button"
                 id="mjc-digest-drawer-close-btn"
                 class="mjc-drawer-close"
@@ -1383,31 +1488,40 @@
                   <span class="mjc-digest-section__label">Email Frequency</span>
                   <div class="mjc-ideation-presets" role="group" aria-label="Digest cadence preference">
                     <button
+                      mjButton
+                      Variant="outline"
+                      Size="sm"
                       type="button"
                       id="mjc-digest-cadence-daily"
                       class="mjc-preset-btn"
                       [class.mjc-preset-btn--active]="digest.cadence === 'daily'"
-                      [attr.aria-pressed]="digest.cadence === 'daily'"
+                      [mjcPressed]="digest.cadence === 'daily'"
                       (click)="digest.setCadence('daily')"
                     >
                       Daily
                     </button>
                     <button
+                      mjButton
+                      Variant="outline"
+                      Size="sm"
                       type="button"
                       id="mjc-digest-cadence-weekly"
                       class="mjc-preset-btn"
                       [class.mjc-preset-btn--active]="digest.cadence === 'weekly'"
-                      [attr.aria-pressed]="digest.cadence === 'weekly'"
+                      [mjcPressed]="digest.cadence === 'weekly'"
                       (click)="digest.setCadence('weekly')"
                     >
                       Weekly
                     </button>
                     <button
+                      mjButton
+                      Variant="outline"
+                      Size="sm"
                       type="button"
                       id="mjc-digest-cadence-off"
                       class="mjc-preset-btn"
                       [class.mjc-preset-btn--active]="digest.cadence === 'off'"
-                      [attr.aria-pressed]="digest.cadence === 'off'"
+                      [mjcPressed]="digest.cadence === 'off'"
                       (click)="digest.setCadence('off')"
                     >
                       Off
@@ -1426,6 +1540,9 @@
 
                 <div class="mjc-digest-section__row">
                   <button
+                    mjButton
+                    Variant="primary"
+                    Size="sm"
                     type="button"
                     id="mjc-digest-send-test-btn"
                     class="mjc-community-hub__btn mjc-community-hub__btn--primary"
@@ -1436,6 +1553,9 @@
                     <span>{{ digest.isSendingTest ? 'Sending Test Email…' : 'Send Test Digest' }}</span>
                   </button>
                   <button
+                    mjButton
+                    Variant="secondary"
+                    Size="sm"
                     type="button"
                     class="mjc-community-hub__btn"
                     [disabled]="digest.isExporting"
@@ -1493,6 +1613,9 @@
                       <div class="mjc-digest-item-card__footer">
                         <span class="mjc-digest-reply-banner__token">{{ digestItem.replyByEmailHint }}</span>
                         <button
+                          mjButton
+                          Variant="secondary"
+                          Size="sm"
                           type="button"
                           class="mjc-community-hub__btn"
                           (click)="digest.openItemInDetail(digestItem.sourceItemId)"

@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import type { SafeHtml } from '@angular/platform-browser';
 import type { UserInfo } from '@memberjunction/core';
 import type { PrimitiveTone } from '@memberjunction/ui-primitives-core';
+import { MJButtonDirective } from '@memberjunction/ng-ui-components';
+import { CommunityButtonPressedDirective } from './community-button-pressed.directive.ts';
 import {
   MJBadgeComponent,
   MJCardBodyDirective,
@@ -60,6 +62,8 @@ const LIVING_DOC_FILTERS: ReadonlyArray<LivingDocFilterOption> = [
   imports: [
     CommonModule,
     FormsModule,
+    MJButtonDirective,
+    CommunityButtonPressedDirective,
     MJSurfaceComponent,
     MJCardComponent,
     MJCardHeaderDirective,

@@ -1,5 +1,5 @@
 import { LoadBizAppsCommunityEntities } from '@mj-biz-apps/community-entities';
-import { RegisterBuiltInCommunityUIDrivers } from '@mj-biz-apps/community-ng-widgets';
+import { RegisterBuiltInCommunityUIDrivers } from '@mj-biz-apps/community-ng-widgets/pure';
 import { LoadCommunityDashboardWidgetParts } from './widgets/index.ts';
 
 export interface CommunityHubNavItem {

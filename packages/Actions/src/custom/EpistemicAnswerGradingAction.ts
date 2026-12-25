@@ -1,11 +1,18 @@
 import { CompositeKey, Metadata, RunView, type RunViewResult, type UserInfo } from '@memberjunction/core';
 import { ActionParam, ActionResultSimple, RunActionParams } from '@memberjunction/actions-base';
 import { BaseAction } from '@memberjunction/actions';
+import type { AIPromptParams, MJAIPromptEntityExtended } from '@memberjunction/ai-core-plus';
 import { RegisterClass } from '@memberjunction/global';
 import { COMMUNITY_ENTITY_NAMES, type mjBizAppsCommunityForumAnswerPostEntity } from '@mj-biz-apps/community-entities';
 import { ParseOptionalUUIDParam } from './action-id-params.ts';
 import { SaveOrFail } from './save-or-fail.ts';
-import { EpistemicGradingResult, ExtractAuthoritativeContent, GradeEpistemicAnswer, type PostBodyRow } from './epistemic-answer-grading.ts';
+import {
+  ExtractAuthoritativeContent,
+  GradeEpistemicAnswerWithPrompt,
+  type EpistemicGradingPromptExecutionResult,
+  type EpistemicGradingResult,
+  type PostBodyRow,
+} from './epistemic-answer-grading.ts';
 
 interface AnswerQuestionLinkRow {
   ID: string;
@@ -26,12 +33,26 @@ function paramValue(params: RunActionParams, name: string): string | null {
  * Action: Community.EpistemicAnswerGrading
  *
  * Grades a Q&A answer against its question (and, when supplied, the forum's existing canon answer)
- * using the deterministic rubric in {@link GradeEpistemicAnswer} — no LLM call required. Writes
- * `AIEpistemicStatus`, `AIConfidenceScore`, and `AIRationaleMarkdown` on `ForumAnswerPost`, and sets
- * `VerificationStatus` to `'AI_Verified'` only at or above 0.85 confidence.
+ * using the managed MJ AI Prompt `Community: Epistemic Answer Grading` via `AIPromptRunner`,
+ * falling back cleanly to the deterministic rubric in {@link GradeEpistemicAnswer} when offline,
+ * unconfigured, or receiving malformed output. Writes `AIEpistemicStatus`, `AIConfidenceScore`,
+ * and `AIRationaleMarkdown` on `ForumAnswerPost`, and sets `VerificationStatus` to `'AI_Verified'`
+ * only at or above 0.85 confidence (and never for `'Conflicts With Canon'`).
  */
 @RegisterClass(BaseAction, 'Community.EpistemicAnswerGrading')
 export class EpistemicAnswerGradingAction extends BaseAction {
+  /** Optional prompt lookup hook for isolated unit testing. Returns `undefined` to use `AIEngine.Instance`. */
+  protected resolveFindGradingPrompt(): ((user: UserInfo) => Promise<MJAIPromptEntityExtended | null>) | undefined {
+    return undefined;
+  }
+
+  /** Optional prompt execution hook for isolated unit testing. Returns `undefined` to use `AIPromptRunner`. */
+  protected resolveExecuteGradingPrompt():
+    | ((promptParams: AIPromptParams) => Promise<EpistemicGradingPromptExecutionResult>)
+    | undefined {
+    return undefined;
+  }
+
   protected async InternalRunAction(params: RunActionParams): Promise<ActionResultSimple> {
     const user = params.ContextUser;
     if (!user) return fail('ERROR', 'ContextUser is required');
@@ -70,7 +91,15 @@ export class EpistemicAnswerGradingAction extends BaseAction {
       }
     }
 
-    const result = GradeEpistemicAnswer({ questionBodyMarkdown, answerBodyMarkdown, priorCanonAnswerMarkdown });
+    const result = await GradeEpistemicAnswerWithPrompt(
+      { questionBodyMarkdown, answerBodyMarkdown, priorCanonAnswerMarkdown },
+      {
+        contextUser: user,
+        credentialScope: params.CredentialScope,
+        findPrompt: this.resolveFindGradingPrompt(),
+        executePrompt: this.resolveExecuteGradingPrompt(),
+      },
+    );
 
     if (answerPostId) {
       const saveFailure = await this.persistGrading(answerPostId, result, user);
@@ -187,6 +216,8 @@ function success(result: EpistemicGradingResult): ActionResultSimple {
     { Name: 'VerificationStatus', Value: result.verificationStatus, Type: 'Output' },
     { Name: 'CitationReferences', Value: JSON.stringify(result.citationReferences), Type: 'Output' },
     { Name: 'RationaleMarkdown', Value: result.rationaleMarkdown, Type: 'Output' },
+    { Name: 'GradingSource', Value: result.gradingSource ?? 'deterministic-fallback', Type: 'Output' },
+    { Name: 'ModelUsed', Value: result.modelUsed ?? 'Deterministic', Type: 'Output' },
   ];
   return {
     Success: true,

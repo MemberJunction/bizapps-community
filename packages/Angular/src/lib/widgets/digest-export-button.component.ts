@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, ChangeDetectorRef, Input, inject } 
 import { CommonModule } from '@angular/common';
 import { Metadata } from '@memberjunction/core';
 import { GraphQLActionClient, GraphQLDataProvider } from '@memberjunction/graphql-dataprovider';
+import { MJButtonDirective } from '@memberjunction/ng-ui-components';
 import { GetActionOutputValue, ResolveCommunityActionIDWithRunView } from '../community-hub-wedge.ts';
 
 /**
@@ -12,7 +13,7 @@ import { GetActionOutputValue, ResolveCommunityActionIDWithRunView } from '../co
 @Component({
   standalone: true,
   selector: 'mjc-digest-export-button',
-  imports: [CommonModule],
+  imports: [CommonModule, MJButtonDirective],
   templateUrl: './digest-export-button.component.html',
   styleUrl: './digest-export-button.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

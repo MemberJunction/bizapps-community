@@ -41,6 +41,9 @@
         />
         @if (searchQuery.trim()) {
           <button
+            mjButton
+            Variant="icon"
+            Size="sm"
             type="button"
             id="mjc-media-library-search-clear-btn"
             class="mjc-lib-search__clear"
@@ -58,11 +61,14 @@
     <div class="mjc-lib-pill-group" role="group" aria-label="Filter library by media type">
       @for (opt of kindOptions; track opt.key) {
         <button
+          mjButton
+          Variant="flat"
+          Size="sm"
           type="button"
           [id]="'mjc-lib-kind-' + opt.key"
           class="mjc-lib-pill"
           [class.mjc-lib-pill--active]="kindFilter === opt.key"
-          [attr.aria-pressed]="kindFilter === opt.key"
+          [mjcPressed]="kindFilter === opt.key"
           (click)="selectKind(opt.key)"
         >
           <i [class]="opt.icon" aria-hidden="true"></i>
@@ -75,11 +81,14 @@
     <div class="mjc-lib-pill-group" role="group" aria-label="Filter library by scope">
       @for (scopeOpt of scopeOptions; track scopeOpt.key) {
         <button
+          mjButton
+          Variant="flat"
+          Size="sm"
           type="button"
           [id]="'mjc-lib-scope-' + scopeOpt.key"
           class="mjc-lib-pill mjc-lib-pill--scope"
           [class.mjc-lib-pill--active]="scopeFilter === scopeOpt.key"
-          [attr.aria-pressed]="scopeFilter === scopeOpt.key"
+          [mjcPressed]="scopeFilter === scopeOpt.key"
           (click)="selectScope(scopeOpt.key)"
         >
           <i [class]="scopeOpt.icon" aria-hidden="true"></i>
@@ -99,6 +108,9 @@
       </p>
       @if (hasActiveFilters) {
         <button
+          mjButton
+          Variant="primary"
+          Size="sm"
           type="button"
           id="mjc-media-library-reset-btn"
           class="mjc-lib-btn mjc-lib-btn--primary"
@@ -123,6 +135,9 @@
           @for (entry of visualGridEntries; track entry.id; let idx = $index) {
             <article class="mjc-lib-visual-card" [attr.data-attachment-id]="entry.id">
               <button
+                mjButton
+                Variant="flat"
+                Size="sm"
                 type="button"
                 class="mjc-lib-thumb-btn"
                 [attr.aria-label]="'Open ' + entry.typeLabel + ' ' + entry.title + (entry.formattedDuration ? ' ' + entry.formattedDuration : '') + ' in lightbox'"
@@ -194,6 +209,9 @@
                     <span class="mjc-lib-meta-text">{{ sz }}</span>
                   }
                   <button
+                    mjButton
+                    Variant="flat"
+                    Size="sm"
                     type="button"
                     class="mjc-lib-thread-btn"
                     (click)="openEntryThread(entry.sourceItemId)"
@@ -269,6 +287,9 @@
                 <div class="mjc-lib-card-actions">
                   @if (entry.kind === 'artifact' && entry.artifactPreview?.hasPreview) {
                     <button
+                      mjButton
+                      Variant="secondary"
+                      Size="sm"
                       type="button"
                       class="mjc-lib-btn mjc-lib-btn--sm"
                       (click)="openArtifactPreview(entry.id)"
@@ -297,6 +318,9 @@
                 </div>
 
                 <button
+                  mjButton
+                  Variant="flat"
+                  Size="sm"
                   type="button"
                   class="mjc-lib-thread-btn"
                   (click)="openEntryThread(entry.sourceItemId)"
@@ -338,6 +362,9 @@
           </h3>
         </div>
         <button
+          mjButton
+          Variant="icon"
+          Size="sm"
           type="button"
           class="mjc-lib-modal-close"
           aria-label="Close library lightbox"
@@ -350,6 +377,9 @@
       <div class="mjc-lib-lightbox-body">
         @if (visualGridEntries.length > 1) {
           <button
+            mjButton
+            Variant="icon"
+            Size="sm"
             type="button"
             class="mjc-lib-lightbox-nav"
             aria-label="Previous media item"
@@ -382,6 +412,9 @@
 
         @if (visualGridEntries.length > 1) {
           <button
+            mjButton
+            Variant="icon"
+            Size="sm"
             type="button"
             class="mjc-lib-lightbox-nav"
             aria-label="Next media item"
@@ -397,6 +430,9 @@
           {{ lbEntry.title }} · {{ lbEntry.spaceLabel }} · {{ lbEntry.postTitle }}
         </span>
         <button
+          mjButton
+          Variant="flat"
+          Size="sm"
           type="button"
           class="mjc-lib-thread-btn"
           (click)="openEntryThread(lbEntry.sourceItemId)"
@@ -431,6 +467,9 @@
           <h3 id="mjc-lib-artifact-modal-title" class="mjc-lib-modal-title">{{ artEntry.title }}</h3>
         </div>
         <button
+          mjButton
+          Variant="icon"
+          Size="sm"
           type="button"
           class="mjc-lib-modal-close"
           aria-label="Close artifact preview"
@@ -487,6 +526,9 @@
           {{ artEntry.spaceLabel }} · {{ artEntry.postTitle }}
         </span>
         <button
+          mjButton
+          Variant="flat"
+          Size="sm"
           type="button"
           class="mjc-lib-thread-btn"
           (click)="openEntryThread(artEntry.sourceItemId)"

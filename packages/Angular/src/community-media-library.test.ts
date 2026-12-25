@@ -384,10 +384,11 @@ describe('Slice 4 — UserInfoEngine Preference Persistence & Media Library Arch
       ['All Media & Files', 'Featured Library', 'My Uploads'],
     );
 
-    const libTs = readFileSync(join(LIB_DIR, 'community-media-library.component.ts'), 'utf8');
-    const libHtml = readFileSync(join(LIB_DIR, 'community-media-library.component.html'), 'utf8');
-    const libCss = readFileSync(join(LIB_DIR, 'community-media-library.component.css'), 'utf8');
-    const libLogicTs = readFileSync(join(LIB_DIR, 'community-media-library.ts'), 'utf8');
+    const WIDGETS_SRC_DIR = join(HERE, '..', '..', 'AngularWidgets', 'src');
+    const libTs = readFileSync(join(WIDGETS_SRC_DIR, 'components', 'community-media-library.component.ts'), 'utf8');
+    const libHtml = readFileSync(join(WIDGETS_SRC_DIR, 'components', 'community-media-library.component.html'), 'utf8');
+    const libCss = readFileSync(join(WIDGETS_SRC_DIR, 'components', 'community-media-library.component.css'), 'utf8');
+    const libLogicTs = readFileSync(join(WIDGETS_SRC_DIR, 'community-media-library.ts'), 'utf8');
     const hubTs = [
       'community-hub-resource.component.ts',
       'community-hub-models.ts',

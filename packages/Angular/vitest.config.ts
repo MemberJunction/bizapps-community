@@ -38,6 +38,14 @@ const uiPrimitivesCoreEntry = firstExisting([
   resolve(here, '../../../../MJ/packages/UI/primitives-core/dist/core/index.js'),
 ]);
 
+const uiPrimitivesComponentSpecEntry = firstExisting([
+  resolve(here, 'node_modules/@memberjunction/ui-primitives-core/dist/component-spec/index.js'),
+  resolve(here, '../../node_modules/@memberjunction/ui-primitives-core/dist/component-spec/index.js'),
+  resolve(here, '../../../../node_modules/@memberjunction/ui-primitives-core/dist/component-spec/index.js'),
+  resolve(here, '../../../MJ/packages/UI/primitives-core/dist/component-spec/index.js'),
+  resolve(here, '../../../../MJ/packages/UI/primitives-core/dist/component-spec/index.js'),
+]);
+
 /**
  * Inlines Angular external `templateUrl` and `styleUrl` references during Vitest JIT compilation
  * so standalone `.component.ts` components compile directly from their real `.html` and `.css` files.
@@ -86,15 +94,18 @@ function inlineAngularComponentResourcesPlugin(): Plugin {
   };
 }
 
-const alias: Record<string, string> = {};
+const alias: Array<{ find: RegExp; replacement: string }> = [];
 if (uiPrimitivesAngularEntry) {
-  alias['@memberjunction/ui-primitives-core/angular'] = uiPrimitivesAngularEntry;
+  alias.push({ find: /^@memberjunction\/ui-primitives-core\/angular$/, replacement: uiPrimitivesAngularEntry });
 }
 if (uiPrimitivesCoreEntry) {
-  alias['@memberjunction/ui-primitives-core/core'] = uiPrimitivesCoreEntry;
+  alias.push({ find: /^@memberjunction\/ui-primitives-core\/core$/, replacement: uiPrimitivesCoreEntry });
+}
+if (uiPrimitivesComponentSpecEntry) {
+  alias.push({ find: /^@memberjunction\/ui-primitives-core\/component-spec$/, replacement: uiPrimitivesComponentSpecEntry });
 }
 if (uiPrimitivesRootEntry) {
-  alias['@memberjunction/ui-primitives-core'] = uiPrimitivesRootEntry;
+  alias.push({ find: /^@memberjunction\/ui-primitives-core$/, replacement: uiPrimitivesRootEntry });
 }
 
 export default defineConfig({
@@ -109,6 +120,7 @@ export default defineConfig({
       '@angular/platform-browser-dynamic',
       '@memberjunction/core',
       '@memberjunction/global',
+      '@memberjunction/ng-ui-components',
       '@memberjunction/ui-primitives-core',
       'rxjs',
     ],

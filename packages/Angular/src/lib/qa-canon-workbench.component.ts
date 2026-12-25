@@ -2,6 +2,8 @@ import { Component, ChangeDetectionStrategy, EventEmitter, Input, Output } from 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import type { PrimitiveTone } from '@memberjunction/ui-primitives-core';
+import { MJButtonDirective } from '@memberjunction/ng-ui-components';
+import { CommunityButtonPressedDirective } from './community-button-pressed.directive.ts';
 import {
   MJBadgeComponent,
   MJCardBodyDirective,
@@ -52,6 +54,8 @@ const QA_FILTER_PILLS: ReadonlyArray<QaFilterPillOption> = [
   imports: [
     CommonModule,
     FormsModule,
+    MJButtonDirective,
+    CommunityButtonPressedDirective,
     MJSurfaceComponent,
     MJCardComponent,
     MJCardHeaderDirective,

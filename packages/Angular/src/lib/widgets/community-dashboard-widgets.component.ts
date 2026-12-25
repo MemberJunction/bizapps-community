@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import type { IMetadataProvider, UserInfo } from '@memberjunction/core';
 import { RegisterClass } from '@memberjunction/global';
 import { BaseDashboardPart, type WidgetDiscoveryMetadata } from '@memberjunction/ng-dashboard-viewer';
+import { MJButtonDirective } from '@memberjunction/ng-ui-components';
 import type { CommunityBadgeTone } from '../community-hub-commons.ts';
 import {
   FilterLivingDocItems,
@@ -51,6 +52,9 @@ const WIDGET_HEADER = `
     </div>
     <div class="mjc-dw__actions">
       <button
+        mjButton
+        Variant="icon"
+        Size="sm"
         type="button"
         class="mjc-dw__icon-btn"
         aria-label="Refresh"
@@ -60,6 +64,9 @@ const WIDGET_HEADER = `
         <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
       </button>
       <button
+        mjButton
+        Variant="icon"
+        Size="sm"
         type="button"
         class="mjc-dw__icon-btn"
         aria-label="Open Community Hub"
@@ -73,7 +80,7 @@ const WIDGET_HEADER = `
     <p class="mjc-dw__status" role="status">Loading...</p>
   } @else if (ErrorMessage) {
     <div class="mjc-dw__error" role="alert">{{ ErrorMessage }}</div>
-    <button type="button" class="mjc-dw__icon-btn" (click)="Reload()">Retry</button>
+    <button mjButton Variant="secondary" Size="sm" type="button" class="mjc-dw__icon-btn" (click)="Reload()">Retry</button>
   } @else if (Data; as data) {
 `;
 
@@ -88,7 +95,7 @@ const WIDGET_END = `
 @Component({
   standalone: true,
   selector: 'mjc-ask-first-dashboard-widget',
-  imports: [CommonModule, AskFirstDeflectionWidgetComponent],
+  imports: [CommonModule, MJButtonDirective, AskFirstDeflectionWidgetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [COMMUNITY_WIDGET_STYLES],
   template: `
@@ -128,7 +135,7 @@ export class AskFirstDeflectionDashboardWidgetComponent extends CommunityDashboa
 @Component({
   standalone: true,
   selector: 'mjc-knowledge-stream-dashboard-widget',
-  imports: [CommonModule],
+  imports: [CommonModule, MJButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [COMMUNITY_WIDGET_STYLES],
   template: `
@@ -138,7 +145,7 @@ export class AskFirstDeflectionDashboardWidgetComponent extends CommunityDashboa
       } @else {
         <div class="mjc-dw__list">
           @for (item of data.items; track item.id) {
-            <button type="button" class="mjc-dw__row" (click)="OpenPostRecord(item.id)">
+            <button mjButton Variant="flat" Size="sm" type="button" class="mjc-dw__row" (click)="OpenPostRecord(item.id)">
               <span class="mjc-dw__row-top">
                 <span class="mjc-dw__row-title">{{ item.title }}</span>
                 @if (item.isPinned) {
@@ -188,7 +195,7 @@ export class KnowledgeStreamDashboardWidgetComponent extends CommunityDashboardW
 @Component({
   standalone: true,
   selector: 'mjc-qa-canon-dashboard-widget',
-  imports: [CommonModule],
+  imports: [CommonModule, MJButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [COMMUNITY_WIDGET_STYLES],
   template: `
@@ -210,6 +217,9 @@ export class KnowledgeStreamDashboardWidgetComponent extends CommunityDashboardW
       <div class="mjc-dw__pills" role="group" aria-label="Filter Q&A Canon">
         @for (pill of filterPills; track pill.key) {
           <button
+            mjButton
+            Variant="flat"
+            Size="sm"
             type="button"
             class="mjc-dw__pill"
             [class.mjc-dw__pill--active]="activeFilter === pill.key"
@@ -224,7 +234,7 @@ export class KnowledgeStreamDashboardWidgetComponent extends CommunityDashboardW
       } @else {
         <div class="mjc-dw__list">
           @for (item of filteredItems(data); track item.id) {
-            <button type="button" class="mjc-dw__row" (click)="OpenPostRecord(item.questionPostId || item.id)">
+            <button mjButton Variant="flat" Size="sm" type="button" class="mjc-dw__row" (click)="OpenPostRecord(item.questionPostId || item.id)">
               <span class="mjc-dw__row-top">
                 <span class="mjc-dw__row-title">{{ item.title }}</span>
                 <span class="mjc-dw__badge" [class]="badgeClass(badgeTone(item.epistemicStatus, item.isAccepted))">
@@ -296,7 +306,7 @@ export class QaCanonDashboardWidgetComponent extends CommunityDashboardWidgetPar
 @Component({
   standalone: true,
   selector: 'mjc-ideation-wallet-dashboard-widget',
-  imports: [CommonModule],
+  imports: [CommonModule, MJButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [COMMUNITY_WIDGET_STYLES],
   template: `
@@ -335,7 +345,7 @@ export class QaCanonDashboardWidgetComponent extends CommunityDashboardWidgetPar
         } @else {
           <div class="mjc-dw__list">
             @for (idea of data.ideas; track idea.id) {
-              <button type="button" class="mjc-dw__row" (click)="OpenPostRecord(idea.id, 'ideaSelected')">
+              <button mjButton Variant="flat" Size="sm" type="button" class="mjc-dw__row" (click)="OpenPostRecord(idea.id, 'ideaSelected')">
                 <span class="mjc-dw__row-top">
                   <span class="mjc-dw__row-title">{{ idea.title }}</span>
                   <span class="mjc-dw__badge mjc-dw__badge--brand">
@@ -393,7 +403,7 @@ export class IdeationWalletDashboardWidgetComponent extends CommunityDashboardWi
 @Component({
   standalone: true,
   selector: 'mjc-living-docs-dashboard-widget',
-  imports: [CommonModule],
+  imports: [CommonModule, MJButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [COMMUNITY_WIDGET_STYLES],
   template: `
@@ -401,6 +411,9 @@ export class IdeationWalletDashboardWidgetComponent extends CommunityDashboardWi
       <div class="mjc-dw__pills" role="group" aria-label="Filter living docs">
         @for (pill of filterPills; track pill.key) {
           <button
+            mjButton
+            Variant="flat"
+            Size="sm"
             type="button"
             class="mjc-dw__pill"
             [class.mjc-dw__pill--active]="activeFilter === pill.key"
@@ -415,7 +428,7 @@ export class IdeationWalletDashboardWidgetComponent extends CommunityDashboardWi
       } @else {
         <div class="mjc-dw__list">
           @for (item of filteredItems(data); track item.id) {
-            <button type="button" class="mjc-dw__row" (click)="OpenPostRecord(item.id)">
+            <button mjButton Variant="flat" Size="sm" type="button" class="mjc-dw__row" (click)="OpenPostRecord(item.id)">
               <span class="mjc-dw__row-top">
                 <span class="mjc-dw__row-title">{{ item.title }}</span>
                 <span class="mjc-dw__badge" [class]="badgeClass(item)">
@@ -482,7 +495,7 @@ export class LivingDocsDashboardWidgetComponent extends CommunityDashboardWidget
 @Component({
   standalone: true,
   selector: 'mjc-community-digest-dashboard-widget',
-  imports: [CommonModule, DigestExportButtonComponent],
+  imports: [CommonModule, MJButtonDirective, DigestExportButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [COMMUNITY_WIDGET_STYLES],
   template: `
@@ -496,7 +509,7 @@ export class LivingDocsDashboardWidgetComponent extends CommunityDashboardWidget
       } @else {
         <div class="mjc-dw__list">
           @for (item of data.highlights; track item.id) {
-            <button type="button" class="mjc-dw__row" (click)="OpenPostRecord(item.id)">
+            <button mjButton Variant="flat" Size="sm" type="button" class="mjc-dw__row" (click)="OpenPostRecord(item.id)">
               <span class="mjc-dw__row-top">
                 <span class="mjc-dw__row-title">{{ item.title }}</span>
                 @if (item.isFeatured) {
@@ -543,7 +556,7 @@ export class CommunityDigestDashboardWidgetComponent extends CommunityDashboardW
 @Component({
   standalone: true,
   selector: 'mjc-community-pulse-dashboard-widget',
-  imports: [CommonModule],
+  imports: [CommonModule, MJButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [COMMUNITY_WIDGET_STYLES],
   template: `
@@ -597,7 +610,7 @@ export class CommunityPulseDashboardWidgetComponent extends CommunityDashboardWi
 @Component({
   standalone: true,
   selector: 'mjc-moderation-queue-dashboard-widget',
-  imports: [CommonModule],
+  imports: [CommonModule, MJButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [COMMUNITY_WIDGET_STYLES],
   template: `
@@ -609,7 +622,7 @@ export class CommunityPulseDashboardWidgetComponent extends CommunityDashboardWi
       } @else {
         <div class="mjc-dw__list">
           @for (item of data.items; track item.flagId) {
-            <button type="button" class="mjc-dw__row" (click)="OpenPostRecord(item.postId)">
+            <button mjButton Variant="flat" Size="sm" type="button" class="mjc-dw__row" (click)="OpenPostRecord(item.postId)">
               <span class="mjc-dw__row-top">
                 <span class="mjc-dw__row-title">{{ item.postTitle }}</span>
                 <span class="mjc-dw__badge mjc-dw__badge--warning">{{ item.reasonCategory }}</span>

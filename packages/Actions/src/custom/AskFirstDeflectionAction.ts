@@ -5,6 +5,7 @@ import { RegisterClass } from '@memberjunction/global';
 import type { EpistemicAnswerStatus } from '@mj-biz-apps/community-core';
 import { COMMUNITY_ENTITY_NAMES } from '@mj-biz-apps/community-entities';
 import { ParseAllowedForumIDsParam } from './action-id-params.ts';
+import type { AIEngineEmbeddingClientLike } from './ai-engine-embedding-provider.ts';
 import { AskFirstCandidate, ComputeSemanticAskFirstDeflection } from './ask-first-deflection.ts';
 import type { AskFirstDeflectionResult } from '../index.ts';
 
@@ -67,6 +68,11 @@ function paramValue(params: RunActionParams, name: string): string | null {
  */
 @RegisterClass(BaseAction, 'Community.AskFirstDeflection')
 export class AskFirstDeflectionAction extends BaseAction {
+  /** Optional `AIEngine` client hook for isolated unit testing. Returns `undefined` to use `AIEngine.Instance`. */
+  protected resolveAIEngineClient(): AIEngineEmbeddingClientLike | null | undefined {
+    return undefined;
+  }
+
   protected async InternalRunAction(params: RunActionParams): Promise<ActionResultSimple> {
     const user = params.ContextUser;
     if (!user) return fail('ERROR', 'ContextUser is required');
@@ -89,16 +95,25 @@ export class AskFirstDeflectionAction extends BaseAction {
         suggestedPostTypeCode: 'question',
         suggestedTitle: queryText.trim().slice(0, 300),
         suggestedTagSlugs: [],
+        embeddingSource: 'deterministic-fallback',
       });
     }
 
     const candidates = await this.loadCandidates(allowedForumIDs, user);
     const maxCitations = Number(paramValue(params, 'MaxCitations') ?? '3');
     const minConfidence = Number(paramValue(params, 'MinConfidence') ?? '0.35');
+    const preferAIEngineRaw = paramValue(params, 'PreferAIEngine');
+    const preferAIEngine =
+      preferAIEngineRaw === null
+        ? true
+        : !['false', '0', 'no'].includes(preferAIEngineRaw.trim().toLowerCase());
 
     const result = await ComputeSemanticAskFirstDeflection(queryText, candidates, {
       maxCitations: Number.isFinite(maxCitations) ? maxCitations : 3,
       minConfidence: Number.isFinite(minConfidence) ? minConfidence : 0.35,
+      contextUser: user,
+      aiEngine: this.resolveAIEngineClient(),
+      preferAIEngine,
     });
 
     return success(result);
@@ -293,6 +308,8 @@ function success(result: AskFirstDeflectionResult): ActionResultSimple {
     { Name: 'SuggestedPostTypeCode', Value: result.suggestedPostTypeCode, Type: 'Output' },
     { Name: 'SuggestedTitle', Value: result.suggestedTitle, Type: 'Output' },
     { Name: 'SuggestedTagSlugs', Value: JSON.stringify(result.suggestedTagSlugs), Type: 'Output' },
+    { Name: 'EmbeddingSource', Value: result.embeddingSource ?? 'deterministic-fallback', Type: 'Output' },
+    { Name: 'EmbeddingModelName', Value: result.embeddingModelName ?? null, Type: 'Output' },
   ];
   return {
     Success: true,

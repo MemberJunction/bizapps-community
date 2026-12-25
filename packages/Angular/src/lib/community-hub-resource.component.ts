@@ -9,7 +9,8 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { CompositeKey, Metadata, type UserInfo } from '@memberjunction/core';
 import { RegisterClass, UUIDsEqual } from '@memberjunction/global';
 import { BaseResourceComponent } from '@memberjunction/ng-shared';
-import { MJPageLayoutComponent, MJPageBodyComponent } from '@memberjunction/ng-ui-components';
+import { MJButtonDirective, MJPageLayoutComponent, MJPageBodyComponent } from '@memberjunction/ng-ui-components';
+import { CommunityButtonPressedDirective } from './community-button-pressed.directive.ts';
 import type { ResourceData } from '@memberjunction/core-entities';
 import type { CommunityAttachmentItem } from '@mj-biz-apps/community-core';
 import { CommunityArtifactViewerComponent } from './community-artifact-viewer.component.ts';
@@ -93,6 +94,8 @@ export {
   imports: [
     CommonModule,
     FormsModule,
+    MJButtonDirective,
+    CommunityButtonPressedDirective,
     MJPageLayoutComponent,
     MJPageBodyComponent,
     KnowledgeStreamComponent,

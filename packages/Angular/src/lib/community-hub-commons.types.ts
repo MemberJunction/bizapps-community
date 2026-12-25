@@ -12,14 +12,12 @@ import type { ResolvedCommunityArtifactMetadata } from './community-artifact-vie
 import type { DraftCommunityAttachment } from './community-attachment-picker.types.ts';
 import type { CommunityGraphQLExecutor } from './community-hub-mutations.ts';
 import type { CommunityHubTabKey } from './community-hub-preferences.ts';
+import type {
+  CommunitySpaceDirectoryItem,
+  CommunitySpaceFilterId,
+} from '@mj-biz-apps/community-ng-widgets/pure';
 
-export type CommunitySpaceFilterId =
-  | 'all'
-  | 'architecture-standards'
-  | 'product-ideation'
-  | 'operations-playbooks'
-  | 'governance-rfcs'
-  | (string & {});
+export type { CommunitySpaceDirectoryItem, CommunitySpaceFilterId };
 
 export type CommunityStreamTypeFilter =
   | 'all'
@@ -36,18 +34,6 @@ export type { AskShareEntryType, EntitySaveResultLike };
 export type CommunityBadgeTone = 'success' | 'warning' | 'danger' | 'brand' | 'neutral';
 
 export const DEFAULT_COMMUNITY_SPACE_ICON_CLASS = 'fa-solid fa-people-roof' as const;
-
-export interface CommunitySpaceDirectoryItem {
-  id: CommunitySpaceFilterId;
-  name: string;
-  category: string;
-  description: string;
-  badge?: string;
-  imageUrl?: string | null;
-  bannerImageUrl?: string | null;
-  iconClass?: string | null;
-  color?: string | null;
-}
 
 export interface CommunityStreamTypeOption {
   key: CommunityStreamTypeFilter;

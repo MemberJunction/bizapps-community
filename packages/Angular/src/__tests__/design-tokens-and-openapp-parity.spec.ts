@@ -11,7 +11,7 @@ import {
   InteractivePostUIDriver,
   PostUIDriverRegistry,
   RegisterBuiltInCommunityUIDrivers,
-} from '@mj-biz-apps/community-ng-widgets';
+} from '@mj-biz-apps/community-ng-widgets/pure';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ANGULAR_ROOT = join(HERE, '..', '..');

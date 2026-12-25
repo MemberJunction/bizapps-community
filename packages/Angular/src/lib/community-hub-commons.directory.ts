@@ -195,30 +195,7 @@ export function ResolveAuthorizedForumTarget(
   return null;
 }
 
-export function ComputeNextTrapFocusTarget<T>(
-  focusables: ReadonlyArray<T>,
-  activeElement: T | null,
-  shiftKey: boolean,
-): T | null {
-  if (focusables.length === 0) {
-    return null;
-  }
-  const first = focusables[0];
-  const last = focusables[focusables.length - 1];
-  const currentIndex = activeElement ? focusables.indexOf(activeElement) : -1;
-
-  if (shiftKey) {
-    if (currentIndex <= 0) {
-      return last;
-    }
-    return focusables[currentIndex - 1];
-  }
-
-  if (currentIndex < 0 || currentIndex >= focusables.length - 1) {
-    return first;
-  }
-  return focusables[currentIndex + 1];
-}
+export { ComputeNextTrapFocusTarget } from '@mj-biz-apps/community-ng-widgets/pure';
 
 const SAFE_ICON_CLASS_REGEX = /^[a-zA-Z0-9_-]+(?:\s+[a-zA-Z0-9_-]+)*$/;
 const SAFE_HEX_COLOR_REGEX = /^[#](?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;

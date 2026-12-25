@@ -18,7 +18,9 @@
     "prompt-categories",
     "prompts",
     "actions",
-    "chief-of-staff-skills"
+    "chief-of-staff-skills",
+    "user-views",
+    "resource-permissions"
   ],
   "emitSyncNotes": false,
   "sqlLogging": {

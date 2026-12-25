@@ -286,7 +286,10 @@ describe('OpenApp Readiness — CommunityHubResource architecture', () => {
 });
 
 describe('QuadraticVotingSliderComponent — CR-21 ngOnChanges re-sync', () => {
-  const sliderSource = readFileSync(join(ANGULAR_SRC, 'lib', 'widgets', 'quadratic-voting-slider.component.ts'), 'utf8');
+  const sliderSource = readFileSync(
+    join(ANGULAR_WIDGETS_SRC, 'components', 'quadratic-voting-slider.component.ts'),
+    'utf8',
+  );
 
   it('implements OnChanges and re-syncs pointsAllocated when ideaPostId or existingPointsOnThisIdea changes', () => {
     assert.match(sliderSource, /implements OnChanges/);

@@ -258,6 +258,19 @@ export async function resolveForumTypeDescriptor(
     entity,
     COMMUNITY_ENTITY_NAMES.ForumTypes,
     `ID = '${validId}'`,
+    [
+      'ID',
+      'Code',
+      'Name',
+      'Description',
+      'Icon',
+      'ServerDriverClass',
+      'UIDriverClass',
+      'ExtensionEntity',
+      'Configuration',
+      'Sequence',
+      'IsActive',
+    ],
   );
   return res.success ? res.row : null;
 }
@@ -275,6 +288,23 @@ export async function resolvePostTypeDescriptor(
     entity,
     COMMUNITY_ENTITY_NAMES.PostTypes,
     `ID = '${validId}'`,
+    [
+      'ID',
+      'Code',
+      'Name',
+      'Description',
+      'Icon',
+      'ServerDriverClass',
+      'UIDriverClass',
+      'ExtensionEntity',
+      'PlacementRule',
+      'AllowsNestedReplies',
+      'TriggersThreadSynthesis',
+      'IndexedInCorpus',
+      'Configuration',
+      'Sequence',
+      'IsActive',
+    ],
   );
   return res.success ? res.row : null;
 }
@@ -292,6 +322,25 @@ export async function resolveForumRoleTypeDescriptor(
     entity,
     COMMUNITY_ENTITY_NAMES.ForumRoleTypes,
     `ID = '${validId}'`,
+    [
+      'ID',
+      'Code',
+      'Name',
+      'Description',
+      'Level',
+      'CanConfigureForum',
+      'CanModerateQueue',
+      'CanPinOrLock',
+      'CanAcceptAnswers',
+      'CanVerifyCanon',
+      'CanPromoteToSpace',
+      'CanCreateRootPost',
+      'CanReply',
+      'CanCoEditDocs',
+      'VoteWeightMultiplier',
+      'Sequence',
+      'IsActive',
+    ],
   );
   return res.success ? res.row : null;
 }

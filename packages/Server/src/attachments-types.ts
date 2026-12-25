@@ -29,6 +29,10 @@ export const COLLABORATION_SPACE_ITEMS_ENTITY = 'MJ_BizApps_Collaboration: Space
 export const MJ_ARTIFACTS_ENTITY = 'MJ: Artifacts';
 export const MJ_ARTIFACT_VERSIONS_ENTITY = 'MJ: Artifact Versions';
 export const MJ_ARTIFACT_TYPES_ENTITY = 'MJ: Artifact Types';
+// Note: `MJ: Files` column sets vary across MJ host versions (e.g., `Size` / `ContentSizeBytes` /
+// `DownloadURL` / `Url` / `Content` vs. minimal `ID` / `Name` / `ContentType` / `ProviderKey` /
+// `Status`), so `MJ: Files` queries omit `Fields` and raw rows / `ProviderKey` are never returned
+// to callers directly — only sanitized `ResolveAuthoritativeFileUrl(...)` output is exposed.
 export const MJ_FILES_ENTITY = 'MJ: Files';
 export const MJ_ENTITIES_ENTITY = 'MJ: Entities';
 
