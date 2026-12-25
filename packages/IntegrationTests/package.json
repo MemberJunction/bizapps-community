@@ -2,7 +2,7 @@
   "name": "@mj-biz-apps/community-integration-tests",
   "private": true,
   "type": "module",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "main": "index.mjs",
   "exports": {
     ".": "./index.mjs"

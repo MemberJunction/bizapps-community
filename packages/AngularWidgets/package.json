@@ -1,7 +1,7 @@
 {
   "name": "@mj-biz-apps/community-ng-widgets",
   "type": "module",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "Embeddable Angular widgets and UI driver registries (BaseForumUIDriver, BasePostUIDriver, CommunitySpaceUIDriver) for BizApps Community.",
   "main": "dist/public-api.js",
   "types": "dist/public-api.d.ts",
@@ -28,9 +28,9 @@
     "test": "node --experimental-strip-types --test src/ui-drivers.test.ts"
   },
   "dependencies": {
-    "@mj-biz-apps/community-core": "7.0.0",
-    "@mj-biz-apps/community-engine-base": "7.0.0",
-    "@mj-biz-apps/community-entities": "7.0.0"
+    "@mj-biz-apps/community-core": "7.1.0",
+    "@mj-biz-apps/community-engine-base": "7.1.0",
+    "@mj-biz-apps/community-entities": "7.1.0"
   },
   "peerDependencies": {
     "@angular/common": "^21.2.22",
