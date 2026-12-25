@@ -79,7 +79,8 @@
   cursor: pointer;
 }
 
-.mjc-picker-btn:hover:not(:disabled) {
+.mjc-picker-btn.mjc-picker-btn:hover:not(:disabled) {
+  background: var(--mj-bg-surface);
   border-color: var(--mj-brand-primary);
   color: var(--mj-brand-primary);
 }
@@ -95,6 +96,12 @@
   color: var(--mj-brand-primary);
 }
 
+.mjc-picker-btn.mjc-picker-btn--accent:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--mj-brand-primary) 10%, var(--mj-bg-surface));
+  border-color: var(--mj-brand-primary);
+  color: var(--mj-brand-primary);
+}
+
 .mjc-picker-btn--sm {
   min-block-size: 26px;
   padding: 3px 9px;
@@ -106,9 +113,10 @@
   color: var(--mj-brand-on-primary);
 }
 
-.mjc-picker-btn--primary:hover:not(:disabled) {
+.mjc-picker-btn.mjc-picker-btn--primary:hover:not(:disabled) {
   color: var(--mj-brand-on-primary);
   background: var(--mj-brand-primary-hover, var(--mj-brand-primary));
+  border-color: var(--mj-brand-primary-hover, var(--mj-brand-primary));
 }
 
 .mjc-picker-icon-btn {
@@ -117,6 +125,8 @@
   justify-content: center;
   width: 26px;
   height: 26px;
+  min-width: 26px;
+  min-height: 26px;
   padding: 0;
   border: 1px solid var(--mj-border-default);
   border-radius: var(--mj-radius-sm);
@@ -127,12 +137,14 @@
   cursor: pointer;
 }
 
-.mjc-picker-icon-btn:hover:not(:disabled) {
+.mjc-picker-icon-btn.mjc-picker-icon-btn:hover:not(:disabled) {
+  background: var(--mj-bg-surface);
   border-color: var(--mj-brand-primary);
   color: var(--mj-brand-primary);
 }
 
-.mjc-picker-icon-btn--danger:hover:not(:disabled) {
+.mjc-picker-icon-btn.mjc-picker-icon-btn--danger:hover:not(:disabled) {
+  background: var(--mj-status-error-bg, color-mix(in srgb, var(--mj-status-error, var(--mj-brand-primary)) 12%, var(--mj-bg-surface)));
   border-color: var(--mj-status-error-border, var(--mj-status-error, var(--mj-brand-primary)));
   color: var(--mj-status-error-text, var(--mj-text-primary));
 }

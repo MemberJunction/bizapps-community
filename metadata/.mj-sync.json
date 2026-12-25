@@ -20,7 +20,9 @@
     "actions",
     "chief-of-staff-skills",
     "agent-categories",
-    "agents"
+    "agents",
+    "user-views",
+    "resource-permissions"
   ],
   "emitSyncNotes": false,
   "sqlLogging": {

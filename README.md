@@ -47,7 +47,7 @@ Every member organization runs on the hard-won knowledge of its practitioners: h
 
 Yet legacy SaaS forums trap that institutional memory in an external silo and bury the real answer inside 40-reply chronological threads full of *"+1"* and *"Following"*. Worse, because the forum sits outside your core data platform, your AI agents cannot safely learn from what members solved yesterday without scraping web pages or bypassing permissions.
 
-**BizApps Community is an open-code, AI-native community platform that runs directly inside your MemberJunction database.** Every Space, Forum, Thread, Canon Verified Answer, Quadratic Ideation Vote, and Collaborative Playbook obeys the exact same SQL Row-Level Security boundary (`fnCommunityForumAccess` + `fnCollaborationAccess`) and feeds your organization's Chief of Staff AI—with zero external SaaS seat fees.
+**BizApps Community is an open-code, AI-native community platform that runs directly inside your MemberJunction database.** Every Space, Forum, Thread, Canon Verified Answer, Quadratic Ideation Vote, and Collaborative Playbook obeys the exact same native MemberJunction Row-Level Security boundary (Slice 6A `MJ: Entity Access Policies` / `RecordAccessGrant` / `RecordHierarchyClosure`) and feeds your organization's Chief of Staff AI—with zero external SaaS seat fees.
 
 ---
 
@@ -138,7 +138,7 @@ flowchart LR
 | **Quadratic Ideation** | 100-point campaign-scoped member wallets enforcing `Cost = Votes^2` with atomic refund-on-revote persistence. |
 | **Category A Artifacts vs. Category C Posts** | Rich versioned Docs, Slides, Sheets, and Interactive Mini-Apps (`ForumArtifactPost`, `ForumInteractivePost`) rendered via `@memberjunction/ng-artifacts` (`<mj-artifact-viewer-panel>` inside `CommunityArtifactViewerComponent`), while high-volume conversational `ForumPost` replies remain Category C relational records. |
 | **Personalized Digests & Reply-by-Email** | `CommunityEmbeddingPersonalizationService` + MJ `CommunicationEngine` dispatch + HMAC-SHA256 `Reply-To` inbound reply verification (`Community.ProcessInboundDigestReply`). |
-| **Database-Level RLS** | Every Forum, Post, and child row evaluates `__mj_BizAppsCommunity.fnCommunityForumAccess(@UserID)` and `__mj_BizAppsCollaboration.fnCollaborationAccess(@UserID)` across `Team` and `Shared` bands. |
+| **Database-Level RLS** | Every Forum, Post, and child row evaluates Slice 6A native `MJ: Entity Access Policies` backed by `__mj.RecordAccessGrant`, `__mj.RecordHierarchyClosure` (`Containment`), and `__mj.vwUserEffectivePrincipals` across `Team` and `Shared` bands. |
 
 ---
 
@@ -205,6 +205,7 @@ pnpm run test:browser
 
 ## Documentation
 
+- [**Built-In Views Guide (`docs/BUILT_IN_VIEWS.md`)**](docs/BUILT_IN_VIEWS.md) — Out-of-the-box Data Explorer views (Forums Hierarchy & Cards, Discussions Master-Detail & Kanban, Engagement Pivot, Quadratic Ideation Chart, Activity Timeline) with stable View IDs and governance controls.
 - [**More Cheese (ICF) Public Showcase & Architecture Guide (`docs/SHOWCASE_GUIDE.md`)**](docs/SHOWCASE_GUIDE.md) — End-to-end member journeys, screenshots, AI Chief of Staff prompts, and multi-persona RLS matrix.
 - [**README Screenshots Playbook (`docs/README_SCREENSHOTS_PLAYBOOK.md`)**](docs/README_SCREENSHOTS_PLAYBOOK.md) — Reproducible HiDPI screenshot refresh workflow & agent skill (`.claude/skills/refresh-readme-screenshots/SKILL.md`).
 - [**Feature & Architecture Guide (`docs/COMMUNITY_GUIDE.md`)**](docs/COMMUNITY_GUIDE.md) — Deep dive into Personalized Digests, HMAC Reply-by-Email, Ask-First Deflection, Epistemic Q&A, Living Synthesis, and Quadratic Voting.

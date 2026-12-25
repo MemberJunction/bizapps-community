@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Metadata } from '@memberjunction/core';
 import { GraphQLActionClient, GraphQLDataProvider } from '@memberjunction/graphql-dataprovider';
+import { MJButtonDirective } from '@memberjunction/ng-ui-components';
 import { COMMUNITY_ACTION_IDS } from '@mj-biz-apps/community-core';
 import type { CommunityCommonsItem } from '../community-hub-commons.ts';
 import { ComputeLiveAskFirstMatches, type AskFirstLiveMatch } from '../community-hub-wedge.ts';
@@ -14,7 +15,7 @@ import { ComputeLiveAskFirstMatches, type AskFirstLiveMatch } from '../community
 @Component({
   standalone: true,
   selector: 'mjc-ask-first-deflection-widget',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MJButtonDirective],
   templateUrl: './ask-first-deflection-widget.component.html',
   styleUrl: './ask-first-deflection-widget.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

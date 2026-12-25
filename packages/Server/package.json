@@ -13,7 +13,7 @@
   ],
   "scripts": {
     "build": "tsc",
-    "test": "node --experimental-strip-types --test src/server.test.ts src/slice3-graduation.test.ts src/community-attachments.test.ts"
+    "test": "node --experimental-strip-types --test src/server.test.ts src/slice3-graduation.test.ts src/community-attachments.test.ts src/attachments-decomposed.test.ts src/inbound-digest-webhook.test.ts src/fls-security.test.ts"
   },
   "license": "BUSL-1.1",
   "dependencies": {
@@ -27,6 +27,7 @@
   "peerDependencies": {
     "@memberjunction/core": ">=6.3.0-edge.4 <6.4.0",
     "@memberjunction/core-entities": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/generic-database-provider": ">=6.3.0-edge.4 <6.4.0",
     "@memberjunction/global": ">=6.3.0-edge.4 <6.4.0",
     "@memberjunction/server": ">=6.3.0-edge.4 <6.4.0",
     "@mj-biz-apps/collaboration-core": ">=7.0.0 <8.0.0",
@@ -39,6 +40,7 @@
   "devDependencies": {
     "@memberjunction/core": "6.3.0-edge.4",
     "@memberjunction/core-entities": "6.3.0-edge.4",
+    "@memberjunction/generic-database-provider": "6.3.0-edge.4",
     "@memberjunction/global": "6.3.0-edge.4",
     "@memberjunction/server": "6.3.0-edge.4",
     "@mj-biz-apps/collaboration-core": "7.0.0",

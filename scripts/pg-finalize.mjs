@@ -77,8 +77,8 @@ const BIZAPPS_BOOL_COLS = [
   'IsPinned', 'IsVerifiedByModerator', 'OpenToPeerMentoring', 'RequirePostReplyOnSubmit',
   'ShowInlinePreview', 'ShowLeaderboard', 'ShowLiveResultsInline', 'TriggersThreadSynthesis',
 ];
-// Boolean columns from __mj_BizAppsCollaboration referenced cross-schema by
-// fnCommunityForumAccess (via fnCollaborationAccess's RETURNS TABLE contract).
+// Boolean columns from __mj_BizAppsCollaboration historically referenced cross-schema
+// (retained for PostgreSQL finalizer compatibility with legacy migration conversion).
 const COLLABORATION_BOOL_COLS = ['ReadOnly', 'CanContribute', 'Visible', 'CanSeeTeam'];
 const BOOL_NAMES = new Set([...Object.values(CORE_BOOL_COLS).flat(), ...BIZAPPS_BOOL_COLS, ...COLLABORATION_BOOL_COLS]);
 

@@ -48,6 +48,7 @@
 
 .mjc-ask-first__button {
   padding: 7px 14px;
+  min-height: 0;
   border: none;
   border-radius: var(--mj-radius-md);
   background: var(--mj-brand-primary);
@@ -86,8 +87,12 @@
 .mjc-ask-first__live-match-btn {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
   gap: 2px;
   width: 100%;
+  min-height: 0;
+  white-space: normal;
   padding: var(--mj-space-2);
   border: 1px solid var(--mj-border-default);
   border-radius: var(--mj-radius-sm);

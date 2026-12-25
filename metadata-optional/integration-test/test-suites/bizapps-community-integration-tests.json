@@ -1,0 +1,36 @@
+{
+  "fields": {
+    "Name": "BizApps Community Integration Tests",
+    "Description": "Release Fortress Stage B Level 4 integration test suite for BizApps Community (mj-bizapps-community), covering ARCH-WORLD verification, 4-way WorldManifest emission, artifact viewer batching, and adversarial RLS/boundary checks.",
+    "Status": "Active"
+  },
+  "relatedEntities": {
+    "MJ: Test Suite Tests": [
+      {
+        "fields": {
+          "SuiteID": "@parent:ID",
+          "TestID": "@lookup:MJ: Tests.Name=IT-COMMUNITY-0001 - ARCH-WORLD Verification & 4-Way Manifest Emission",
+          "Sequence": 1,
+          "Status": "Active"
+        },
+        "primaryKey": {
+          "ID": "9A39A7C0-1E0A-418D-8BC3-8CE667CCF0D7"
+        }
+      },
+      {
+        "fields": {
+          "SuiteID": "@parent:ID",
+          "TestID": "@lookup:MJ: Tests.Name=IT-COMMUNITY-0002 - Artifact Viewer, Adversarial RLS & Boundary Checks",
+          "Sequence": 2,
+          "Status": "Active"
+        },
+        "primaryKey": {
+          "ID": "73B10413-3DC2-4EBC-923F-72E556AD342F"
+        }
+      }
+    ]
+  },
+  "primaryKey": {
+    "ID": "77D7BEA7-80E5-41C8-9C20-CAA6D1287D5C"
+  }
+}

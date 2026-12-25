@@ -35,6 +35,8 @@ const ANGULAR_WIDGETS_SRC = join(REPO_ROOT, 'packages', 'AngularWidgets', 'src')
 const GENERATED_ENTITIES_DIR = join(ANGULAR_SRC, 'lib', 'generated', 'Entities');
 const GENERATED_FORMS_MODULE = join(ANGULAR_SRC, 'lib', 'generated', 'generated-forms.module.ts');
 const APPLICATIONS_METADATA = join(REPO_ROOT, 'metadata', 'applications', '.applications.json');
+const RLS_FILTERS_METADATA = join(REPO_ROOT, 'metadata', 'row-level-security-filters', '.row-level-security-filters.json');
+const ENTITY_ACCESS_POLICIES_METADATA = join(REPO_ROOT, 'metadata', 'entity-access-policies', '.community-entity-access-policies.json');
 const COMMUNITY_HUB_RESOURCE = join(ANGULAR_SRC, 'lib', 'community-hub-resource.component.ts');
 const E2E_REPORT = join(REPO_ROOT, 'e2e', 'reports', 'community-hub-wcag-report.json');
 const MIGRATION_PARITY_REPORT = join(REPO_ROOT, 'e2e', 'reports', 'migration-parity-report.json');
@@ -70,12 +72,47 @@ function checkMigrationParity() {
     };
   }
   const report = JSON.parse(readFileSync(MIGRATION_PARITY_REPORT, 'utf8'));
-  const violations = Array.isArray(report.violations) ? report.violations : ['migration-parity-report.json is malformed (no violations array)'];
+  const violations = Array.isArray(report.violations) ? [...report.violations] : ['migration-parity-report.json is malformed (no violations array)'];
+
+  if (report.sqlServerMigration?.fnCommunityForumAccessRetired !== true) {
+    violations.push('sqlServerMigration.fnCommunityForumAccessRetired is not true (retired TVF must remain omitted from baseline)');
+  }
+  if (report.postgresMigration?.fnCommunityForumAccessRetired !== true) {
+    violations.push('postgresMigration.fnCommunityForumAccessRetired is not true (retired TVF must remain omitted from baseline)');
+  }
+
+  // Verify Slice 6A native RecordAccessGrant RLS filters and Entity Access Policies metadata
+  if (!existsSync(RLS_FILTERS_METADATA)) {
+    violations.push('missing metadata/row-level-security-filters/.row-level-security-filters.json');
+  } else {
+    const rlsRaw = readFileSync(RLS_FILTERS_METADATA, 'utf8');
+    if (/\b(?:fnCommunityForumAccess|fnCollaborationAccess|fnCollaborationSpaceStatuses)\b/i.test(rlsRaw)) {
+      violations.push('metadata/row-level-security-filters/.row-level-security-filters.json references a retired TVF');
+    }
+    const rlsFilters = JSON.parse(rlsRaw);
+    for (const filter of rlsFilters) {
+      const name = filter?.fields?.Name ?? '(unnamed)';
+      const sqlText = filter?.fields?.FilterText ?? '';
+      if (!sqlText.includes('[__mj].[RecordAccessGrant]') || !sqlText.includes('[__mj].[vwUserEffectivePrincipals]')) {
+        violations.push(`RLS filter "${name}" is missing native RecordAccessGrant / vwUserEffectivePrincipals predicates`);
+      }
+    }
+  }
+
+  if (!existsSync(ENTITY_ACCESS_POLICIES_METADATA)) {
+    violations.push('missing metadata/entity-access-policies/.community-entity-access-policies.json');
+  } else {
+    const policies = JSON.parse(readFileSync(ENTITY_ACCESS_POLICIES_METADATA, 'utf8'));
+    if (!Array.isArray(policies) || policies.length === 0) {
+      violations.push('metadata/entity-access-policies/.community-entity-access-policies.json defines zero Entity Access Policies');
+    }
+  }
+
   const passed = report.overallPassed === true && violations.length === 0;
   return {
     passed,
     summary: passed
-      ? 'Migration parity verified: 25/25 tables in both dialects, fnCommunityForumAccess present in both, >= 50 blank lines before CodeGen, zero spDeleteUnneededEntityFields, teardown parity'
+      ? 'Migration parity verified: 25/25 tables in both dialects, retired fnCommunityForumAccess omitted in both, Slice 6A native RecordAccessGrant RLS & Entity Access Policies verified, >= 50 blank lines before CodeGen, zero spDeleteUnneededEntityFields, teardown parity'
       : `${violations.length} migration parity violation(s) found`,
     checkedCount: report.expectedTableCount ?? 25,
     violationCount: violations.length,
