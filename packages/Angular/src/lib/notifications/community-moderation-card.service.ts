@@ -134,8 +134,8 @@ export async function ExecuteCommunityModerationCardAction(
       }
       const validPostId = AssertValidUUID(request.postId, 'postId');
 
-      // Resolve the flag FIRST so an already-resolved or unauthorized flag save never leaves
-      // the post hidden with an unresolved Open flag.
+      // 1. Pre-check flag status BEFORE hiding so stale cards settle cleanly without mutating.
+      let openFlag: mjBizAppsCommunityForumPostFlagEntity | null = null;
       if (request.flagId) {
         const validFlagId = AssertValidUUID(request.flagId, 'flagId');
         const flag = await md.GetEntityObject<mjBizAppsCommunityForumPostFlagEntity>(
@@ -157,24 +157,11 @@ export async function ExecuteCommunityModerationCardAction(
             bannerDetail: `This flag was already resolved (${flag.Status}) by another moderator.`,
           };
         }
-        flag.Status = 'ActionTaken';
-        flag.ResolutionOutcome = 'Hidden';
-        flag.ResolvedByUserID = currentUser.ID;
-        flag.ResolvedAt = new Date();
-        flag.ReasonDetails = appendModeratorNote(flag.ReasonDetails, request.moderatorNote, 'hide note');
-        const flagSaved = await flag.Save();
-        if (!flagSaved) {
-          return {
-            success: false,
-            bannerLabel: '',
-            bannerDetail: '',
-            errorMessage:
-              flag.LatestResult?.CompleteMessage ||
-              'Resolving the flag record was rejected by the server.',
-          };
-        }
+        openFlag = flag;
       }
 
+      // 2. Archive/hide the offending post FIRST (fail-safe: if post save fails, flag stays Open
+      //    and retryable; if flag save fails afterward, offending content is already safely hidden).
       const post = await md.GetEntityObject<mjBizAppsCommunityForumPostEntity>(
         COMMUNITY_ENTITY_NAMES.ForumPosts,
         CompositeKey.FromID(validPostId),
@@ -196,6 +183,26 @@ export async function ExecuteCommunityModerationCardAction(
           bannerDetail: '',
           errorMessage: post.LatestResult?.CompleteMessage || 'Hiding the post was rejected by the server.',
         };
+      }
+
+      // 3. Resolve the open flag now that the post is safely hidden.
+      if (openFlag) {
+        openFlag.Status = 'ActionTaken';
+        openFlag.ResolutionOutcome = 'Hidden';
+        openFlag.ResolvedByUserID = currentUser.ID;
+        openFlag.ResolvedAt = new Date();
+        openFlag.ReasonDetails = appendModeratorNote(openFlag.ReasonDetails, request.moderatorNote, 'hide note');
+        const flagSaved = await openFlag.Save();
+        if (!flagSaved) {
+          return {
+            success: false,
+            bannerLabel: '',
+            bannerDetail: '',
+            errorMessage:
+              openFlag.LatestResult?.CompleteMessage ||
+              'The post was hidden, but resolving the flag record failed; retry to close the flag.',
+          };
+        }
       }
 
       return {

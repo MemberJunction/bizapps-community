@@ -135,17 +135,38 @@ export class ForumPostFlagServerEntity extends mjBizAppsCommunityForumPostFlagEn
         );
       }
 
-      if (isResolvingStatus) {
-        // Always bind ResolvedByUserID and ResolvedAt authoritatively on the server.
+      if (isResolvingStatus && (!this.IsSaved || previousStatus === 'Open')) {
+        // Bind ResolvedByUserID and ResolvedAt authoritatively only on initial resolution
+        // (preserving original resolver attribution on subsequent moderator note edits).
         this.ResolvedByUserID = callerUserId;
         this.ResolvedAt = new Date();
         if (this.Status === 'Dismissed' && !this.ResolutionOutcome) {
           this.ResolutionOutcome = 'Dismissed';
         }
       }
-    } else if (!this.IsSaved && callerUserId && !this.ReportedByAgentID && !isOwnerContext) {
-      // Prevent spoofing ReportedByUserID when a regular user creates a flag.
-      if (!this.ReportedByUserID || !UUIDsEqual(this.ReportedByUserID, callerUserId)) {
+    } else if (!this.IsSaved && callerUserId && !isOwnerContext) {
+      if (this.ReportedByAgentID) {
+        // Prevent non-moderator regular users from spoofing agent attribution or combining a fake
+        // ReportedByAgentID with a spoofed ReportedByUserID.
+        const { lookupFailed, member, roleType } = await resolveForumMemberAndRole(
+          this,
+          postRes.row.ForumID,
+          callerUserId,
+        );
+        const isModerator =
+          !lookupFailed &&
+          member?.Status === 'Active' &&
+          (isModeratorRole(roleType) || roleType?.CanConfigureForum === true);
+        if (!isModerator) {
+          return failValidation(
+            result,
+            'ReportedByAgentID',
+            'Only forum moderators or system contexts may attribute a moderation flag to an AI agent.',
+          );
+        }
+        this.ReportedByUserID = null;
+      } else if (!this.ReportedByUserID || !UUIDsEqual(this.ReportedByUserID, callerUserId)) {
+        // Prevent spoofing ReportedByUserID when a regular user creates a flag.
         this.ReportedByUserID = callerUserId;
       }
     }
