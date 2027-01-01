@@ -95,6 +95,13 @@ export async function ExecuteCommunityModerationCardAction(
           errorMessage: `Forum Post Flag ${validFlagId} could not be loaded.`,
         };
       }
+      if (flag.Status !== 'Open') {
+        return {
+          success: true,
+          bannerLabel: 'Already Resolved',
+          bannerDetail: `This flag was already resolved (${flag.Status}) by another moderator.`,
+        };
+      }
       flag.Status = 'Dismissed';
       flag.ResolutionOutcome = 'Dismissed';
       flag.ResolvedByUserID = currentUser.ID;
@@ -126,6 +133,48 @@ export async function ExecuteCommunityModerationCardAction(
         };
       }
       const validPostId = AssertValidUUID(request.postId, 'postId');
+
+      // Resolve the flag FIRST so an already-resolved or unauthorized flag save never leaves
+      // the post hidden with an unresolved Open flag.
+      if (request.flagId) {
+        const validFlagId = AssertValidUUID(request.flagId, 'flagId');
+        const flag = await md.GetEntityObject<mjBizAppsCommunityForumPostFlagEntity>(
+          COMMUNITY_ENTITY_NAMES.ForumPostFlags,
+          CompositeKey.FromID(validFlagId),
+        );
+        if (!flag) {
+          return {
+            success: false,
+            bannerLabel: '',
+            bannerDetail: '',
+            errorMessage: `Forum Post Flag ${validFlagId} could not be loaded.`,
+          };
+        }
+        if (flag.Status !== 'Open') {
+          return {
+            success: true,
+            bannerLabel: 'Already Resolved',
+            bannerDetail: `This flag was already resolved (${flag.Status}) by another moderator.`,
+          };
+        }
+        flag.Status = 'ActionTaken';
+        flag.ResolutionOutcome = 'Hidden';
+        flag.ResolvedByUserID = currentUser.ID;
+        flag.ResolvedAt = new Date();
+        flag.ReasonDetails = appendModeratorNote(flag.ReasonDetails, request.moderatorNote, 'hide note');
+        const flagSaved = await flag.Save();
+        if (!flagSaved) {
+          return {
+            success: false,
+            bannerLabel: '',
+            bannerDetail: '',
+            errorMessage:
+              flag.LatestResult?.CompleteMessage ||
+              'Resolving the flag record was rejected by the server.',
+          };
+        }
+      }
+
       const post = await md.GetEntityObject<mjBizAppsCommunityForumPostEntity>(
         COMMUNITY_ENTITY_NAMES.ForumPosts,
         CompositeKey.FromID(validPostId),
@@ -147,32 +196,6 @@ export async function ExecuteCommunityModerationCardAction(
           bannerDetail: '',
           errorMessage: post.LatestResult?.CompleteMessage || 'Hiding the post was rejected by the server.',
         };
-      }
-
-      if (request.flagId) {
-        const validFlagId = AssertValidUUID(request.flagId, 'flagId');
-        const flag = await md.GetEntityObject<mjBizAppsCommunityForumPostFlagEntity>(
-          COMMUNITY_ENTITY_NAMES.ForumPostFlags,
-          CompositeKey.FromID(validFlagId),
-        );
-        if (flag && flag.Status === 'Open') {
-          flag.Status = 'ActionTaken';
-          flag.ResolutionOutcome = 'Hidden';
-          flag.ResolvedByUserID = currentUser.ID;
-          flag.ResolvedAt = new Date();
-          flag.ReasonDetails = appendModeratorNote(flag.ReasonDetails, request.moderatorNote, 'hide note');
-          const flagSaved = await flag.Save();
-          if (!flagSaved) {
-            return {
-              success: false,
-              bannerLabel: '',
-              bannerDetail: '',
-              errorMessage:
-                flag.LatestResult?.CompleteMessage ||
-                'Post was hidden, but resolving the flag record failed.',
-            };
-          }
-        }
       }
 
       return {

@@ -23,7 +23,7 @@ import { CommunityEngineBase } from '@mj-biz-apps/community-engine-base';
 import { ParseAllowedForumIDsParam, ParseOptionalUUIDParam } from './action-id-params.ts';
 import type { AIEngineEmbeddingClientLike, CommunityEmbeddingSource } from './ai-engine-embedding-provider.ts';
 import {
-  ResolvePersonalizedDigestPreferences,
+  ResolvePersonalizedDigestPreferencesBatch,
   SendActionNotification,
 } from './community-notification-bridge.ts';
 import {
@@ -329,6 +329,10 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
     }
 
     const preferAIEngine = parseBoolParam(paramValue(params, 'PreferAIEngine'), true);
+    const digestPrefsByUser = await ResolvePersonalizedDigestPreferencesBatch(
+      recipients.map((r) => r.ID),
+      user,
+    );
     const deliveries: DigestDeliverySummary[] = [];
     let lastEmbeddingSource: CommunityEmbeddingSource = 'deterministic-fallback';
     let lastEmbeddingModelName: string | null = null;
@@ -433,11 +437,16 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
       });
 
       const firstReplyItem = renderItems.find((item) => Boolean(item.replyToAddress && item.replyToken));
-      const digestPrefs = await ResolvePersonalizedDigestPreferences(recipient.ID, user);
+      const digestPrefs = digestPrefsByUser.get(recipient.ID.toLowerCase()) ?? {
+        emailEnabled: true,
+        inAppEnabled: true,
+      };
 
       // Bridge internal MJ-user recipients into Unified Inbox via NotificationEngine
-      // (`Community: Personalized Digest`) with email/SMS capped off so NotificationEngine
-      // honors in-app preferences without sending a duplicate email lacking the signed Reply-To header.
+      // (`Community: Personalized Digest`) forcing in-app ONLY (`forceDeliveryChannels` +
+      // `allowedDeliveryChannels`) so NotificationEngine NEVER sends a duplicate email lacking the
+      // signed HMAC-SHA256 `Reply-To` header. Never store the signed Reply-To bearer token in the
+      // notification table.
       let usedNotificationEngine = false;
       let inAppNotificationId: string | null = null;
       if (!dryRun && digestPrefs.inAppEnabled) {
@@ -451,7 +460,6 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
           communityName,
           itemCount: rendered.itemCount,
           topPostId,
-          replyToAddress: firstReplyItem?.replyToAddress ?? null,
           postIds: renderItems.map((item) => item.ranked.post.postId),
         };
         const notifRes = await SendActionNotification(
@@ -466,6 +474,7 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
             resourceConfiguration: digestResourceConfig,
             priority: 'Low',
             needsAction: false,
+            forceDeliveryChannels: { inApp: true, email: false, sms: false },
             allowedDeliveryChannels: { email: false, sms: false },
           },
           user,
@@ -487,13 +496,14 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
       };
       if (!digestPrefs.emailEnabled) {
         dispatchResult = {
-          success: usedNotificationEngine || !digestPrefs.inAppEnabled,
+          success: usedNotificationEngine,
           dryRun,
           usedCommunicationEngine: false,
-          error:
-            !usedNotificationEngine && !digestPrefs.inAppEnabled
-              ? 'Recipient opted out of all Personalized Digest channels.'
-              : undefined,
+          error: !usedNotificationEngine
+            ? digestPrefs.inAppEnabled
+              ? 'Email suppressed by user preference and in-app notification failed.'
+              : 'Recipient opted out of all Personalized Digest channels.'
+            : undefined,
         };
       } else {
         const msg = new Message();

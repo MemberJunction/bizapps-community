@@ -206,9 +206,17 @@ export class ForumPostServerEntity extends mjBizAppsCommunityForumPostEntity {
     }
 
     if (this.IsSaved && isFieldDirty(this, 'Status')) {
+      const previousStatus = getStringOldValue(this, 'Status');
       const isAuthor = Boolean(
         callerUserId && this.AuthorUserID && UUIDsEqual(this.AuthorUserID, callerUserId),
       );
+      if ((previousStatus === 'Archived' || previousStatus === 'Redacted') && !isModerator) {
+        return failValidation(
+          result,
+          'Status',
+          'Only forum moderators or forum admins may restore or change the status of an archived or redacted post.',
+        );
+      }
       if (this.Status === 'Redacted' && !isModerator) {
         return failValidation(
           result,
@@ -404,13 +412,20 @@ export class ForumPostServerEntity extends mjBizAppsCommunityForumPostEntity {
         this.Status !== 'Archived' &&
         this.Status !== 'Redacted';
 
-      if (wasNew && isVisiblePublishedPost) {
+      const becameVisible =
+        isVisiblePublishedPost &&
+        (wasNew || previousStatus === 'Draft' || previousStatus === 'PendingModeration');
+
+      if (becameVisible) {
         await NotifyPostReplyAndMentions(
           {
             postId: this.ID,
             forumId: this.ForumID,
+            forumSpaceId: forum?.SpaceID ?? null,
             forumName: forum?.Name ?? null,
             forumVisibilityBand: forum?.VisibilityBand ?? null,
+            forumInheritsSpaceMembers: forum ? Boolean(forum.InheritsSpaceMembers) : null,
+            postVisibilityBand: this.VisibilityBand === 'Team' ? 'Team' : 'Shared',
             rootPostId: this.RootPostID,
             parentPostId: this.ParentPostID,
             authorUserId: this.AuthorUserID ?? this.ContextCurrentUser.ID,
@@ -428,7 +443,20 @@ export class ForumPostServerEntity extends mjBizAppsCommunityForumPostEntity {
         previousStatus !== this.Status &&
         (this.Status === 'Archived' || this.Status === 'Redacted');
       if (hiddenOrRedacted) {
-        await this.stampModerationNotificationsForPost(this.ID);
+        // Only stamp moderation queue notifications when an active moderator hides/redacts the post
+        // (authors archiving their own flagged post must never clear moderator inboxes).
+        const { lookupFailed, member, roleType } = await resolveForumMemberAndRole(
+          this,
+          this.ForumID,
+          this.ContextCurrentUser.ID,
+        );
+        const actorIsModerator =
+          !lookupFailed &&
+          member?.Status === 'Active' &&
+          (isModeratorRole(roleType) || roleType?.CanConfigureForum === true);
+        if (actorIsModerator) {
+          await this.stampModerationNotificationsForPost(this.ID);
+        }
       }
     }
 

@@ -66,6 +66,7 @@ interface CapturedSentNotification {
   priority?: string;
   needsAction?: boolean;
   resourceRecordId?: string;
+  forceDeliveryChannels?: { inApp: boolean; email: boolean; sms: boolean };
   allowedDeliveryChannels?: { inApp?: boolean; email?: boolean; sms?: boolean };
   resourceConfiguration?: Record<string, string | number | boolean | null>;
 }
@@ -181,7 +182,7 @@ describe('SendPersonalizedCommunityDigestAction — Unified Inbox Bridge & Reply
         return {
           Success: true,
           Results: emailOptOut
-            ? [{ ID: 'pref-1', Enabled: true, InAppEnabled: true, EmailEnabled: false }]
+            ? [{ ID: 'pref-1', UserID: MEMBER_ID, Enabled: true, InAppEnabled: true, EmailEnabled: false }]
             : [],
           RowCount: emailOptOut ? 1 : 0,
           TotalRowCount: emailOptOut ? 1 : 0,
@@ -338,13 +339,20 @@ describe('SendPersonalizedCommunityDigestAction — Unified Inbox Bridge & Reply
       const res = await sendAction.Run(sendParams);
       assert.equal(res.Success, true, res.Message);
 
-      // 1. Bridged into Unified Inbox via NotificationEngine with email/sms capped off
+      // 1. Bridged into Unified Inbox via NotificationEngine forcing in-app ONLY (never duplicate email)
+      //    and never persisting the signed Reply-To bearer token into ResourceConfiguration!
       assert.equal(sentNotifs.length, 1);
       assert.equal(sentNotifs[0].userId, MEMBER_ID);
       assert.equal(sentNotifs[0].typeNameOrId, COMMUNITY_NOTIFICATION_TYPE_NAMES.PersonalizedDigest);
       assert.equal(sentNotifs[0].priority, 'Low');
       assert.equal(sentNotifs[0].needsAction, false);
+      assert.deepEqual(sentNotifs[0].forceDeliveryChannels, { inApp: true, email: false, sms: false });
       assert.deepEqual(sentNotifs[0].allowedDeliveryChannels, { email: false, sms: false });
+      assert.equal(
+        'replyToAddress' in (sentNotifs[0].resourceConfiguration ?? {}),
+        false,
+        'Signed Reply-To bearer token must never be stored in MJ: User Notifications',
+      );
 
       // 2. Email dispatched with intact Reply-To header
       const outbox = CommunityTestCommunicationProvider.GetSentMessages();
@@ -565,6 +573,21 @@ describe('ModerationEscalationAction — Moderator Notifications, AuthZ & Action
       assert.equal(sentNotifs[0].priority, 'High');
       assert.equal(sentNotifs[0].needsAction, true);
       assert.equal(sentNotifs[0].resourceConfiguration?.['escalated'], true);
+      // M1: Needs Redaction must withhold raw secret from notification message & excerpt
+      assert.equal(sentNotifs[0].message.includes('Sup3rSecret'), false);
+      assert.equal(String(sentNotifs[0].resourceConfiguration?.['postExcerpt'] ?? '').includes('Sup3rSecret'), false);
+
+      // Stale card referencing a non-open FlagID must fail with FLAG_ALREADY_RESOLVED (never silently create new flag)
+      const staleParams = new RunActionParams();
+      staleParams.ContextUser = createUser(MOD_ID, 'Moderator One', 'mod@example.org');
+      staleParams.Params = [
+        { Name: 'PostID', Value: POST_ID, Type: 'Input' },
+        { Name: 'FlagID', Value: '33333333-3333-4333-8333-333333333399', Type: 'Input' },
+        { Name: 'EscalationSource', Value: 'moderator_card', Type: 'Input' },
+      ];
+      const staleRes = await action.Run(staleParams);
+      assert.equal(staleRes.Success, false);
+      assert.equal(staleRes.ResultCode, 'FLAG_ALREADY_RESOLVED');
     } finally {
       configMock.mock.restore();
       sendMock.mock.restore();

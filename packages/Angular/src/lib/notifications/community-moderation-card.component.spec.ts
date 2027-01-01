@@ -222,6 +222,41 @@ describe('CommunityModerationCardComponent', () => {
     expect(navEvents[0].RecordID).toBe(POST_ID);
   });
 
+  it('requires explicit confirmation before executing Hide Post from the card UI', async () => {
+    await TestBed.configureTestingModule({
+      imports: [CommunityModerationCardComponent],
+      providers: [provideZonelessChangeDetection()],
+    }).compileComponents();
+
+    const executed: string[] = [];
+    const fixture = TestBed.createComponent(CommunityModerationCardComponent);
+    const comp = fixture.componentInstance;
+    comp.Notification = makeNotification();
+    comp.Executor = {
+      execute: async (req) => {
+        executed.push(req.action);
+        return { success: true, bannerLabel: 'Post Hidden', bannerDetail: 'Hidden.' };
+      },
+    };
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // First click on Hide Post opens confirmation dialog without mutating
+    comp.onRequestHidePost();
+    fixture.detectChanges();
+    expect(comp.pendingHideConfirmation).toBe(true);
+    expect(executed.length).toBe(0);
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.mjc-mod-card__confirm')).not.toBeNull();
+
+    // Cancelling closes confirmation without mutating
+    comp.onCancelHidePost();
+    fixture.detectChanges();
+    expect(comp.pendingHideConfirmation).toBe(false);
+    expect(executed.length).toBe(0);
+  });
+
   it('registers in MJGlobal ClassFactory and adheres to --mj-* tokens, mjButton, and strict TypeScript', () => {
     RegisterCommunityModerationNotificationCard();
     const registered = MJGlobal.Instance.ClassFactory.GetRegistration(

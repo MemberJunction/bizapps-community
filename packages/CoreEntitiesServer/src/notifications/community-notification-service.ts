@@ -18,13 +18,12 @@ import {
   AssertValidUUID,
   BuildModerationPostExcerpt,
   COMMUNITY_APPLICATION_ID,
-  COMMUNITY_NOTIFICATION_TYPE_IDS,
   COMMUNITY_NOTIFICATION_TYPE_NAMES,
   ClaimCommunityNotificationDispatchKey,
-  ClearCommunityNotificationDispatchLedger,
   EscapeSqlLiteral,
   ExtractCommunityMentions,
   PartitionReplyAndMentionRecipients,
+  ReleaseCommunityNotificationDispatchKey,
   type CommunityJsonObject,
   type CommunityModerationCardConfig,
   type CommunityNotificationPriority,
@@ -35,6 +34,10 @@ import { validUuidOrNull } from '../entities/server-entity-helpers.ts';
 
 const USER_NOTIFICATIONS_ENTITY_NAME = 'MJ: User Notifications';
 const USERS_ENTITY_NAME = 'MJ: Users';
+const COLLAB_SPACE_MEMBERS_ENTITY_NAME = 'MJ_BizApps_Collaboration: Space Members';
+const COLLAB_SPACE_ROLES_ENTITY_NAME = 'MJ_BizApps_Collaboration: Space Role Types';
+const REDACTION_EXCERPT_PLACEHOLDER =
+  '[Content withheld from notification preview — flagged for Needs Redaction. Open post in Moderation Queue to review.]';
 
 /**
  * Strongly typed Edge 10 Unified Inbox extension over `SendNotificationParams`.
@@ -60,6 +63,7 @@ export interface ExtendedSendNotificationParams {
 }
 
 interface UserNotificationStampableEntity extends BaseEntity {
+  ID?: string;
   ActionCompletedAt?: Date | null;
 }
 
@@ -73,6 +77,18 @@ interface ForumRoleLookupRow {
   ID: string;
   CanConfigureForum: boolean;
   CanModerateQueue: boolean;
+  IsActive?: boolean;
+}
+
+interface SpaceMemberLookupRow {
+  UserID: string;
+  SpaceRoleTypeID: string;
+  Status: string;
+}
+
+interface SpaceRoleLookupRow {
+  ID: string;
+  CanSeeTeamBand: boolean;
   IsActive?: boolean;
 }
 
@@ -103,15 +119,15 @@ interface PostLookupRow {
 
 interface ForumVisibilityRow {
   ID: string;
+  SpaceID: string;
   Name: string;
   VisibilityBand: string;
+  InheritsSpaceMembers?: boolean;
 }
-
-export { ClaimCommunityNotificationDispatchKey, ClearCommunityNotificationDispatchLedger };
 
 /**
  * Ensures `NotificationEngine.Instance` is configured and sends a notification through
- * `NotificationEngine.Instance.SendNotification` (NEVER writing directly to `MJ: User Notifications`).
+ * `NotificationEngine.Instance.SendNotification` (never writing notification records directly).
  * Fails gracefully so notification delivery issues never break primary domain transactions.
  */
 export async function SendCommunityNotification(
@@ -146,6 +162,7 @@ export interface StampCommunityNotificationsActionCompletedParams {
   contextUser: UserInfo;
   notificationTypeId?: string | null;
   userId?: string | null;
+  excludeNotificationIds?: ReadonlyArray<string>;
   completedAt?: Date;
 }
 
@@ -186,6 +203,10 @@ export async function StampCommunityNotificationsActionCompleted(
   if (validRecordIds.length === 0) {
     return 0;
   }
+
+  const excludedIds = new Set(
+    (params.excludeNotificationIds ?? []).map((id) => id.trim().toLowerCase()),
+  );
 
   const clauses: string[] = [];
   if (validRecordIds.length === 1) {
@@ -235,6 +256,10 @@ export async function StampCommunityNotificationsActionCompleted(
     }
 
     for (const row of res.Results) {
+      const rowId = typeof row.ID === 'string' ? row.ID.trim().toLowerCase() : null;
+      if (rowId && excludedIds.has(rowId)) {
+        continue;
+      }
       if (!setActionCompletedAtField(row, now)) {
         continue;
       }
@@ -259,6 +284,8 @@ export async function StampCommunityNotificationsActionCompleted(
 
 /**
  * Resolves active forum moderator (and optionally forum-admin-only) user IDs for a given `ForumID`.
+ * Filters `ForumMembers` directly by moderator/admin `ForumRoleTypeID`s so large forums (>200 members)
+ * never truncate moderators.
  */
 export async function ResolveForumModeratorUserIds(
   forumId: string,
@@ -272,37 +299,22 @@ export async function ResolveForumModeratorUserIds(
 
   try {
     const rv = new RunView();
-    const memberRes = await rv.RunView<ForumMemberLookupRow>(
-      {
-        EntityName: COMMUNITY_ENTITY_NAMES.ForumMembers,
-        ExtraFilter: `ForumID = '${EscapeSqlLiteral(validForumId)}' AND Status = 'Active'`,
-        Fields: ['UserID', 'ForumRoleTypeID', 'Status'],
-        ResultType: 'simple',
-        MaxRows: 200,
-      },
-      contextUser,
-    );
-    if (!memberRes?.Success || !memberRes.Results || memberRes.Results.length === 0) {
-      return [];
-    }
+    const roleMap = new Map<
+      string,
+      Pick<IForumRoleTypeDescriptor, 'ID' | 'CanConfigureForum' | 'CanModerateQueue' | 'IsActive'>
+    >();
 
-    const roleMap = new Map<string, Pick<IForumRoleTypeDescriptor, 'CanConfigureForum' | 'CanModerateQueue' | 'IsActive'>>();
     for (const cached of CommunityEngine.Instance.ForumRoleTypes) {
-      roleMap.set(cached.ID.toLowerCase(), cached);
+      if (cached.IsActive !== false && (cached.CanModerateQueue || cached.CanConfigureForum)) {
+        roleMap.set(cached.ID.toLowerCase(), cached);
+      }
     }
 
-    const missingRoleIds = Array.from(
-      new Set(
-        memberRes.Results.map((m) => validUuidOrNull(m.ForumRoleTypeID))
-          .filter((id): id is string => id !== null && !roleMap.has(id.toLowerCase())),
-      ),
-    );
-    if (missingRoleIds.length > 0) {
-      const roleInList = missingRoleIds.map((id) => `'${EscapeSqlLiteral(id)}'`).join(', ');
+    if (roleMap.size === 0) {
       const roleRes = await rv.RunView<ForumRoleLookupRow>(
         {
           EntityName: COMMUNITY_ENTITY_NAMES.ForumRoleTypes,
-          ExtraFilter: `ID IN (${roleInList})`,
+          ExtraFilter: 'IsActive = 1 AND (CanModerateQueue = 1 OR CanConfigureForum = 1)',
           Fields: ['ID', 'CanConfigureForum', 'CanModerateQueue', 'IsActive'],
           ResultType: 'simple',
           MaxRows: 100,
@@ -311,13 +323,42 @@ export async function ResolveForumModeratorUserIds(
       );
       if (roleRes?.Success && roleRes.Results) {
         for (const role of roleRes.Results) {
-          roleMap.set(role.ID.toLowerCase(), {
-            CanConfigureForum: Boolean(role.CanConfigureForum),
-            CanModerateQueue: Boolean(role.CanModerateQueue),
-            IsActive: role.IsActive ?? true,
-          });
+          if (role.IsActive !== false && (role.CanModerateQueue || role.CanConfigureForum)) {
+            roleMap.set(role.ID.toLowerCase(), {
+              ID: role.ID,
+              CanConfigureForum: Boolean(role.CanConfigureForum),
+              CanModerateQueue: Boolean(role.CanModerateQueue),
+              IsActive: role.IsActive ?? true,
+            });
+          }
         }
       }
+    }
+
+    if (roleMap.size === 0) {
+      return [];
+    }
+
+    const modRoleIds = Array.from(roleMap.values())
+      .map((r) => validUuidOrNull(r.ID))
+      .filter((id): id is string => id !== null);
+    if (modRoleIds.length === 0) {
+      return [];
+    }
+
+    const roleInList = modRoleIds.map((id) => `'${EscapeSqlLiteral(id)}'`).join(', ');
+    const memberRes = await rv.RunView<ForumMemberLookupRow>(
+      {
+        EntityName: COMMUNITY_ENTITY_NAMES.ForumMembers,
+        ExtraFilter: `ForumID = '${EscapeSqlLiteral(validForumId)}' AND Status = 'Active' AND ForumRoleTypeID IN (${roleInList})`,
+        Fields: ['UserID', 'ForumRoleTypeID', 'Status'],
+        ResultType: 'simple',
+        MaxRows: 500,
+      },
+      contextUser,
+    );
+    if (!memberRes?.Success || !memberRes.Results || memberRes.Results.length === 0) {
+      return [];
     }
 
     const excludeKey = options?.excludeUserId?.trim().toLowerCase() ?? null;
@@ -355,6 +396,7 @@ export async function ResolveForumModeratorUserIds(
 /**
  * Resolves normalized `@mention` handles to active MemberJunction `MJ: Users` IDs.
  * Matches exact email, email local-part (`handle@%`), or normalized display name safely.
+ * Callers MUST further intersect matched IDs with Space/Forum/Band authorization before sending.
  */
 export async function ResolveMentionedUserIds(
   mentionHandles: ReadonlyArray<string>,
@@ -395,7 +437,7 @@ export async function ResolveMentionedUserIds(
         ExtraFilter: `IsActive = 1 AND (${predicates.join(' OR ')})`,
         Fields: ['ID', 'Name', 'Email'],
         ResultType: 'simple',
-        MaxRows: 50,
+        MaxRows: 100,
       },
       contextUser,
     );
@@ -463,6 +505,9 @@ export interface NotifyModerationEscalationInput {
 /**
  * Emits `Community: Moderation Escalation` notifications (`Priority: High`, `NeedsAction: true`,
  * `CardDriverClass: CommunityModerationCard`) to active forum moderators via `NotificationEngine`.
+ * Withholds raw post excerpts when `reasonCategory === 'Needs Redaction'` or
+ * `recommendedAction === 'recommend_redaction'` so leaked credentials/PII are never copied
+ * into notification records or moderator emails.
  */
 export async function NotifyModerationEscalation(
   input: NotifyModerationEscalationInput,
@@ -487,7 +532,13 @@ export async function NotifyModerationEscalation(
     return 0;
   }
 
-  const postExcerpt = BuildModerationPostExcerpt(input.postBodyMarkdown, 220);
+  const isRedactionSensitive =
+    input.reasonCategory === 'Needs Redaction' ||
+    input.recommendedAction === 'recommend_redaction';
+  const postExcerpt = isRedactionSensitive
+    ? REDACTION_EXCERPT_PLACEHOLDER
+    : BuildModerationPostExcerpt(input.postBodyMarkdown, 220);
+
   const cardConfig: CommunityModerationCardConfig = {
     cardKind: 'community-moderation',
     flagId: validFlagId,
@@ -497,7 +548,9 @@ export async function NotifyModerationEscalation(
     postTitle: input.postTitle ?? null,
     postExcerpt: postExcerpt || null,
     reasonCategory: input.reasonCategory,
-    reasonDetails: input.reasonDetails ?? null,
+    reasonDetails: isRedactionSensitive
+      ? 'Flagged for potential sensitive content redaction. Review in Moderation Queue.'
+      : input.reasonDetails ?? null,
     severity: input.severity ?? null,
     recommendedAction: input.recommendedAction ?? null,
     reporterName: input.reporterName ?? null,
@@ -537,13 +590,17 @@ export async function NotifyModerationEscalation(
   const title = input.postTitle?.trim()
     ? `${titlePrefix}: ${input.postTitle.trim()}`
     : `${titlePrefix} (${input.reasonCategory})`;
-  const message = input.reasonDetails?.trim()
-    ? `Flagged for ${input.reasonCategory}: ${input.reasonDetails.trim()}`
-    : `A post in ${input.forumName ?? 'Community'} was flagged for ${input.reasonCategory}.`;
+  const message = isRedactionSensitive
+    ? `A post in ${input.forumName ?? 'Community'} was flagged for ${input.reasonCategory}. Review in Moderation Queue.`
+    : input.reasonDetails?.trim()
+      ? `Flagged for ${input.reasonCategory}: ${input.reasonDetails.trim()}`
+      : `A post in ${input.forumName ?? 'Community'} was flagged for ${input.reasonCategory}.`;
 
   let sentCount = 0;
   for (const moderatorUserId of moderatorIds) {
-    const dedupScope = input.escalated ? `mod-esc:${resourceRecordId}:${moderatorUserId.toLowerCase()}` : `mod-flag:${resourceRecordId}:${moderatorUserId.toLowerCase()}`;
+    const dedupScope = input.escalated
+      ? `mod-esc:${resourceRecordId}:${moderatorUserId.toLowerCase()}`
+      : `mod-flag:${resourceRecordId}:${moderatorUserId.toLowerCase()}`;
     if (!ClaimCommunityNotificationDispatchKey(dedupScope)) {
       continue;
     }
@@ -565,6 +622,8 @@ export async function NotifyModerationEscalation(
     );
     if (result?.success) {
       sentCount += 1;
+    } else {
+      ReleaseCommunityNotificationDispatchKey(dedupScope);
     }
   }
 
@@ -574,8 +633,11 @@ export async function NotifyModerationEscalation(
 export interface NotifyPostReplyAndMentionsInput {
   postId: string;
   forumId: string;
+  forumSpaceId?: string | null;
   forumName?: string | null;
   forumVisibilityBand?: string | null;
+  forumInheritsSpaceMembers?: boolean | null;
+  postVisibilityBand?: 'Shared' | 'Team' | null;
   rootPostId?: string | null;
   parentPostId?: string | null;
   authorUserId?: string | null;
@@ -592,9 +654,11 @@ export interface NotifyPostReplyAndMentionsResult {
 
 /**
  * Emits `Community: Mention` (for `@mentioned` MJ users) and `Community: Post Reply & Answer`
- * (for parent/root post authors and active thread/forum followers), excluding the actor and
- * deduplicating overlap so a user who is both replied-to and mentioned receives `Community: Mention`
- * only and is never notified twice.
+ * (for parent/root post authors and active thread/forum followers), strictly enforcing:
+ *   - Actor exclusion (zero self-notifications)
+ *   - Reply vs. Mention deduplication (overlap receives `Community: Mention` only)
+ *   - Space/Forum membership, `PrivateForum`, and `Team`-band (`CanSeeTeamBand`) authorization
+ *     for every candidate recipient (failing closed if membership queries fail).
  */
 export async function NotifyPostReplyAndMentions(
   input: NotifyPostReplyAndMentionsInput,
@@ -617,19 +681,22 @@ export async function NotifyPostReplyAndMentions(
 
   const replyCandidates: string[] = [];
   let threadTitle = input.title?.trim() || null;
+  let forumSpaceId = validUuidOrNull(input.forumSpaceId);
   let forumName = input.forumName ?? null;
   let forumVisibilityBand = input.forumVisibilityBand ?? null;
+  let forumInheritsSpaceMembers = input.forumInheritsSpaceMembers ?? null;
+  let postVisibilityBand: 'Shared' | 'Team' = input.postVisibilityBand === 'Team' ? 'Team' : 'Shared';
 
   try {
     const rv = new RunView();
     const queries: RunViewParams[] = [];
 
-    const forumIdx = !forumName || !forumVisibilityBand ? queries.length : -1;
+    const forumIdx = !forumSpaceId || !forumName || !forumVisibilityBand || forumInheritsSpaceMembers === null ? queries.length : -1;
     if (forumIdx >= 0) {
       queries.push({
         EntityName: COMMUNITY_ENTITY_NAMES.Forums,
         ExtraFilter: `ID = '${EscapeSqlLiteral(validForumId)}'`,
-        Fields: ['ID', 'Name', 'VisibilityBand'],
+        Fields: ['ID', 'SpaceID', 'Name', 'VisibilityBand', 'InheritsSpaceMembers'],
         ResultType: 'simple',
         MaxRows: 1,
       });
@@ -665,33 +732,27 @@ export async function NotifyPostReplyAndMentions(
       });
     }
 
-    const memberCheckIdx =
-      mentionUserIdsRaw.length > 0 || isReply ? queries.length : -1;
-    if (memberCheckIdx >= 0) {
-      queries.push({
-        EntityName: COMMUNITY_ENTITY_NAMES.ForumMembers,
-        ExtraFilter: `ForumID = '${EscapeSqlLiteral(validForumId)}'`,
-        Fields: ['UserID', 'ForumRoleTypeID', 'Status'],
-        ResultType: 'simple',
-        MaxRows: 500,
-      });
-    }
-
-    type BatchRow = ForumVisibilityRow | PostLookupRow | SubscriptionLookupRow | ForumMemberLookupRow;
-    const results = queries.length > 0 ? await rv.RunViews<BatchRow>(queries, contextUser) : [];
+    type ContextBatchRow = ForumVisibilityRow | PostLookupRow | SubscriptionLookupRow;
+    const results = queries.length > 0 ? await rv.RunViews<ContextBatchRow>(queries, contextUser) : [];
 
     if (forumIdx >= 0) {
       const forumRes = results[forumIdx] as RunViewResult<ForumVisibilityRow> | undefined;
-      const forumRow = forumRes?.Success ? forumRes.Results?.[0] : null;
-      if (forumRow) {
-        forumName = forumName ?? forumRow.Name;
-        forumVisibilityBand = forumVisibilityBand ?? forumRow.VisibilityBand;
+      if (!forumRes?.Success || !forumRes.Results?.[0]) {
+        return { mentionSentCount: 0, replySentCount: 0 };
       }
+      const forumRow = forumRes.Results[0];
+      forumSpaceId = forumSpaceId ?? validUuidOrNull(forumRow.SpaceID);
+      forumName = forumName ?? forumRow.Name;
+      forumVisibilityBand = forumVisibilityBand ?? forumRow.VisibilityBand;
+      forumInheritsSpaceMembers = forumInheritsSpaceMembers ?? Boolean(forumRow.InheritsSpaceMembers);
     }
 
     if (parentPostsIdx >= 0) {
       const postsRes = results[parentPostsIdx] as RunViewResult<PostLookupRow> | undefined;
       for (const row of postsRes?.Success && postsRes.Results ? postsRes.Results : []) {
+        if (row.VisibilityBand === 'Team') {
+          postVisibilityBand = 'Team';
+        }
         if (row.AuthorUserID) {
           replyCandidates.push(row.AuthorUserID);
         }
@@ -720,39 +781,134 @@ export async function NotifyPostReplyAndMentions(
       }
     }
 
-    const blockedMemberKeys = new Set<string>();
-    const activeMemberKeys = new Set<string>();
-    if (memberCheckIdx >= 0) {
-      const memRes = results[memberCheckIdx] as RunViewResult<ForumMemberLookupRow> | undefined;
-      for (const m of memRes?.Success && memRes.Results ? memRes.Results : []) {
-        const key = m.UserID.trim().toLowerCase();
-        if (m.Status === 'Active') {
-          activeMemberKeys.add(key);
-        } else if (m.Status === 'Removed' || m.Status === 'Muted') {
-          blockedMemberKeys.add(key);
+    // Collect all candidate recipient IDs (excluding actor) and check authoritative membership/band access in ONE batch!
+    const prePartition = PartitionReplyAndMentionRecipients({
+      replyRecipientIds: replyCandidates.filter(
+        (id) => !mutedSubscriberKeys.has(id.trim().toLowerCase()),
+      ),
+      mentionRecipientIds: mentionUserIdsRaw,
+      actorUserId,
+    });
+
+    const allCandidateIds = Array.from(
+      new Set([...prePartition.mentionUserIds, ...prePartition.replyUserIds]),
+    )
+      .map((id) => validUuidOrNull(id))
+      .filter((id): id is string => id !== null);
+
+    if (allCandidateIds.length === 0) {
+      return { mentionSentCount: 0, replySentCount: 0 };
+    }
+
+    const isPrivateForum = forumVisibilityBand === 'PrivateForum';
+    const requiresTeamBand = postVisibilityBand === 'Team' || forumVisibilityBand === 'Team';
+    const requiresExplicitForumMembership = isPrivateForum || forumInheritsSpaceMembers === false;
+
+    const candidateInList = allCandidateIds.map((id) => `'${EscapeSqlLiteral(id)}'`).join(', ');
+    const authQueries: RunViewParams[] = [
+      {
+        EntityName: COMMUNITY_ENTITY_NAMES.ForumMembers,
+        ExtraFilter: `ForumID = '${EscapeSqlLiteral(validForumId)}' AND UserID IN (${candidateInList})`,
+        Fields: ['UserID', 'ForumRoleTypeID', 'Status'],
+        ResultType: 'simple',
+        MaxRows: allCandidateIds.length + 10,
+      },
+    ];
+    const spaceMemberIdx = forumSpaceId ? authQueries.length : -1;
+    if (forumSpaceId) {
+      authQueries.push({
+        EntityName: COLLAB_SPACE_MEMBERS_ENTITY_NAME,
+        ExtraFilter: `SpaceID = '${EscapeSqlLiteral(forumSpaceId)}' AND UserID IN (${candidateInList})`,
+        Fields: ['UserID', 'SpaceRoleTypeID', 'Status'],
+        ResultType: 'simple',
+        MaxRows: allCandidateIds.length + 10,
+      });
+    }
+    const spaceRolesIdx = requiresTeamBand ? authQueries.length : -1;
+    if (requiresTeamBand) {
+      authQueries.push({
+        EntityName: COLLAB_SPACE_ROLES_ENTITY_NAME,
+        ExtraFilter: 'IsActive = 1 AND CanSeeTeamBand = 1',
+        Fields: ['ID', 'CanSeeTeamBand', 'IsActive'],
+        ResultType: 'simple',
+        MaxRows: 100,
+      });
+    }
+
+    type AuthBatchRow = ForumMemberLookupRow | SpaceMemberLookupRow | SpaceRoleLookupRow;
+    const authResults = await rv.RunViews<AuthBatchRow>(authQueries, contextUser);
+
+    const forumMemRes = authResults[0] as RunViewResult<ForumMemberLookupRow> | undefined;
+    if (!forumMemRes?.Success) {
+      // Fail closed if ForumMembers cannot be verified.
+      return { mentionSentCount: 0, replySentCount: 0 };
+    }
+
+    const blockedForumKeys = new Set<string>();
+    const activeForumKeys = new Set<string>();
+    for (const m of forumMemRes.Results ?? []) {
+      const key = m.UserID.trim().toLowerCase();
+      if (m.Status === 'Active') {
+        activeForumKeys.add(key);
+      } else {
+        blockedForumKeys.add(key);
+      }
+    }
+
+    const activeSpaceMemberRoleByKey = new Map<string, string>();
+    let spaceAuthVerified = false;
+    if (spaceMemberIdx >= 0) {
+      const spaceMemRes = authResults[spaceMemberIdx] as RunViewResult<SpaceMemberLookupRow> | undefined;
+      if (!spaceMemRes?.Success) {
+        // Fail closed when Space membership check fails.
+        return { mentionSentCount: 0, replySentCount: 0 };
+      }
+      spaceAuthVerified = true;
+      for (const sm of spaceMemRes.Results ?? []) {
+        if (sm.Status === 'Active') {
+          activeSpaceMemberRoleByKey.set(sm.UserID.trim().toLowerCase(), sm.SpaceRoleTypeID.trim().toLowerCase());
         }
       }
     }
 
-    const isPrivateForum = forumVisibilityBand === 'PrivateForum';
-    const filterPermitted = (ids: ReadonlyArray<string>): string[] =>
-      ids.filter((id) => {
-        const key = id.trim().toLowerCase();
-        if (blockedMemberKeys.has(key)) return false;
-        if (isPrivateForum && !activeMemberKeys.has(key)) return false;
-        return true;
-      });
+    const teamBandRoleKeys = new Set<string>();
+    if (spaceRolesIdx >= 0) {
+      const spaceRolesRes = authResults[spaceRolesIdx] as RunViewResult<SpaceRoleLookupRow> | undefined;
+      if (!spaceRolesRes?.Success) {
+        // Fail closed on Team-band role check failure.
+        return { mentionSentCount: 0, replySentCount: 0 };
+      }
+      for (const sr of spaceRolesRes.Results ?? []) {
+        if (sr.CanSeeTeamBand && sr.IsActive !== false) {
+          teamBandRoleKeys.add(sr.ID.trim().toLowerCase());
+        }
+      }
+    }
 
-    const permittedReplyIds = filterPermitted(replyCandidates).filter(
-      (id) => !mutedSubscriberKeys.has(id.trim().toLowerCase()),
-    );
-    const permittedMentionIds = filterPermitted(mentionUserIdsRaw);
+    const canUserReceive = (userId: string): boolean => {
+      const key = userId.trim().toLowerCase();
+      if (blockedForumKeys.has(key)) {
+        return false;
+      }
+      if (requiresExplicitForumMembership && !activeForumKeys.has(key)) {
+        return false;
+      }
+      if (requiresTeamBand) {
+        const spaceRoleId = activeSpaceMemberRoleByKey.get(key);
+        if (!spaceRoleId || !teamBandRoleKeys.has(spaceRoleId)) {
+          return false;
+        }
+      } else if (spaceAuthVerified) {
+        // Require either active Space membership or explicit active Forum membership.
+        if (!activeSpaceMemberRoleByKey.has(key) && !activeForumKeys.has(key)) {
+          return false;
+        }
+      }
+      return true;
+    };
 
-    const { mentionUserIds, replyUserIds } = PartitionReplyAndMentionRecipients({
-      replyRecipientIds: permittedReplyIds,
-      mentionRecipientIds: permittedMentionIds,
-      actorUserId,
-    });
+    const mentionUserIds = prePartition.mentionUserIds.filter(canUserReceive);
+    const replyUserIds = prePartition.replyUserIds.filter(canUserReceive);
 
     const excerpt = BuildModerationPostExcerpt(input.bodyMarkdown, 180);
     const actorLabel = input.authorName?.trim() || contextUser.Name?.trim() || 'A community member';
@@ -793,6 +949,8 @@ export async function NotifyPostReplyAndMentions(
       );
       if (res?.success) {
         mentionSentCount += 1;
+      } else {
+        ReleaseCommunityNotificationDispatchKey(dedupKey);
       }
     }
 
@@ -820,6 +978,8 @@ export async function NotifyPostReplyAndMentions(
       );
       if (res?.success) {
         replySentCount += 1;
+      } else {
+        ReleaseCommunityNotificationDispatchKey(dedupKey);
       }
     }
 
@@ -892,10 +1052,14 @@ export async function NotifyForumAnswerCreated(
       return 0;
     }
 
+    const effectiveBand: 'Shared' | 'Team' =
+      question.VisibilityBand === 'Team' || answer.VisibilityBand === 'Team' ? 'Team' : 'Shared';
+
     const result = await NotifyPostReplyAndMentions(
       {
         postId: validAnswerId,
         forumId: question.ForumID,
+        postVisibilityBand: effectiveBand,
         rootPostId: validQuestionId,
         parentPostId: validQuestionId,
         authorUserId: answerAuthorId,
@@ -913,5 +1077,3 @@ export async function NotifyForumAnswerCreated(
     return 0;
   }
 }
-
-export { COMMUNITY_NOTIFICATION_TYPE_IDS, COMMUNITY_NOTIFICATION_TYPE_NAMES };

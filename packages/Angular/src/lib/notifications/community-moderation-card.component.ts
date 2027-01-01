@@ -87,18 +87,38 @@ export class CommunityModerationCardComponent extends CommunityBaseNotificationC
 
   public moderatorNote = '';
   public isSubmitting = false;
+  public pendingHideConfirmation = false;
   public activeActionKey: CommunityModerationInlineActionKey | null = null;
   public actionError: string | null = null;
   public localResolvedBanner: NotificationResolvedBanner | null = null;
+
+  private cachedNotificationRef: NotificationFeedRecord | null = null;
+  private cachedBannerRef: NotificationResolvedBanner | null = null;
+  private cachedBusy = false;
+  private cachedModel: NotificationCardModel | null = null;
 
   public get cardModel(): NotificationCardModel | null {
     if (!this.Notification) {
       return null;
     }
-    return this.driver.BuildCardModel(this.Notification, {
-      ResolvedBanner: this.effectiveResolvedBanner,
-      Busy: this.isBusy,
+    const banner = this.effectiveResolvedBanner;
+    const busy = this.isBusy;
+    if (
+      this.cachedModel &&
+      this.cachedNotificationRef === this.Notification &&
+      this.cachedBannerRef === banner &&
+      this.cachedBusy === busy
+    ) {
+      return this.cachedModel;
+    }
+    this.cachedNotificationRef = this.Notification;
+    this.cachedBannerRef = banner;
+    this.cachedBusy = busy;
+    this.cachedModel = this.driver.BuildCardModel(this.Notification, {
+      ResolvedBanner: banner,
+      Busy: busy,
     });
+    return this.cachedModel;
   }
 
   public get effectiveResolvedBanner(): NotificationResolvedBanner | null {
@@ -134,10 +154,26 @@ export class CommunityModerationCardComponent extends CommunityBaseNotificationC
     }
   }
 
+  public onRequestHidePost(): void {
+    if (this.isActionDisabled('hide-post')) {
+      return;
+    }
+    this.pendingHideConfirmation = true;
+    this.actionError = null;
+    this.cdr.markForCheck();
+  }
+
+  public onCancelHidePost(): void {
+    this.pendingHideConfirmation = false;
+    this.cdr.markForCheck();
+  }
+
   public async onInlineAction(actionKey: CommunityModerationInlineActionKey): Promise<void> {
     if (!this.Notification || this.isActionDisabled(actionKey)) {
       return;
     }
+
+    this.pendingHideConfirmation = false;
 
     const resolution = this.driver.ResolveAction(actionKey, this.Notification, {
       moderatorNote: this.moderatorNote.trim(),

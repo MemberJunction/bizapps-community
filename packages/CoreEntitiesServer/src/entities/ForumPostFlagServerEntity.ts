@@ -1,5 +1,5 @@
 import { BaseEntity, type EntitySaveOptions, type ValidationResult } from '@memberjunction/core';
-import { RegisterClass } from '@memberjunction/global';
+import { RegisterClass, UUIDsEqual } from '@memberjunction/global';
 import {
   COMMUNITY_NOTIFICATION_TYPE_IDS,
   EscapeSqlLiteral,
@@ -41,11 +41,16 @@ interface FlagIdRow {
 /**
  * Authoritative server BaseEntity subclass for `MJ_BizApps_Community: Forum Post Flags`.
  *
- * Enforces moderator authorization (`CanModerateQueue` or `CanConfigureForum`) whenever a flag
- * is resolved/dismissed, emits `Community: Moderation Escalation` notifications to forum
- * moderators when a new `Open` flag is filed, and stamps `ActionCompletedAt` on all open
- * moderation notifications referencing the flag (and post when no other open flags remain)
- * upon resolution.
+ * Security & correctness invariants:
+ *   - On create, binds `ReportedByUserID` to the authenticated caller unless an agent or moderator
+ *     is filing the flag, preventing reporter spoofing.
+ *   - On any update to an existing flag or any resolution status (`Dismissed` / `ActionTaken`),
+ *     enforces active moderator authorization (`CanModerateQueue` or `CanConfigureForum`).
+ *   - Rejects re-resolving or overwriting an already-resolved (`Dismissed` / `ActionTaken`) flag
+ *     so concurrent moderators cannot clobber each other's decision.
+ *   - Always binds `ResolvedByUserID` and `ResolvedAt` server-side from `ContextCurrentUser`.
+ *   - Emits `Community: Moderation Escalation` notifications on new `Open` flags and stamps
+ *     `ActionCompletedAt` on open moderation notifications upon resolution.
  */
 @RegisterClass(BaseEntity, COMMUNITY_ENTITY_NAMES.ForumPostFlags)
 export class ForumPostFlagServerEntity extends mjBizAppsCommunityForumPostFlagEntity {
@@ -71,20 +76,30 @@ export class ForumPostFlagServerEntity extends mjBizAppsCommunityForumPostFlagEn
       return failValidation(result, 'PostID', `Forum Post ${validPostId} was not found.`);
     }
 
+    const callerUserId = validUuidOrNull(this.ContextCurrentUser?.ID);
+    const isOwnerContext = this.ContextCurrentUser?.Type === 'Owner';
     const isResolvingStatus = this.Status === 'Dismissed' || this.Status === 'ActionTaken';
+    const previousStatus = this.IsSaved ? getStringOldValue(this, 'Status') : null;
     const touchedResolutionFields =
       isFieldDirty(this, 'ResolutionOutcome') ||
       isFieldDirty(this, 'ResolvedByUserID') ||
       isFieldDirty(this, 'ResolvedAt') ||
       (this.IsSaved && isFieldDirty(this, 'Status'));
+    const touchedCoreFields =
+      this.IsSaved &&
+      (isFieldDirty(this, 'PostID') ||
+        isFieldDirty(this, 'ReasonCategory') ||
+        isFieldDirty(this, 'ReasonDetails') ||
+        isFieldDirty(this, 'ReportedByUserID'));
 
-    if (isResolvingStatus || touchedResolutionFields) {
-      const callerUserId = validUuidOrNull(this.ContextCurrentUser?.ID);
+    // Enforce moderator authorization for ANY update to an existing flag or ANY resolution write
+    // (MJ platform Owner/System contexts used by seeders/migrations are permitted to administer flags).
+    if (isResolvingStatus || touchedResolutionFields || touchedCoreFields) {
       if (!callerUserId) {
         return failValidation(
           result,
           'Status',
-          'An authenticated moderator context is required to resolve or update a moderation flag.',
+          'An authenticated moderator context is required to update or resolve a moderation flag.',
         );
       }
 
@@ -94,28 +109,44 @@ export class ForumPostFlagServerEntity extends mjBizAppsCommunityForumPostFlagEn
         callerUserId,
       );
       const isModerator =
-        !lookupFailed &&
-        member?.Status === 'Active' &&
-        (isModeratorRole(roleType) || roleType?.CanConfigureForum === true);
+        isOwnerContext ||
+        (!lookupFailed &&
+          member?.Status === 'Active' &&
+          (isModeratorRole(roleType) || roleType?.CanConfigureForum === true));
 
       if (!isModerator) {
         return failValidation(
           result,
           'Status',
-          'Only active forum moderators or forum admins may resolve or dismiss moderation flags.',
+          'Only active forum moderators or forum admins may update or resolve moderation flags.',
+        );
+      }
+
+      // Guard against concurrent/stale overwrites of already-resolved flags.
+      if (
+        this.IsSaved &&
+        (previousStatus === 'Dismissed' || previousStatus === 'ActionTaken') &&
+        (isFieldDirty(this, 'Status') || isFieldDirty(this, 'ResolutionOutcome'))
+      ) {
+        return failValidation(
+          result,
+          'Status',
+          `This moderation flag has already been resolved (${previousStatus}) and cannot be overwritten.`,
         );
       }
 
       if (isResolvingStatus) {
-        if (!this.ResolvedByUserID) {
-          this.ResolvedByUserID = callerUserId;
-        }
-        if (!this.ResolvedAt) {
-          this.ResolvedAt = new Date();
-        }
+        // Always bind ResolvedByUserID and ResolvedAt authoritatively on the server.
+        this.ResolvedByUserID = callerUserId;
+        this.ResolvedAt = new Date();
         if (this.Status === 'Dismissed' && !this.ResolutionOutcome) {
           this.ResolutionOutcome = 'Dismissed';
         }
+      }
+    } else if (!this.IsSaved && callerUserId && !this.ReportedByAgentID && !isOwnerContext) {
+      // Prevent spoofing ReportedByUserID when a regular user creates a flag.
+      if (!this.ReportedByUserID || !UUIDsEqual(this.ReportedByUserID, callerUserId)) {
+        this.ReportedByUserID = callerUserId;
       }
     }
 
@@ -124,7 +155,7 @@ export class ForumPostFlagServerEntity extends mjBizAppsCommunityForumPostFlagEn
 
   public override async Save(options?: EntitySaveOptions): Promise<boolean> {
     const wasNew = !this.IsSaved;
-    const previousStatus = getStringOldValue(this, 'Status');
+    const previousStatus = this.IsSaved ? getStringOldValue(this, 'Status') : null;
 
     const saved = await super.Save(options);
     if (!saved) return false;
@@ -173,7 +204,7 @@ export class ForumPostFlagServerEntity extends mjBizAppsCommunityForumPostFlagEn
 
     const transitionedToResolved =
       (this.Status === 'Dismissed' || this.Status === 'ActionTaken') &&
-      (wasNew || previousStatus === 'Open' || previousStatus === null);
+      (wasNew || previousStatus === 'Open');
 
     if (transitionedToResolved && (validFlagId || validPostId)) {
       const recordIdsToStamp: string[] = [];

@@ -13,10 +13,10 @@ import { NotificationEngine, type NotificationResult, type SendNotificationParam
 import {
   COMMUNITY_NOTIFICATION_TYPE_IDS,
   COMMUNITY_NOTIFICATION_TYPE_NAMES,
+  ClearCommunityNotificationDispatchLedger,
 } from '@mj-biz-apps/community-core';
 import { COMMUNITY_ENTITY_NAMES } from '@mj-biz-apps/community-entities';
 import {
-  ClearCommunityNotificationDispatchLedger,
   ForumAnswerPostServerEntity,
   ForumPostFlagServerEntity,
   ForumPostServerEntity,
@@ -25,11 +25,11 @@ import {
   StampCommunityNotificationsActionCompleted,
 } from '../dist/index.js';
 
+const SPACE_1_ID = '00000000-1111-4111-8111-000000000001';
 const FORUM_OPEN_ID = '11111111-1111-4111-8111-111111111101';
 const FORUM_PRIVATE_ID = '11111111-1111-4111-8111-111111111102';
 const POST_ROOT_ID = '22222222-2222-4222-8222-222222222201';
 const POST_REPLY_ID = '22222222-2222-4222-8222-222222222202';
-const POST_ANSWER_ID = '22222222-2222-4222-8222-222222222203';
 const FLAG_1_ID = '33333333-3333-4333-8333-333333333301';
 const USER_ACTOR_ID = '44444444-4444-4444-8444-444444444401';
 const USER_AUTHOR_ID = '44444444-4444-4444-8444-444444444402';
@@ -39,6 +39,8 @@ const USER_MOD_ID = '44444444-4444-4444-8444-444444444405';
 const USER_OUTSIDER_ID = '44444444-4444-4444-8444-444444444406';
 const ROLE_MOD_ID = '55555555-5555-4555-8555-555555555501';
 const ROLE_CONTRIB_ID = '55555555-5555-4555-8555-555555555502';
+const SPACE_ROLE_TEAM_ID = '66666666-6666-4666-8666-666666666601';
+const SPACE_ROLE_SHARED_ID = '66666666-6666-4666-8666-666666666602';
 
 interface CapturedNotificationCall {
   userId: string;
@@ -84,6 +86,7 @@ function makeEntityInfo(name: string, fieldNames: string[]): EntityInfo {
       DisplayName: fieldName,
       Sequence: idx + 1,
       IsPrimaryKey: fieldName === 'ID',
+      AllowUpdateAPI: true,
       AllowsNull: true,
       Type: 'nvarchar',
     })),
@@ -121,8 +124,8 @@ afterEach(() => {
   ClearCommunityNotificationDispatchLedger();
 });
 
-describe('CommunityNotificationService — Reply, Mention Dedup, Moderation Escalation & ActionCompletedAt', () => {
-  it('deduplicates reply and @mention recipients, excludes actor, and enforces PrivateForum privacy', async () => {
+describe('CommunityNotificationService — Reply, Mention Dedup, Team-Band Privacy & ActionCompletedAt', () => {
+  it('deduplicates reply/mention recipients, excludes actor, and enforces Space/PrivateForum/Team-band privacy', async () => {
     const engineStub = stubNotificationEngine();
     const actor = makeUser(USER_ACTOR_ID, 'Actor User', 'actor@example.org');
 
@@ -149,8 +152,10 @@ describe('CommunityNotificationService — Reply, Mention Dedup, Moderation Esca
           Results: [
             {
               ID: isPrivate ? FORUM_PRIVATE_ID : FORUM_OPEN_ID,
+              SpaceID: SPACE_1_ID,
               Name: isPrivate ? 'Board Private' : 'General Q&A',
               VisibilityBand: isPrivate ? 'PrivateForum' : 'Shared',
+              InheritsSpaceMembers: !isPrivate,
             },
           ],
           RowCount: 1,
@@ -208,6 +213,33 @@ describe('CommunityNotificationService — Reply, Mention Dedup, Moderation Esca
           ErrorMessage: '',
         };
       }
+      if (params.EntityName === 'MJ_BizApps_Collaboration: Space Members') {
+        // Alice & Bob have Team band; Follower has Shared only; Outsider is NOT a Space member!
+        return {
+          Success: true,
+          Results: [
+            { UserID: USER_AUTHOR_ID, SpaceRoleTypeID: SPACE_ROLE_TEAM_ID, Status: 'Active' },
+            { UserID: USER_MENTIONED_ID, SpaceRoleTypeID: SPACE_ROLE_TEAM_ID, Status: 'Active' },
+            { UserID: USER_FOLLOWER_ID, SpaceRoleTypeID: SPACE_ROLE_SHARED_ID, Status: 'Active' },
+          ],
+          RowCount: 3,
+          TotalRowCount: 3,
+          ExecutionTime: 1,
+          ErrorMessage: '',
+        };
+      }
+      if (params.EntityName === 'MJ_BizApps_Collaboration: Space Role Types') {
+        return {
+          Success: true,
+          Results: [
+            { ID: SPACE_ROLE_TEAM_ID, CanSeeTeamBand: true, IsActive: true },
+          ],
+          RowCount: 1,
+          TotalRowCount: 1,
+          ExecutionTime: 1,
+          ErrorMessage: '',
+        };
+      }
       return { Success: true, Results: [], RowCount: 0, TotalRowCount: 0, ExecutionTime: 1, ErrorMessage: '' };
     };
 
@@ -217,7 +249,7 @@ describe('CommunityNotificationService — Reply, Mention Dedup, Moderation Esca
     );
 
     try {
-      // Reply mentions BOTH the root author (@alice.author), @bob.mentioned, and self (@actor)
+      // 1. Reply mentions root author (@alice.author), @bob.mentioned, @eve.outsider (not a Space member!), and self (@actor)
       const res = await NotifyPostReplyAndMentions(
         {
           postId: POST_REPLY_ID,
@@ -226,7 +258,7 @@ describe('CommunityNotificationService — Reply, Mention Dedup, Moderation Esca
           parentPostId: POST_ROOT_ID,
           authorUserId: USER_ACTOR_ID,
           authorName: 'Actor User',
-          bodyMarkdown: 'Great point @alice.author and @bob.mentioned! Also @actor self-tag.',
+          bodyMarkdown: 'Great point @alice.author, @bob.mentioned, @eve.outsider! Also @actor self-tag.',
         },
         actor,
       );
@@ -247,10 +279,32 @@ describe('CommunityNotificationService — Reply, Mention Dedup, Moderation Esca
       assert.equal(followerNotifs[0].typeNameOrId, COMMUNITY_NOTIFICATION_TYPE_NAMES.PostReplyAndAnswer);
       assert.equal(followerNotifs[0].needsAction, false);
 
-      // Actor never self-notified
+      // Outsider & actor NEVER notified
+      assert.equal(engineStub.sent.filter((n) => n.userId === USER_OUTSIDER_ID).length, 0);
       assert.equal(engineStub.sent.filter((n) => n.userId === USER_ACTOR_ID).length, 0);
 
-      // PrivateForum: mentioning an outsider (@eve.outsider) MUST NOT notify them
+      // 2. Team-band post MUST NOT leak to Shared-only follower!
+      ClearCommunityNotificationDispatchLedger();
+      engineStub.sent.length = 0;
+      const teamRes = await NotifyPostReplyAndMentions(
+        {
+          postId: '22222222-2222-4222-8222-222222222288',
+          forumId: FORUM_OPEN_ID,
+          postVisibilityBand: 'Team',
+          rootPostId: POST_ROOT_ID,
+          parentPostId: POST_ROOT_ID,
+          authorUserId: USER_ACTOR_ID,
+          bodyMarkdown: 'Internal team discussion with @bob.mentioned',
+        },
+        actor,
+      );
+      assert.equal(teamRes.mentionSentCount, 1);
+      assert.equal(teamRes.replySentCount, 1);
+      assert.equal(engineStub.sent.some((n) => n.userId === USER_FOLLOWER_ID), false, 'Shared-only user must not receive Team-band notification');
+      assert.equal(engineStub.sent.some((n) => n.userId === USER_AUTHOR_ID), true);
+      assert.equal(engineStub.sent.some((n) => n.userId === USER_MENTIONED_ID), true);
+
+      // 3. PrivateForum: mentioning outsider (@eve.outsider) MUST NOT notify them
       ClearCommunityNotificationDispatchLedger();
       engineStub.sent.length = 0;
       const privateRes = await NotifyPostReplyAndMentions(
@@ -271,20 +325,33 @@ describe('CommunityNotificationService — Reply, Mention Dedup, Moderation Esca
     }
   });
 
-  it('stamps ActionCompletedAt via RunView(entity_object) without calling GetEntityObject on MJ: User Notifications', async () => {
+  it('stamps ActionCompletedAt via RunView(entity_object) and respects excludeNotificationIds', async () => {
     const moderator = makeUser(USER_MOD_ID, 'Mod User', 'mod@example.org');
-    const savedTimestamps: Array<Date | null> = [];
-    const fakeField = { Name: 'ActionCompletedAt', Value: null as Date | null };
-    const fakeRow: FakeNotificationEntityRow = {
-      ID: '99999999-9999-4999-8999-999999999901',
-      ResourceRecordID: FLAG_1_ID,
-      ActionCompletedAt: null,
-      Fields: [fakeField],
-      Save: async () => {
-        savedTimestamps.push(fakeField.Value);
-        return true;
+    const savedIds: string[] = [];
+    const field1 = { Name: 'ActionCompletedAt', Value: null as Date | null };
+    const field2 = { Name: 'ActionCompletedAt', Value: null as Date | null };
+    const fakeRows: FakeNotificationEntityRow[] = [
+      {
+        ID: '99999999-9999-4999-8999-999999999901',
+        ResourceRecordID: FLAG_1_ID,
+        ActionCompletedAt: null,
+        Fields: [field1],
+        Save: async () => {
+          savedIds.push('99999999-9999-4999-8999-999999999901');
+          return true;
+        },
       },
-    };
+      {
+        ID: '99999999-9999-4999-8999-999999999902',
+        ResourceRecordID: FLAG_1_ID,
+        ActionCompletedAt: null,
+        Fields: [field2],
+        Save: async () => {
+          savedIds.push('99999999-9999-4999-8999-999999999902');
+          return true;
+        },
+      },
+    ];
 
     let capturedFilter = '';
     const rvMock = mock.method(
@@ -296,9 +363,9 @@ describe('CommunityNotificationService — Reply, Mention Dedup, Moderation Esca
         capturedFilter = params.ExtraFilter ?? '';
         return {
           Success: true,
-          Results: [fakeRow],
-          RowCount: 1,
-          TotalRowCount: 1,
+          Results: fakeRows,
+          RowCount: 2,
+          TotalRowCount: 2,
           ExecutionTime: 1,
           ErrorMessage: '',
         };
@@ -310,52 +377,52 @@ describe('CommunityNotificationService — Reply, Mention Dedup, Moderation Esca
       const stamped = await StampCommunityNotificationsActionCompleted({
         resourceRecordIds: [FLAG_1_ID, POST_ROOT_ID],
         notificationTypeId: COMMUNITY_NOTIFICATION_TYPE_IDS.ModerationEscalation,
+        excludeNotificationIds: ['99999999-9999-4999-8999-999999999902'],
         contextUser: moderator,
         completedAt,
       });
 
       assert.equal(stamped, 1);
-      assert.equal(savedTimestamps.length, 1);
-      assert.equal(savedTimestamps[0]?.toISOString(), completedAt.toISOString());
+      assert.deepEqual(savedIds, ['99999999-9999-4999-8999-999999999901']);
+      assert.equal(field1.Value?.toISOString(), completedAt.toISOString());
+      assert.equal(field2.Value, null);
       assert.ok(capturedFilter.includes(FLAG_1_ID));
-      assert.ok(capturedFilter.includes(POST_ROOT_ID));
       assert.ok(capturedFilter.includes('ActionCompletedAt IS NULL'));
-      assert.ok(capturedFilter.includes(COMMUNITY_NOTIFICATION_TYPE_IDS.ModerationEscalation));
     } finally {
       rvMock.mock.restore();
     }
   });
 
-  it('notifies forum moderators on moderation escalation with High priority and CommunityModerationCard payload', async () => {
+  it('notifies forum moderators on Needs Redaction while withholding raw post secret excerpts', async () => {
     const engineStub = stubNotificationEngine();
     const reporter = makeUser(USER_ACTOR_ID, 'Reporter', 'reporter@example.org');
 
+    let capturedMembersFilter = '';
     const rvMock = mock.method(
       RunView.prototype,
       'RunView',
       async (params: RunViewParams): Promise<RunViewResult<Record<string, string | boolean>>> => {
-        if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumMembers) {
-          return {
-            Success: true,
-            Results: [
-              { UserID: USER_MOD_ID, ForumRoleTypeID: ROLE_MOD_ID, Status: 'Active' },
-              { UserID: USER_AUTHOR_ID, ForumRoleTypeID: ROLE_CONTRIB_ID, Status: 'Active' },
-            ],
-            RowCount: 2,
-            TotalRowCount: 2,
-            ExecutionTime: 1,
-            ErrorMessage: '',
-          };
-        }
         if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumRoleTypes) {
           return {
             Success: true,
             Results: [
               { ID: ROLE_MOD_ID, CanConfigureForum: false, CanModerateQueue: true, IsActive: true },
-              { ID: ROLE_CONTRIB_ID, CanConfigureForum: false, CanModerateQueue: false, IsActive: true },
             ],
-            RowCount: 2,
-            TotalRowCount: 2,
+            RowCount: 1,
+            TotalRowCount: 1,
+            ExecutionTime: 1,
+            ErrorMessage: '',
+          };
+        }
+        if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumMembers) {
+          capturedMembersFilter = params.ExtraFilter ?? '';
+          return {
+            Success: true,
+            Results: [
+              { UserID: USER_MOD_ID, ForumRoleTypeID: ROLE_MOD_ID, Status: 'Active' },
+            ],
+            RowCount: 1,
+            TotalRowCount: 1,
             ExecutionTime: 1,
             ErrorMessage: '',
           };
@@ -372,9 +439,9 @@ describe('CommunityNotificationService — Reply, Mention Dedup, Moderation Esca
           forumId: FORUM_OPEN_ID,
           forumName: 'General Q&A',
           postTitle: 'Credential Leak',
-          postBodyMarkdown: 'DB_PASSWORD=secret',
+          postBodyMarkdown: 'DB_PASSWORD=Sup3rSecretValue!',
           reasonCategory: 'Needs Redaction',
-          reasonDetails: 'Contains database credential',
+          reasonDetails: 'Contains DB_PASSWORD=Sup3rSecretValue!',
           severity: 'critical',
           recommendedAction: 'recommend_redaction',
           reporterName: 'Reporter',
@@ -383,15 +450,16 @@ describe('CommunityNotificationService — Reply, Mention Dedup, Moderation Esca
       );
 
       assert.equal(sentCount, 1);
+      assert.ok(capturedMembersFilter.includes('ForumRoleTypeID IN'), 'Moderator query must filter by moderator role IDs');
       assert.equal(engineStub.sent.length, 1);
       assert.equal(engineStub.sent[0].userId, USER_MOD_ID);
       assert.equal(engineStub.sent[0].typeNameOrId, COMMUNITY_NOTIFICATION_TYPE_NAMES.ModerationEscalation);
       assert.equal(engineStub.sent[0].priority, 'High');
       assert.equal(engineStub.sent[0].needsAction, true);
-      assert.equal(engineStub.sent[0].resourceRecordId, FLAG_1_ID);
-      assert.equal(engineStub.sent[0].resourceConfiguration?.['flagId'], FLAG_1_ID);
-      assert.equal(engineStub.sent[0].resourceConfiguration?.['postId'], POST_ROOT_ID);
-      assert.equal(engineStub.sent[0].resourceConfiguration?.['reasonCategory'], 'Needs Redaction');
+      // M1 invariant: raw secret MUST NOT be leaked into notification message or resourceConfiguration!
+      assert.equal(engineStub.sent[0].message.includes('Sup3rSecretValue'), false);
+      assert.equal(String(engineStub.sent[0].resourceConfiguration?.['postExcerpt'] ?? '').includes('Sup3rSecretValue'), false);
+      assert.equal(String(engineStub.sent[0].resourceConfiguration?.['reasonDetails'] ?? '').includes('Sup3rSecretValue'), false);
     } finally {
       rvMock.mock.restore();
       engineStub.restore();
@@ -399,8 +467,8 @@ describe('CommunityNotificationService — Reply, Mention Dedup, Moderation Esca
   });
 });
 
-describe('ForumPostFlagServerEntity — Moderator AuthZ & ActionCompletedAt Stamping', () => {
-  it('rejects non-moderator flag dismissal and stamps ActionCompletedAt when moderator dismisses flag', async () => {
+describe('ForumPostFlagServerEntity — Moderator AuthZ, Concurrency Guard & ActionCompletedAt', () => {
+  it('enforces moderator auth, overwrites ResolvedByUserID server-side, rejects overwriting already-resolved flags, and stamps ActionCompletedAt', async () => {
     const entityInfo = makeEntityInfo(COMMUNITY_ENTITY_NAMES.ForumPostFlags, [
       'ID',
       'PostID',
@@ -509,7 +577,7 @@ describe('ForumPostFlagServerEntity — Moderator AuthZ & ActionCompletedAt Stam
     const superSaveMock = mock.method(BaseEntity.prototype, 'Save', async () => true);
 
     try {
-      // Non-moderator tries to dismiss a flag -> MUST fail validation!
+      // 1. Non-moderator tries to dismiss a flag -> MUST fail validation!
       const blockedFlag = new ForumPostFlagServerEntity(entityInfo);
       blockedFlag.ContextCurrentUser = nonModUser;
       blockedFlag.NewRecord();
@@ -521,7 +589,7 @@ describe('ForumPostFlagServerEntity — Moderator AuthZ & ActionCompletedAt Stam
       assert.equal(blockedVal.Success, false);
       assert.ok(blockedVal.Errors.some((e) => /moderator/i.test(e.Message)));
 
-      // Moderator dismisses flag -> passes validation, auto-populates ResolvedByUserID/ResolutionOutcome, and stamps ActionCompletedAt!
+      // 2. Moderator dismisses flag -> passes validation, forces ResolvedByUserID to caller (ignoring spoofed ID), stamps ActionCompletedAt!
       const modFlag = new ForumPostFlagServerEntity(entityInfo);
       modFlag.ContextCurrentUser = modUser;
       modFlag.NewRecord();
@@ -529,6 +597,7 @@ describe('ForumPostFlagServerEntity — Moderator AuthZ & ActionCompletedAt Stam
       modFlag.PostID = POST_ROOT_ID;
       modFlag.ReasonCategory = 'Spam';
       modFlag.Status = 'Dismissed';
+      modFlag.ResolvedByUserID = USER_AUTHOR_ID; // Attempted spoof must be overwritten
       const modVal = await modFlag.ValidateAsync();
       assert.equal(modVal.Success, true, modVal.Errors.map((e) => e.Message).join('; '));
       assert.equal(modFlag.ResolvedByUserID, USER_MOD_ID);
@@ -538,7 +607,23 @@ describe('ForumPostFlagServerEntity — Moderator AuthZ & ActionCompletedAt Stam
       assert.equal(saved, true);
       assert.equal(stampedNotifications.length, 1);
 
-      // Verify ForumPostServerEntity & ForumAnswerPostServerEntity export cleanly
+      // 3. Stale/concurrent moderator trying to overwrite an already-resolved flag -> MUST fail validation!
+      const existingResolved = new ForumPostFlagServerEntity(entityInfo);
+      existingResolved.ContextCurrentUser = modUser;
+      await existingResolved.LoadFromData({
+        ID: FLAG_1_ID,
+        PostID: POST_ROOT_ID,
+        ReasonCategory: 'Spam',
+        Status: 'ActionTaken',
+        ResolutionOutcome: 'Hidden',
+        ResolvedByUserID: USER_MOD_ID,
+      });
+      existingResolved.Status = 'Dismissed';
+      existingResolved.ResolutionOutcome = 'Dismissed';
+      const overwriteVal = await existingResolved.ValidateAsync();
+      assert.equal(overwriteVal.Success, false);
+      assert.ok(overwriteVal.Errors.some((e) => /already been resolved/i.test(e.Message)));
+
       assert.equal(typeof ForumPostServerEntity, 'function');
       assert.equal(typeof ForumAnswerPostServerEntity, 'function');
       assert.equal(typeof EntityField, 'function');

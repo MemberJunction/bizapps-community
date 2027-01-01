@@ -5,6 +5,7 @@ import {
   type EntityField,
   type UserInfo,
 } from '@memberjunction/core';
+import { IsValidUUID } from '@memberjunction/global';
 import {
   NotificationEngine,
   type DeliveryChannels,
@@ -21,7 +22,6 @@ import {
 } from '@mj-biz-apps/community-core';
 import { COMMUNITY_ENTITY_NAMES } from '@mj-biz-apps/community-entities';
 import { CommunityEngineBase } from '@mj-biz-apps/community-engine-base';
-import { IsValidUUID } from '@memberjunction/global';
 
 const USER_NOTIFICATIONS_ENTITY_NAME = 'MJ: User Notifications';
 const USER_NOTIFICATION_PREFERENCES_ENTITY_NAME = 'MJ: User Notification Preferences';
@@ -45,11 +45,13 @@ export interface ExtendedActionNotificationParams {
 }
 
 interface StampableNotificationEntity extends BaseEntity {
+  ID?: string;
   ActionCompletedAt?: Date | null;
 }
 
 interface PreferenceRow {
   ID?: string;
+  UserID?: string;
   Enabled?: boolean;
   InAppEnabled?: boolean | null;
   EmailEnabled?: boolean | null;
@@ -76,7 +78,7 @@ function validUuidOrNull(value: string | null | undefined): string | null {
 
 /**
  * Dispatches a notification through `NotificationEngine.Instance.SendNotification`
- * (never writing directly to `MJ: User Notifications`). Fails gracefully so notification
+ * (never writing notification records directly). Fails gracefully so notification
  * delivery issues never break primary action execution.
  */
 export async function SendActionNotification(
@@ -112,57 +114,74 @@ export interface DigestPreferenceDecision {
 }
 
 /**
- * Evaluates a user's `MJ: User Notification Preferences` for `Community: Personalized Digest`
- * (`DefaultInApp: true`, `DefaultEmail: true`). Defaults to both enabled when no explicit
- * user override row exists or when the preference table cannot be queried.
+ * Batch-loads `MJ: User Notification Preferences` for `Community: Personalized Digest`
+ * (`DefaultInApp: true`, `DefaultEmail: true`) across all target recipients in a single
+ * `RunView` query (no N+1 per-recipient queries).
  */
-export async function ResolvePersonalizedDigestPreferences(
-  recipientUserId: string,
+export async function ResolvePersonalizedDigestPreferencesBatch(
+  recipientUserIds: ReadonlyArray<string>,
   contextUser: UserInfo,
-): Promise<DigestPreferenceDecision> {
-  const validUserId = validUuidOrNull(recipientUserId);
-  if (!validUserId) {
-    return { emailEnabled: true, inAppEnabled: true };
+): Promise<Map<string, DigestPreferenceDecision>> {
+  const decisions = new Map<string, DigestPreferenceDecision>();
+  const validIds: string[] = [];
+  for (const rawId of recipientUserIds) {
+    const valid = validUuidOrNull(rawId);
+    if (!valid) continue;
+    const key = valid.toLowerCase();
+    if (!decisions.has(key)) {
+      decisions.set(key, { emailEnabled: true, inAppEnabled: true });
+      validIds.push(valid);
+    }
+  }
+  if (validIds.length === 0) {
+    return decisions;
   }
 
   try {
+    const idList = validIds.map((id) => `'${EscapeSqlLiteral(id)}'`).join(', ');
     const res = await new RunView().RunView<PreferenceRow>(
       {
         EntityName: USER_NOTIFICATION_PREFERENCES_ENTITY_NAME,
-        ExtraFilter: `UserID = '${EscapeSqlLiteral(validUserId)}' AND NotificationTypeID = '${COMMUNITY_NOTIFICATION_TYPE_IDS.PersonalizedDigest}'`,
-        Fields: ['ID', 'Enabled', 'InAppEnabled', 'EmailEnabled'],
+        ExtraFilter: `UserID IN (${idList}) AND NotificationTypeID = '${COMMUNITY_NOTIFICATION_TYPE_IDS.PersonalizedDigest}'`,
+        Fields: ['ID', 'UserID', 'Enabled', 'InAppEnabled', 'EmailEnabled'],
         ResultType: 'simple',
-        MaxRows: 1,
+        MaxRows: validIds.length + 10,
       },
       contextUser,
     );
 
-    const pref = res?.Success ? res.Results?.[0] ?? null : null;
-    if (!pref) {
-      return { emailEnabled: true, inAppEnabled: true };
+    if (res?.Success && res.Results) {
+      for (const pref of res.Results) {
+        const key = pref.UserID?.trim().toLowerCase();
+        if (!key || !decisions.has(key)) continue;
+        if (pref.Enabled === false) {
+          decisions.set(key, { emailEnabled: false, inAppEnabled: false });
+        } else {
+          decisions.set(key, {
+            emailEnabled: pref.EmailEnabled ?? true,
+            inAppEnabled: pref.InAppEnabled ?? true,
+          });
+        }
+      }
     }
-    if (pref.Enabled === false) {
-      return { emailEnabled: false, inAppEnabled: false };
-    }
-    return {
-      emailEnabled: pref.EmailEnabled ?? true,
-      inAppEnabled: pref.InAppEnabled ?? true,
-    };
   } catch {
-    return { emailEnabled: true, inAppEnabled: true };
+    // Degrade to notification-type defaults when preferences table cannot be queried.
   }
+
+  return decisions;
 }
 
 /**
  * Stamps `ActionCompletedAt` on open `MJ: User Notifications` rows matching any of the
- * provided `resourceRecordIds`. Uses `RunView({ ResultType: 'entity_object' })` and never
- * creates notification entities directly.
+ * provided `resourceRecordIds`, optionally skipping newly created notification IDs.
+ * Uses `RunView({ ResultType: 'entity_object' })` and never creates notification entities directly.
  */
 export async function StampActionCompletedOnNotifications(params: {
   resourceRecordIds: ReadonlyArray<string>;
   contextUser: UserInfo;
   notificationTypeId?: string | null;
   userId?: string | null;
+  excludeNotificationIds?: ReadonlyArray<string>;
   completedAt?: Date;
 }): Promise<number> {
   const uniqueIds: string[] = [];
@@ -179,6 +198,10 @@ export async function StampActionCompletedOnNotifications(params: {
   if (uniqueIds.length === 0) {
     return 0;
   }
+
+  const excludedIds = new Set(
+    (params.excludeNotificationIds ?? []).map((id) => id.trim().toLowerCase()),
+  );
 
   const clauses: string[] = [];
   if (uniqueIds.length === 1) {
@@ -224,6 +247,10 @@ export async function StampActionCompletedOnNotifications(params: {
     }
 
     for (const row of res.Results) {
+      const rowId = typeof row.ID === 'string' ? row.ID.trim().toLowerCase() : null;
+      if (rowId && excludedIds.has(rowId)) {
+        continue;
+      }
       const fields: ReadonlyArray<EntityField> | undefined = Array.isArray(row.Fields) ? row.Fields : undefined;
       const field = fields?.find((f) => f.Name === 'ActionCompletedAt');
       if (field) {
@@ -252,6 +279,8 @@ export async function StampActionCompletedOnNotifications(params: {
 
 /**
  * Resolves active forum moderators (or forum admins when `adminsOnly: true`) for `forumId`.
+ * Queries `ForumMembers` filtered directly by moderator/admin `ForumRoleTypeID`s so large forums
+ * never truncate moderators.
  */
 export async function ResolveForumModeratorsForAction(
   forumId: string,
@@ -265,42 +294,23 @@ export async function ResolveForumModeratorsForAction(
 
   try {
     const rv = new RunView();
-    const memberRes = await rv.RunView<ForumMemberRow>(
-      {
-        EntityName: COMMUNITY_ENTITY_NAMES.ForumMembers,
-        ExtraFilter: `ForumID = '${EscapeSqlLiteral(validForumId)}' AND Status = 'Active'`,
-        Fields: ['UserID', 'ForumRoleTypeID', 'Status'],
-        ResultType: 'simple',
-        MaxRows: 200,
-      },
-      contextUser,
-    );
-    if (!memberRes?.Success || !memberRes.Results || memberRes.Results.length === 0) {
-      return [];
-    }
-
     const roleMap = new Map<string, ForumRoleRow>();
     for (const cached of CommunityEngineBase.Instance.ForumRoleTypes) {
-      roleMap.set(cached.ID.toLowerCase(), {
-        ID: cached.ID,
-        CanConfigureForum: Boolean(cached.CanConfigureForum),
-        CanModerateQueue: Boolean(cached.CanModerateQueue),
-        IsActive: cached.IsActive,
-      });
+      if (cached.IsActive !== false && (cached.CanModerateQueue || cached.CanConfigureForum)) {
+        roleMap.set(cached.ID.toLowerCase(), {
+          ID: cached.ID,
+          CanConfigureForum: Boolean(cached.CanConfigureForum),
+          CanModerateQueue: Boolean(cached.CanModerateQueue),
+          IsActive: cached.IsActive,
+        });
+      }
     }
 
-    const missingRoleIds = Array.from(
-      new Set(
-        memberRes.Results.map((m) => validUuidOrNull(m.ForumRoleTypeID)).filter(
-          (id): id is string => id !== null && !roleMap.has(id.toLowerCase()),
-        ),
-      ),
-    );
-    if (missingRoleIds.length > 0) {
+    if (roleMap.size === 0) {
       const roleRes = await rv.RunView<ForumRoleRow>(
         {
           EntityName: COMMUNITY_ENTITY_NAMES.ForumRoleTypes,
-          ExtraFilter: `ID IN (${missingRoleIds.map((id) => `'${EscapeSqlLiteral(id)}'`).join(', ')})`,
+          ExtraFilter: 'IsActive = 1 AND (CanModerateQueue = 1 OR CanConfigureForum = 1)',
           Fields: ['ID', 'CanConfigureForum', 'CanModerateQueue', 'IsActive'],
           ResultType: 'simple',
           MaxRows: 100,
@@ -309,9 +319,37 @@ export async function ResolveForumModeratorsForAction(
       );
       if (roleRes?.Success && roleRes.Results) {
         for (const role of roleRes.Results) {
-          roleMap.set(role.ID.toLowerCase(), role);
+          if (role.IsActive !== false && (role.CanModerateQueue || role.CanConfigureForum)) {
+            roleMap.set(role.ID.toLowerCase(), role);
+          }
         }
       }
+    }
+
+    if (roleMap.size === 0) {
+      return [];
+    }
+
+    const modRoleIds = Array.from(roleMap.values())
+      .map((r) => validUuidOrNull(r.ID))
+      .filter((id): id is string => id !== null);
+    if (modRoleIds.length === 0) {
+      return [];
+    }
+
+    const roleInList = modRoleIds.map((id) => `'${EscapeSqlLiteral(id)}'`).join(', ');
+    const memberRes = await rv.RunView<ForumMemberRow>(
+      {
+        EntityName: COMMUNITY_ENTITY_NAMES.ForumMembers,
+        ExtraFilter: `ForumID = '${EscapeSqlLiteral(validForumId)}' AND Status = 'Active' AND ForumRoleTypeID IN (${roleInList})`,
+        Fields: ['UserID', 'ForumRoleTypeID', 'Status'],
+        ResultType: 'simple',
+        MaxRows: 500,
+      },
+      contextUser,
+    );
+    if (!memberRes?.Success || !memberRes.Results || memberRes.Results.length === 0) {
+      return [];
     }
 
     const excludeKey = options?.excludeUserId?.trim().toLowerCase() ?? null;

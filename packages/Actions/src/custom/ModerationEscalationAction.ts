@@ -8,6 +8,7 @@ import {
   COMMUNITY_NOTIFICATION_TYPE_IDS,
   COMMUNITY_NOTIFICATION_TYPE_NAMES,
   ClaimCommunityNotificationDispatchKey,
+  ReleaseCommunityNotificationDispatchKey,
   RunWithFlagNotificationSuppressed,
   type CommunityJsonObject,
 } from '@mj-biz-apps/community-core';
@@ -112,7 +113,8 @@ export class ModerationEscalationAction extends BaseAction {
     }
 
     const reasonDetails = paramValue(params, 'ReasonDetails');
-    const moderatorNote = paramValue(params, 'ModeratorNote');
+    const rawModeratorNote = paramValue(params, 'ModeratorNote');
+    const moderatorNote = rawModeratorNote ? rawModeratorNote.slice(0, 500) : null;
     const escalationSource = paramValue(params, 'EscalationSource')?.trim().toLowerCase() ?? null;
     const isModeratorCardEscalation = escalationSource === 'moderator_card';
     const createFlag = parseBooleanParam(paramValue(params, 'CreateFlag'), false);
@@ -143,14 +145,39 @@ export class ModerationEscalationAction extends BaseAction {
     const matchedFlag = flagId
       ? openFlags.find((f) => f.ID.toLowerCase() === flagId.toLowerCase()) ?? null
       : null;
+
+    // Prevent stale moderator cards from silently re-opening an already-resolved flag.
+    if (isModeratorCardEscalation && flagId && !matchedFlag) {
+      return fail(
+        'FLAG_ALREADY_RESOLVED',
+        `Moderation flag ${flagId} is no longer open and cannot be escalated.`,
+      );
+    }
+
     const effectiveCategory: ModerationReasonCategory =
       normalizedCategory ?? matchedFlag?.ReasonCategory ?? openFlags[0]?.ReasonCategory ?? 'Other';
     const baseDetails = reasonDetails ?? matchedFlag?.ReasonDetails ?? openFlags[0]?.ReasonDetails ?? null;
-    const effectiveDetails = moderatorNote
+    const mergedDetails = moderatorNote
       ? baseDetails
         ? `${baseDetails}\n[Moderator escalation note]: ${moderatorNote}`
         : `[Moderator escalation note]: ${moderatorNote}`
       : baseDetails;
+    const effectiveDetails = mergedDetails ? mergedDetails.slice(0, 1000) : null;
+
+    // For moderator-card escalation, verify recipients BEFORE mutating or stamping anything so a flag can never vanish.
+    let preResolvedEscalationTargets: string[] | null = null;
+    if (isModeratorCardEscalation && post.ForumID) {
+      preResolvedEscalationTargets = await ResolveForumModeratorsForAction(post.ForumID, user, {
+        adminsOnly: true,
+        excludeUserId: user.ID,
+      });
+      if (preResolvedEscalationTargets.length === 0) {
+        return fail(
+          'NO_ESCALATION_TARGETS',
+          'No other forum administrators or moderators are available to receive this escalation.',
+        );
+      }
+    }
 
     let escalatedFlagId: string | null = matchedFlag?.ID ?? openFlags[0]?.ID ?? null;
     let flagCreated = false;
@@ -189,7 +216,7 @@ export class ModerationEscalationAction extends BaseAction {
         effectiveOpenFlagCount += 1;
       }
     } else if (isModeratorCardEscalation && moderatorNote && escalatedFlagId) {
-      // Persist the moderator's escalation note onto the existing flag record.
+      // Persist the moderator's escalation note onto the existing flag record (bounded to 1000 chars).
       const md = new Metadata();
       const existingFlagEntity = await md.GetEntityObject<mjBizAppsCommunityForumPostFlagEntity>(
         COMMUNITY_ENTITY_NAMES.ForumPostFlags,
@@ -198,11 +225,14 @@ export class ModerationEscalationAction extends BaseAction {
       );
       if (existingFlagEntity) {
         existingFlagEntity.ReasonDetails = effectiveDetails;
-        await SaveOrFail(
+        const noteSaveFailure = await SaveOrFail(
           existingFlagEntity,
           'SAVE_FAILED',
           'Failed to append moderator escalation note.',
         );
+        if (noteSaveFailure) {
+          return noteSaveFailure;
+        }
       }
     }
 
@@ -219,23 +249,29 @@ export class ModerationEscalationAction extends BaseAction {
     let notifiedModeratorCount = 0;
     let stampedNotificationCount = 0;
 
-    if (isEscalated && post.ForumID) {
-      if (isModeratorCardEscalation) {
-        // Mark prior open moderation notifications for this flag/post completed before notifying forum admins.
-        const stampIds = [escalatedFlagId, postId].filter((id): id is string => Boolean(id));
-        stampedNotificationCount = await StampActionCompletedOnNotifications({
-          resourceRecordIds: stampIds,
-          notificationTypeId: COMMUNITY_NOTIFICATION_TYPE_IDS.ModerationEscalation,
-          contextUser: user,
-        });
-      }
+    // Emit moderator notifications on moderator-card escalation OR when a brand-new Open flag is filed
+    // (avoiding repeated spam when non-card callers re-evaluate an already-open flag).
+    const shouldNotifyModerators =
+      isEscalated && Boolean(post.ForumID) && (isModeratorCardEscalation || flagCreated);
 
-      const moderatorIds = await ResolveForumModeratorsForAction(post.ForumID, user, {
-        adminsOnly: isModeratorCardEscalation,
-        excludeUserId: isModeratorCardEscalation ? user.ID : null,
-      });
+    if (shouldNotifyModerators && post.ForumID) {
+      const moderatorIds =
+        preResolvedEscalationTargets ??
+        (await ResolveForumModeratorsForAction(post.ForumID, user, {
+          adminsOnly: false,
+          excludeUserId: null,
+        }));
 
-      const postExcerpt = BuildModerationPostExcerpt(post.BodyMarkdown, 220);
+      const isRedactionSensitive =
+        effectiveCategory === 'Needs Redaction' ||
+        decision.recommendedAction === 'recommend_redaction';
+      const postExcerpt = isRedactionSensitive
+        ? '[Content withheld from notification preview — flagged for Needs Redaction. Open post in Moderation Queue to review.]'
+        : BuildModerationPostExcerpt(post.BodyMarkdown, 220);
+      const safeReasonDetails = isRedactionSensitive
+        ? 'Flagged for potential sensitive content redaction. Review in Moderation Queue.'
+        : effectiveDetails;
+
       const resourceRecordId = escalatedFlagId ?? postId;
       const resourceConfiguration: CommunityJsonObject = {
         cardKind: 'community-moderation',
@@ -245,10 +281,10 @@ export class ModerationEscalationAction extends BaseAction {
         postTitle: post.Title ?? null,
         postExcerpt: postExcerpt || null,
         reasonCategory: effectiveCategory,
-        reasonDetails: effectiveDetails,
+        reasonDetails: safeReasonDetails,
         severity: decision.severity,
         recommendedAction: decision.recommendedAction,
-        reporterName: reportedByAgentId ? 'Community Moderator & Digest' : user.Name ?? null,
+        reporterName: reportedByAgentId ? 'Automated Moderation Agent' : user.Name ?? null,
         openFlagCount: effectiveOpenFlagCount,
         status: 'Open',
         escalated: isModeratorCardEscalation,
@@ -261,10 +297,13 @@ export class ModerationEscalationAction extends BaseAction {
       const title = post.Title?.trim()
         ? `${titlePrefix}: ${post.Title.trim()}`
         : `${titlePrefix} (${effectiveCategory})`;
-      const message = effectiveDetails?.trim()
-        ? `Flagged for ${effectiveCategory}: ${effectiveDetails.trim()}`
-        : `Post flagged for ${effectiveCategory} (${decision.severity} severity).`;
+      const message = isRedactionSensitive
+        ? `Post flagged for ${effectiveCategory} (${decision.severity} severity). Review in Moderation Queue.`
+        : safeReasonDetails?.trim()
+          ? `Flagged for ${effectiveCategory}: ${safeReasonDetails.trim()}`
+          : `Post flagged for ${effectiveCategory} (${decision.severity} severity).`;
 
+      const createdNotificationIds: string[] = [];
       for (const modUserId of moderatorIds) {
         const dedupScope = isModeratorCardEscalation
           ? `mod-esc:${resourceRecordId}:${modUserId.toLowerCase()}`
@@ -291,7 +330,30 @@ export class ModerationEscalationAction extends BaseAction {
         );
         if (res?.success) {
           notifiedModeratorCount += 1;
+          if (res.inAppNotificationId) {
+            createdNotificationIds.push(res.inAppNotificationId);
+          }
+        } else {
+          ReleaseCommunityNotificationDispatchKey(dedupScope);
         }
+      }
+
+      if (isModeratorCardEscalation) {
+        if (notifiedModeratorCount === 0) {
+          return fail(
+            'ESCALATION_DELIVERY_FAILED',
+            'Failed to deliver escalation notification to any forum administrator; existing moderation alerts remain open.',
+          );
+        }
+        // Only stamp prior open moderation notifications AFTER escalated delivery succeeded,
+        // excluding any newly created escalated notifications.
+        const stampIds = [escalatedFlagId, postId].filter((id): id is string => Boolean(id));
+        stampedNotificationCount = await StampActionCompletedOnNotifications({
+          resourceRecordIds: stampIds,
+          notificationTypeId: COMMUNITY_NOTIFICATION_TYPE_IDS.ModerationEscalation,
+          excludeNotificationIds: createdNotificationIds,
+          contextUser: user,
+        });
       }
     }
 

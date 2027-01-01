@@ -181,6 +181,25 @@
   font-size: var(--mj-font-size-sm, 13px);
 }
 
+.mjc-mod-card__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mj-space-2, 8px);
+  padding: var(--mj-space-2, 8px) var(--mj-space-3, 12px);
+  border-radius: var(--mj-radius-sm, 6px);
+  border: 1px solid var(--mj-status-warning);
+  background: var(--mj-status-warning-bg);
+  color: var(--mj-status-warning-text);
+  font-size: var(--mj-font-size-sm, 13px);
+}
+
+.mjc-mod-card__confirm-actions {
+  display: flex;
+  gap: var(--mj-space-2, 8px);
+}
+
 .mjc-mod-card__actions {
   display: flex;
   flex-wrap: wrap;

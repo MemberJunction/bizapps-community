@@ -336,8 +336,18 @@ const dispatchDedupLedger = new Map<string, number>();
 const activeFlagNotificationSuppressions = new Map<string, number>();
 
 /**
- * Claims an in-process idempotency key for 30s so overlapping entity + action or IsA
- * parent + child hooks never emit duplicate Unified Inbox notifications for the same event.
+ * Checks whether an in-process dispatch idempotency key is currently active (already sent
+ * within the 30s dedup window).
+ */
+export function HasCommunityNotificationDispatchKey(key: string): boolean {
+  const existing = dispatchDedupLedger.get(key);
+  return existing !== undefined && existing > Date.now();
+}
+
+/**
+ * Records an in-process idempotency key for 30s after a successful notification send so
+ * overlapping entity + action or IsA parent + child hooks never emit duplicate Unified Inbox
+ * notifications for the same event, while failed sends remain retryable.
  */
 export function ClaimCommunityNotificationDispatchKey(key: string): boolean {
   const nowMs = Date.now();
@@ -360,6 +370,11 @@ export function ClaimCommunityNotificationDispatchKey(key: string): boolean {
   }
   dispatchDedupLedger.set(key, nowMs + DISPATCH_DEDUP_WINDOW_MS);
   return true;
+}
+
+/** Releases a previously claimed dispatch key (e.g. when a send fails and should stay retryable). */
+export function ReleaseCommunityNotificationDispatchKey(key: string): void {
+  dispatchDedupLedger.delete(key);
 }
 
 /** Resets the in-process dispatch dedup ledger (for isolated unit tests). */

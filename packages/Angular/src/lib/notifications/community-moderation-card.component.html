@@ -82,6 +82,37 @@
       </div>
     }
 
+    @if (pendingHideConfirmation && !isResolved) {
+      <div class="mjc-mod-card__confirm" role="alertdialog" aria-label="Confirm hiding post">
+        <span>Hide this post from the community and resolve the flag?</span>
+        <div class="mjc-mod-card__confirm-actions">
+          <button
+            mjButton
+            Variant="danger"
+            Size="sm"
+            type="button"
+            class="mjc-mod-card__btn"
+            [disabled]="isActionDisabled('hide-post')"
+            (click)="onInlineAction('hide-post')"
+          >
+            <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+            Confirm Hide
+          </button>
+          <button
+            mjButton
+            Variant="secondary"
+            Size="sm"
+            type="button"
+            class="mjc-mod-card__btn"
+            [disabled]="isBusy"
+            (click)="onCancelHidePost()"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    }
+
     <footer class="mjc-mod-card__actions">
       <button
         mjButton
@@ -103,7 +134,7 @@
         type="button"
         class="mjc-mod-card__btn"
         [disabled]="isActionDisabled('hide-post')"
-        (click)="onInlineAction('hide-post')"
+        (click)="onRequestHidePost()"
       >
         <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
         {{ activeActionKey === 'hide-post' ? 'Hiding...' : 'Hide Post' }}
