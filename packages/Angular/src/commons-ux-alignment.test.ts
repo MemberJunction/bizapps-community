@@ -62,10 +62,24 @@ function createFakeStore(): { store: IUserPreferenceStore; data: Map<string, str
 }
 
 describe('Slice 1 UX Alignment — Sticky Top Shell, Branding & Export Wiring', () => {
-  const hubTs = readFileSync(join(LIB_DIR, 'community-hub-resource.component.ts'), 'utf8');
+  const hubTs = [
+    'community-hub-resource.component.ts',
+    'community-hub-actions-service.ts',
+    'community-hub-interactions-coordinator.ts',
+    'community-hub-state-loader.ts',
+  ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
   const hubHtml = readFileSync(join(LIB_DIR, 'community-hub-resource.component.html'), 'utf8');
   const hubCss = readFileSync(join(LIB_DIR, 'community-hub-resource.component.css'), 'utf8');
-  const commonsTs = readFileSync(join(LIB_DIR, 'community-hub-commons.ts'), 'utf8');
+  const commonsTs = [
+    'community-hub-commons.ts',
+    'community-hub-commons.types.ts',
+    'community-hub-commons.fixtures.ts',
+    'community-hub-commons.stream.ts',
+    'community-hub-commons.actions.ts',
+    'community-hub-commons.directory.ts',
+    'community-hub-commons.ask-share.ts',
+    'community-hub-commons.interactions.ts',
+  ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
   const streamHtml = readFileSync(join(LIB_DIR, 'knowledge-stream.component.html'), 'utf8');
 
   it('uses sticky top header bar (position: sticky; top: 0; z-index: 20) and clean Community header branding', () => {
@@ -549,7 +563,15 @@ describe('Slice 1 UX Alignment — Slide-Over Detail Sheet Drawer & + Ask or Sha
 });
 
 describe('Slice 3 — Live Thread Reply, Upvote Reaction, Dynamic Directories, Tag Persistence & Graduation', () => {
-  const hubTs = readFileSync(join(LIB_DIR, 'community-hub-resource.component.ts'), 'utf8');
+  const hubTs = [
+    'community-hub-resource.component.ts',
+    'community-hub-interactions-coordinator.ts',
+    'community-hub-state-loader.ts',
+    'community-hub-detail-controller.ts',
+    'community-hub-directory-loader.ts',
+    'community-hub-wave2-loader.ts',
+    'community-hub-ask-share.ts',
+  ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
   const hubHtml = readFileSync(join(LIB_DIR, 'community-hub-resource.component.html'), 'utf8');
   const streamTs = readFileSync(join(LIB_DIR, 'knowledge-stream.component.ts'), 'utf8');
 
@@ -1186,7 +1208,7 @@ describe('Slice 3 — Live Thread Reply, Upvote Reaction, Dynamic Directories, T
     // Template renders combobox autocomplete and removable chips, not the raw tag button wall
     assert.match(hubHtml, /id="mjc-ask-share-tags-input"[\s\S]*role="combobox"/);
     assert.match(hubHtml, /id="mjc-ask-share-tag-suggestions"/);
-    assert.match(hubHtml, /@for \(forum of compatibleAskShareForums; track forum\.id\)/);
+    assert.match(hubHtml, /@for \(forum of askShare\.compatibleForums; track forum\.id\)/);
     assert.doesNotMatch(hubHtml, /aria-label="Forum topic tags"/);
   });
 
@@ -1439,7 +1461,13 @@ describe('Community Space Avatar Images — Projection, Sanitization, Directory 
   it('renders community space avatars with IconClass fallback across directory tiles, rail, active space banner, and hub headers', () => {
     const streamHtml = readFileSync(join(LIB_DIR, 'knowledge-stream.component.html'), 'utf8');
     const hubHtml = readFileSync(join(LIB_DIR, 'community-hub-resource.component.html'), 'utf8');
-    const hubTs = readFileSync(join(LIB_DIR, 'community-hub-resource.component.ts'), 'utf8');
+    const hubTs = [
+      'community-hub-resource.component.ts',
+      'community-hub-state-loader.ts',
+      'community-hub-directory-loader.ts',
+      'community-hub-wave2-loader.ts',
+      'community-hub-state-mapper.ts',
+    ].map((f) => readFileSync(join(LIB_DIR, f), 'utf8')).join('\n');
 
     // Knowledge Stream: rail avatar, featured community tiles, active space banner, and stream card chip
     assert.match(streamHtml, /class="mjc-space-avatar mjc-space-avatar--rail"[\s\S]*\[src\]="space\.imageUrl"/);

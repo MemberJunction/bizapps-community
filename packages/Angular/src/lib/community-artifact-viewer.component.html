@@ -68,11 +68,14 @@
     <div class="mjc-art-shell__controls">
       @if (mode === 'drawer') {
         <button
+          mjButton
+          Variant="icon"
+          Size="sm"
           type="button"
           id="mjc-artifact-viewer-maximize-btn"
           class="mjc-art-icon-btn"
           [attr.aria-label]="isMaximized ? 'Restore artifact drawer width' : 'Maximize artifact drawer'"
-          [attr.aria-pressed]="isMaximized"
+          [mjcPressed]="isMaximized"
           (click)="toggleMaximized()"
         >
           <i
@@ -81,6 +84,9 @@
           ></i>
         </button>
         <button
+          mjButton
+          Variant="icon"
+          Size="sm"
           type="button"
           id="mjc-artifact-viewer-close-btn"
           class="mjc-art-icon-btn"

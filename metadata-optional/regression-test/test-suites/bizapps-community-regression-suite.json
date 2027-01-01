@@ -1,0 +1,36 @@
+{
+  "fields": {
+    "Name": "BizApps Community Regression Suite",
+    "Description": "Computer Use browser regression suite for BizApps Community (mj-bizapps-community), verifying Community Hub knowledge stream discovery, forum selection, Q&A epistemic badges, ideation campaigns, and interactive quiz playbooks against ARCH-WORLD.",
+    "Status": "Active"
+  },
+  "relatedEntities": {
+    "MJ: Test Suite Tests": [
+      {
+        "fields": {
+          "SuiteID": "@parent:ID",
+          "TestID": "@lookup:MJ: Tests.Name=REG-COMMUNITY-0001 - Community Hub Knowledge Stream & Forum Discovery Smoke",
+          "Sequence": 1,
+          "Status": "Active"
+        },
+        "primaryKey": {
+          "ID": "294DFB67-15B8-4C84-BAF6-762EC9C91C0C"
+        }
+      },
+      {
+        "fields": {
+          "SuiteID": "@parent:ID",
+          "TestID": "@lookup:MJ: Tests.Name=REG-COMMUNITY-0002 - Community Hub Q&A, Ideas, Playbooks & Interactive Quiz Smoke",
+          "Sequence": 2,
+          "Status": "Active"
+        },
+        "primaryKey": {
+          "ID": "2D6E0C83-D416-4123-B855-53044C8D1B5C"
+        }
+      }
+    ]
+  },
+  "primaryKey": {
+    "ID": "06B9F6A4-F279-4E8C-87E9-8B1852AC023E"
+  }
+}

@@ -55,8 +55,8 @@ BEGIN
     )
     ON CONFLICT ("ID") DO NOTHING;
 
-    -- 1b. Space Members — owning a Space (OwnerID) does NOT by itself grant access via
-    --     fnCollaborationAccess/fnCommunityForumAccess; an ACTIVE SpaceMember row is required.
+    -- 1b. Space Members — owning a Space (OwnerID) does NOT by itself grant access via native
+    --     RecordAccessGrant / PrincipalGroupMember RLS; an ACTIVE SpaceMember row is required.
     --     'Owner' (CanContribute = TRUE) is a real, already-seeded
     --     MJ_BizApps_Collaboration: Space Role Type.
     INSERT INTO __mj_BizAppsCollaboration."SpaceMember" ("ID", "SpaceID", "UserID", "SpaceRoleTypeID", "Band", "Status")

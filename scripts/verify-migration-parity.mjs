@@ -19,7 +19,7 @@ const PG_MIGRATION = join(REPO_ROOT, 'migrations-pg', 'V202611060001__v0.1.x__Ba
 const SQL_TEARDOWN = join(REPO_ROOT, 'teardown', 'V1__Remove_Community_Schema.sql');
 const PG_TEARDOWN = join(REPO_ROOT, 'teardown-pg', 'V1__Remove_Community_Schema.pg.sql');
 const REPORT_PATH = join(REPO_ROOT, 'e2e', 'reports', 'migration-parity-report.json');
-const VERIFY_FN_SQL = join(REPO_ROOT, 'scripts', 'verify-fn-community-forum-access.sql');
+const VERIFY_SLICE6A_SQL = join(REPO_ROOT, 'scripts', 'verify-slice6a-record-access.sql');
 
 /** The 25 MJ_BizApps_Community base tables the baseline migration creates (and teardown drops). */
 const EXPECTED_TABLES = [
@@ -151,28 +151,41 @@ function checkTeardownParity() {
   };
 }
 
-function checkVerifyFnScript() {
+function checkVerifySlice6aScript() {
   const violations = [];
   let source = '';
   try {
-    source = readFileSync(VERIFY_FN_SQL, 'utf8');
+    source = readFileSync(VERIFY_SLICE6A_SQL, 'utf8');
   } catch {
-    violations.push(`${VERIFY_FN_SQL} not found`);
-    return { throwAssertionCount: 0, violations };
+    violations.push(`${VERIFY_SLICE6A_SQL} not found`);
+    return { throwAssertionCount: 0, checksRetiredTvfAbsence: false, violations };
   }
 
   const throwAssertionCount = (source.match(/THROW 50001/g) ?? []).length;
   if (throwAssertionCount < 4) {
-    violations.push(`verify-fn-community-forum-access.sql: only ${throwAssertionCount} THROW 50001 assertion(s) found (expected >= 4: CanPost row, access isolation, row-count sanity, table inventory)`);
+    violations.push(`verify-slice6a-record-access.sql: only ${throwAssertionCount} THROW 50001 assertion(s) found (expected >= 4: retired TVF absence, RLS filters, EntityAccessPolicy / RecordAccessGrant expectations, table inventory)`);
   }
   // A plain SELECT/PRINT with no THROW would exit 0 even on a wrong access row — the whole point
   // of this check is to prove the script actually asserts rather than just displaying output.
   const hasOnlySelectsNoThrow = /SELECT/.test(source) && !/THROW/.test(source);
   if (hasOnlySelectsNoThrow) {
-    violations.push('verify-fn-community-forum-access.sql: contains SELECT statements but no THROW assertions — would exit 0 on wrong access rows');
+    violations.push('verify-slice6a-record-access.sql: contains SELECT statements but no THROW assertions — would exit 0 on wrong access rows');
+  }
+  // Ensure the verification script never invokes the retired TVF directly.
+  if (/\[__mj_BizAppsCommunity\]\.\[fnCommunityForumAccess\]\s*\(/i.test(source)) {
+    violations.push('verify-slice6a-record-access.sql: still invokes retired TVF [__mj_BizAppsCommunity].[fnCommunityForumAccess](...)');
+  }
+  const checksRetiredTvfAbsence = /\[?sys\]?\.\[?objects\]?[\s\S]{0,200}fnCommunityForumAccess/i.test(source);
+  if (!checksRetiredTvfAbsence) {
+    violations.push('verify-slice6a-record-access.sql: missing sys.objects assertion that retired TVF fnCommunityForumAccess does not exist');
+  }
+  for (const requiredSymbol of ['RowLevelSecurityFilter', 'EntityAccessPolicy', 'RecordAccessGrant', 'vwUserEffectivePrincipals', 'RecordAccessModel']) {
+    if (!source.includes(requiredSymbol)) {
+      violations.push(`verify-slice6a-record-access.sql: missing Slice 6A check for ${requiredSymbol}`);
+    }
   }
 
-  return { throwAssertionCount, violations };
+  return { throwAssertionCount, checksRetiredTvfAbsence, violations };
 }
 
 function main() {
@@ -187,9 +200,9 @@ function main() {
     /CREATE TABLE __mj_BizAppsCommunity\."([A-Za-z]+)"/g,
   );
   const teardownResult = checkTeardownParity();
-  const verifyFnResult = checkVerifyFnScript();
+  const verifySlice6aResult = checkVerifySlice6aScript();
 
-  const allViolations = [...sqlResult.violations, ...pgResult.violations, ...teardownResult.violations, ...verifyFnResult.violations];
+  const allViolations = [...sqlResult.violations, ...pgResult.violations, ...teardownResult.violations, ...verifySlice6aResult.violations];
   const overallPassed = allViolations.length === 0;
 
   const report = {
@@ -200,7 +213,7 @@ function main() {
     sqlServerMigration: sqlResult,
     postgresMigration: pgResult,
     teardownParity: teardownResult,
-    verifyFnCommunityForumAccessScript: verifyFnResult,
+    verifySlice6aRecordAccessScript: verifySlice6aResult,
     violations: allViolations,
   };
 

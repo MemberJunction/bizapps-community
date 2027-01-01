@@ -65,8 +65,8 @@ BEGIN
     );
 END;
 
--- 2b. Space Members — owning a Space (OwnerID) does NOT by itself grant access via
---     fnCollaborationAccess/fnCommunityForumAccess; an ACTIVE SpaceMember row is required. Without
+-- 2b. Space Members — owning a Space (OwnerID) does NOT by itself grant access via native
+--     RecordAccessGrant / PrincipalGroupMember RLS; an ACTIVE SpaceMember row is required. Without
 --     this, the admin user could not actually post in the Forums that live inside their own
 --     seeded Spaces, silently breaking every downstream access check. 'Owner' (CanContribute = 1)
 --     is a real, already-seeded MJ_BizApps_Collaboration: Space Role Type.

@@ -1,7 +1,7 @@
 {
   "name": "@mj-biz-apps/community-entities",
   "type": "module",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "Entity contracts, IsA subtype directories, and EntitySubtypeResolver registrations for BizApps Community.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -21,7 +21,7 @@
     "@memberjunction/global": ">=6.3.0-edge.4 <6.4.0"
   },
   "dependencies": {
-    "@mj-biz-apps/community-core": "7.0.0",
+    "@mj-biz-apps/community-core": "7.1.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {

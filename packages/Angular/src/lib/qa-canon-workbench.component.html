@@ -40,6 +40,9 @@
         </div>
 
         <button
+          mjButton
+          Variant="primary"
+          Size="sm"
           type="button"
           id="mjc-qa-toggle-composer-btn"
           class="mjc-qa-btn mjc-qa-btn--primary"
@@ -90,7 +93,7 @@
           </div>
 
           <div class="mjc-qa-btn-row">
-            <button type="submit" id="mjc-qa-submit-question-btn" class="mjc-qa-btn mjc-qa-btn--primary">
+            <button mjButton Variant="primary" Size="sm" type="submit" id="mjc-qa-submit-question-btn" class="mjc-qa-btn mjc-qa-btn--primary">
               Post Question
             </button>
           </div>
@@ -103,10 +106,13 @@
       <div class="mjc-qa-filter-pills" role="group" aria-label="Filter Q&A entries by status">
         @for (pill of filterPills; track pill.key) {
           <button
+            mjButton
+            Variant="flat"
+            Size="sm"
             type="button"
             class="mjc-qa-pill"
             [class.mjc-qa-pill--active]="pill.key === activeFilter"
-            [attr.aria-pressed]="pill.key === activeFilter"
+            [mjcPressed]="pill.key === activeFilter"
             (click)="setFilter(pill.key)"
           >
             <span>{{ pill.label }}</span>
@@ -141,7 +147,7 @@
         </div>
         <p mjCardBody class="mjc-qa-hint">Try clearing the active epistemic filter or search query.</p>
         <div mjCardFooter class="mjc-qa-btn-row">
-          <button type="button" class="mjc-qa-btn" (click)="clearFilters()">Show All Entries</button>
+          <button mjButton Variant="secondary" Size="sm" type="button" class="mjc-qa-btn" (click)="clearFilters()">Show All Entries</button>
         </div>
       </mj-card>
     } @else {
@@ -246,6 +252,9 @@
 
               <div class="mjc-qa-btn-row">
                 <button
+                  mjButton
+                  Variant="secondary"
+                  Size="sm"
                   type="button"
                   id="mjc-qa-grade-btn"
                   class="mjc-qa-btn"
@@ -255,6 +264,9 @@
                   <span>Verify with AI</span>
                 </button>
                 <button
+                  mjButton
+                  Variant="primary"
+                  Size="sm"
                   type="button"
                   id="mjc-qa-promote-btn"
                   class="mjc-qa-btn mjc-qa-btn--primary"
@@ -282,7 +294,7 @@
                 (ngModelChange)="newAnswerBodyChange.emit($event)"
               ></textarea>
               <div class="mjc-qa-btn-row">
-                <button type="submit" id="mjc-qa-submit-answer-btn" class="mjc-qa-btn">
+                <button mjButton Variant="secondary" Size="sm" type="submit" id="mjc-qa-submit-answer-btn" class="mjc-qa-btn">
                   Submit Answer
                 </button>
               </div>

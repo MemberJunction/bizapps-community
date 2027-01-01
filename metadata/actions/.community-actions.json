@@ -1537,5 +1537,271 @@
       "lastModified": "2026-11-20T21:17:59.723Z",
       "checksum": "50dc9e37ef7255fc1e6486b1f890b08c18a4185b6c90bcbb174ef2d1cd42f4e4"
     }
+  },
+  {
+    "fields": {
+      "Name": "Moderation Escalation",
+      "Description": "Evaluates a flagged or pending community post under the caller's native RLS context, computes severity and recommended action, and optionally files an Open Forum Post Flag for human moderator review. Never deletes or silently redacts content.",
+      "Type": "Custom",
+      "DriverClass": "Community.ModerationEscalation",
+      "IconClass": "fa-solid fa-shield-halved",
+      "UserPrompt": "Escalate a flagged or pending community post for human moderator review.",
+      "CodeApprovalStatus": "Approved",
+      "Status": "Active"
+    },
+    "primaryKey": {
+      "ID": "132442D0-7D19-40D2-9E47-766678118CF6"
+    },
+    "relatedEntities": {
+      "MJ: Action Params": [
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "PostID",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": true,
+            "Description": "UUID of the Forum Post to evaluate and escalate for human moderator review."
+          },
+          "primaryKey": {
+            "ID": "D27CAF25-FBD1-4792-9E6A-C94163204ACA"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "FlagID",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Optional UUID of an existing open Forum Post Flag associated with this post."
+          },
+          "primaryKey": {
+            "ID": "C33B6528-9CC7-4124-9EF9-46C669FFA9CB"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "ReportedByAgentID",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Optional UUID of the AI Agent submitting the escalation flag."
+          },
+          "primaryKey": {
+            "ID": "7A1E2B6C-405C-4912-9478-82782CC75AC5"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "ReasonCategory",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Flag reason category: Spam, Harassment, Off Topic, Outdated Advice, Needs Redaction, or Other."
+          },
+          "primaryKey": {
+            "ID": "A388FF1C-5DDC-4E35-A931-7F26D65E8853"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "ReasonDetails",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Human-readable triage details explaining why this post was escalated."
+          },
+          "primaryKey": {
+            "ID": "B8229DEC-B337-4D65-ACB7-1CE42F4F97DF"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "CreateFlag",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "When true, creates a new Open Forum Post Flag if no matching open flag exists for the post and category."
+          },
+          "primaryKey": {
+            "ID": "679770D7-F038-4364-AAA2-518019F61A07"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "Severity",
+            "Type": "Output",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Computed severity: low, medium, high, or critical."
+          },
+          "primaryKey": {
+            "ID": "9E21DC90-2E5D-4AD6-B3C2-E260831650E1"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "RecommendedAction",
+            "Type": "Output",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Recommended moderation disposition: dismiss, needs_review, escalate, or recommend_redaction."
+          },
+          "primaryKey": {
+            "ID": "1A2775DA-4E91-4428-9223-C1FF9E338E6B"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "RequiresHumanModeratorReview",
+            "Type": "Output",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Always true: automated escalations require a human moderator before destructive actions."
+          },
+          "primaryKey": {
+            "ID": "B89D776B-D98A-4214-9F00-F41B783DEA8E"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "RationaleMarkdown",
+            "Type": "Output",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Markdown explanation of detected signals and moderation recommendation."
+          },
+          "primaryKey": {
+            "ID": "0522271B-907C-4445-94C9-3C3AD9E13369"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "EscalatedFlagID",
+            "Type": "Output",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "UUID of the matched or newly created Forum Post Flag, if any."
+          },
+          "primaryKey": {
+            "ID": "DAD8E779-3301-486C-A7F4-D6F645496B82"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "FlagCreated",
+            "Type": "Output",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "True when a new Open Forum Post Flag record was created by this call."
+          },
+          "primaryKey": {
+            "ID": "4D659EBB-42E6-44E6-A7CE-66C484DB8FC9"
+          }
+        }
+      ],
+      "MJ: Action Result Codes": [
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "ESCALATED",
+            "IsSuccess": true,
+            "Description": "The post was evaluated and escalated via an existing or newly created open Forum Post Flag for human moderator review."
+          },
+          "primaryKey": {
+            "ID": "8A344472-82CC-4AF5-8EC3-8CDABF49301B"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "EVALUATED_NOT_FILED",
+            "IsSuccess": true,
+            "Description": "The post was evaluated, but no open flag existed and CreateFlag was false, so no item was added to the human moderator queue."
+          },
+          "primaryKey": {
+            "ID": "420FFC85-7859-433B-928A-4743AAB1506D"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "MISSING_POST",
+            "IsSuccess": false,
+            "Description": "PostID was not supplied."
+          },
+          "primaryKey": {
+            "ID": "AEA754F8-8CC5-44C2-BBC5-97887FA89318"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "POST_NOT_FOUND",
+            "IsSuccess": false,
+            "Description": "The post does not exist or is not visible under the caller's RLS context."
+          },
+          "primaryKey": {
+            "ID": "7AD34622-BFA5-4F6C-AABA-E0F5C76F361D"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "INVALID_PARAM",
+            "IsSuccess": false,
+            "Description": "A supplied UUID or ReasonCategory parameter was malformed."
+          },
+          "primaryKey": {
+            "ID": "D3BD0535-124E-46E1-965C-2610FB0BC90F"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "SAVE_FAILED",
+            "IsSuccess": false,
+            "Description": "Persisting the new Forum Post Flag record failed."
+          },
+          "primaryKey": {
+            "ID": "689F6EB3-B766-4956-B497-EA2799010776"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "ERROR",
+            "IsSuccess": false,
+            "Description": "No context user or unexpected runtime failure."
+          },
+          "primaryKey": {
+            "ID": "8E0267B2-D521-48B7-89F7-D1DCE18A2CE3"
+          }
+        }
+      ]
+    }
   }
 ]

@@ -24,6 +24,302 @@
         }
       ]
     },
+    "relatedEntities": {
+      "MJ: Components": [
+        {
+          "primaryKey": {
+            "ID": "B485DE19-6185-47E2-95B5-89EA6F66B71F"
+          },
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "AskFirstDeflection",
+            "Namespace": "Community/Widgets",
+            "Version": "1.0.0",
+            "Title": "Ask-First Canon Search",
+            "Description": "Search verified community answers before posting a new question using live semantic matching and Community.AskFirstDeflection.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "BizAppsCommunity.AskFirstDeflectionWidget",
+            "Icon": "fa-solid fa-magnifying-glass",
+            "Category": "Community",
+            "SupportedSurfaces": "home,dashboard,tray,desktop-widget,companion",
+            "Specification": {
+              "name": "AskFirstDeflection",
+              "namespace": "Community/Widgets",
+              "version": "1.0.0",
+              "title": "Ask-First Canon Search",
+              "description": "Search verified community answers before posting a new question using live semantic matching and Community.AskFirstDeflection.",
+              "type": "widget",
+              "driverClass": "BizAppsCommunity.AskFirstDeflectionWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard",
+                "tray",
+                "desktop-widget",
+                "companion"
+              ]
+            }
+          }
+        },
+        {
+          "primaryKey": {
+            "ID": "47BA28E3-0AAD-4E9F-8D1F-48D31ECAEE99"
+          },
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "KnowledgeStream",
+            "Namespace": "Community/Widgets",
+            "Version": "1.0.0",
+            "Title": "Knowledge Stream",
+            "Description": "Live feed of recent published community discussions, featured highlights, replies, and reactions across accessible forums.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "BizAppsCommunity.KnowledgeStreamWidget",
+            "Icon": "fa-solid fa-stream",
+            "Category": "Community",
+            "SupportedSurfaces": "home,dashboard",
+            "Specification": {
+              "name": "KnowledgeStream",
+              "namespace": "Community/Widgets",
+              "version": "1.0.0",
+              "title": "Knowledge Stream",
+              "description": "Live feed of recent published community discussions, featured highlights, replies, and reactions across accessible forums.",
+              "type": "widget",
+              "driverClass": "BizAppsCommunity.KnowledgeStreamWidget",
+              "defaultColSpan": 12,
+              "supportedSurfaces": [
+                "home",
+                "dashboard"
+              ]
+            }
+          }
+        },
+        {
+          "primaryKey": {
+            "ID": "084C51F3-C76C-43D6-9B71-4A473E30D06B"
+          },
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "QaCanon",
+            "Namespace": "Community/Widgets",
+            "Version": "1.0.0",
+            "Title": "Q&A Canon",
+            "Description": "Epistemic Q&A Canon summary tracking Canon Verified answers, acceptance rate, AI confidence, and items needing review.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "BizAppsCommunity.QaCanonWidget",
+            "Icon": "fa-solid fa-check-double",
+            "Category": "Community",
+            "SupportedSurfaces": "home,dashboard",
+            "Specification": {
+              "name": "QaCanon",
+              "namespace": "Community/Widgets",
+              "version": "1.0.0",
+              "title": "Q&A Canon",
+              "description": "Epistemic Q&A Canon summary tracking Canon Verified answers, acceptance rate, AI confidence, and items needing review.",
+              "type": "widget",
+              "driverClass": "BizAppsCommunity.QaCanonWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard"
+              ]
+            }
+          }
+        },
+        {
+          "primaryKey": {
+            "ID": "5A56D1AF-2497-4BD4-A098-94553FB4E6CE"
+          },
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "IdeationWallet",
+            "Namespace": "Community/Widgets",
+            "Version": "1.0.0",
+            "Title": "Ideation Wallet & Campaigns",
+            "Description": "Active ideation campaigns, personal point wallet budget balance, and top ideas ranked by quadratic effective votes.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "BizAppsCommunity.IdeationWalletWidget",
+            "Icon": "fa-solid fa-lightbulb",
+            "Category": "Community",
+            "SupportedSurfaces": "home,dashboard",
+            "Specification": {
+              "name": "IdeationWallet",
+              "namespace": "Community/Widgets",
+              "version": "1.0.0",
+              "title": "Ideation Wallet & Campaigns",
+              "description": "Active ideation campaigns, personal point wallet budget balance, and top ideas ranked by quadratic effective votes.",
+              "type": "widget",
+              "driverClass": "BizAppsCommunity.IdeationWalletWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard"
+              ]
+            }
+          }
+        },
+        {
+          "primaryKey": {
+            "ID": "2C5C2712-0B69-4B56-ACAF-F7E06689B1F2"
+          },
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "LivingDocs",
+            "Namespace": "Community/Widgets",
+            "Version": "1.0.0",
+            "Title": "Living Docs & Mini-Apps",
+            "Description": "Collaborative documents, artifacts, and interactive mini-apps across accessible community forums with modality and play metrics.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "BizAppsCommunity.LivingDocsWidget",
+            "Icon": "fa-solid fa-file-signature",
+            "Category": "Community",
+            "SupportedSurfaces": "home,dashboard",
+            "Specification": {
+              "name": "LivingDocs",
+              "namespace": "Community/Widgets",
+              "version": "1.0.0",
+              "title": "Living Docs & Mini-Apps",
+              "description": "Collaborative documents, artifacts, and interactive mini-apps across accessible community forums with modality and play metrics.",
+              "type": "widget",
+              "driverClass": "BizAppsCommunity.LivingDocsWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard"
+              ]
+            }
+          }
+        },
+        {
+          "primaryKey": {
+            "ID": "E0085306-6DA6-4AE9-8891-3C4CDFF97B00"
+          },
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "CommunityDigest",
+            "Namespace": "Community/Widgets",
+            "Version": "1.0.0",
+            "Title": "Community Digest & Highlights",
+            "Description": "Featured and top community posts paired with your digest cadence and one-click server-side PDF digest export.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "BizAppsCommunity.CommunityDigestWidget",
+            "Icon": "fa-solid fa-newspaper",
+            "Category": "Community",
+            "SupportedSurfaces": "home,dashboard,tray,desktop-widget,companion",
+            "Specification": {
+              "name": "CommunityDigest",
+              "namespace": "Community/Widgets",
+              "version": "1.0.0",
+              "title": "Community Digest & Highlights",
+              "description": "Featured and top community posts paired with your digest cadence and one-click server-side PDF digest export.",
+              "type": "widget",
+              "driverClass": "BizAppsCommunity.CommunityDigestWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard",
+                "tray",
+                "desktop-widget",
+                "companion"
+              ]
+            }
+          }
+        },
+        {
+          "primaryKey": {
+            "ID": "EACCB8B7-7C77-4677-94FA-B1106B6AE14D"
+          },
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "CommunityPulse",
+            "Namespace": "Community/Widgets",
+            "Version": "1.0.0",
+            "Title": "Community Pulse",
+            "Description": "Compact health snapshot across accessible forums, published posts, unanswered questions, active ideation campaigns, and open flags.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "BizAppsCommunity.CommunityPulseWidget",
+            "Icon": "fa-solid fa-heart-pulse",
+            "Category": "Community",
+            "SupportedSurfaces": "home,dashboard,tray,desktop-widget,companion",
+            "Specification": {
+              "name": "CommunityPulse",
+              "namespace": "Community/Widgets",
+              "version": "1.0.0",
+              "title": "Community Pulse",
+              "description": "Compact health snapshot across accessible forums, published posts, unanswered questions, active ideation campaigns, and open flags.",
+              "type": "widget",
+              "driverClass": "BizAppsCommunity.CommunityPulseWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard",
+                "tray",
+                "desktop-widget",
+                "companion"
+              ]
+            }
+          }
+        },
+        {
+          "primaryKey": {
+            "ID": "71856307-8F9C-49EA-94BB-4B30C2DE7937"
+          },
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "ModerationQueue",
+            "Namespace": "Community/Widgets",
+            "Version": "1.0.0",
+            "Title": "Moderation Queue",
+            "Description": "Open community post flags awaiting moderator review with reason categories, details, and direct post navigation.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "BizAppsCommunity.ModerationQueueWidget",
+            "Icon": "fa-solid fa-flag",
+            "Category": "Community",
+            "SupportedSurfaces": "home,dashboard,tray,desktop-widget,companion",
+            "Specification": {
+              "name": "ModerationQueue",
+              "namespace": "Community/Widgets",
+              "version": "1.0.0",
+              "title": "Moderation Queue",
+              "description": "Open community post flags awaiting moderator review with reason categories, details, and direct post navigation.",
+              "type": "widget",
+              "driverClass": "BizAppsCommunity.ModerationQueueWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard",
+                "tray",
+                "desktop-widget",
+                "companion"
+              ]
+            }
+          }
+        }
+      ]
+    },
     "sync": {
       "lastModified": "2026-12-15T21:39:53.029Z",
       "checksum": "431cab61dd89f81769a2baf119070f94016955c8da2ffe751542d11f802d6f5c"

@@ -1,5 +1,7 @@
 import { LoadBizAppsCommunityEntities } from '@mj-biz-apps/community-entities';
-import { RegisterBuiltInCommunityUIDrivers } from '@mj-biz-apps/community-ng-widgets';
+import { RegisterBuiltInCommunityUIDrivers } from '@mj-biz-apps/community-ng-widgets/pure';
+import { RegisterCommunityModerationNotificationCard } from './notifications/community-moderation-card.component.ts';
+import { LoadCommunityDashboardWidgetParts } from './widgets/index.ts';
 
 export interface CommunityHubNavItem {
   key: string;
@@ -22,4 +24,6 @@ export class CommunityHubResourceModel {
 export function LoadBizAppsCommunityClient(): void {
   LoadBizAppsCommunityEntities();
   RegisterBuiltInCommunityUIDrivers();
+  LoadCommunityDashboardWidgetParts();
+  RegisterCommunityModerationNotificationCard();
 }

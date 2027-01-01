@@ -326,6 +326,8 @@ export interface PersonalizationRankOptions {
   diversityPenaltyPerRepeat?: number;
   /** Reference timestamp for deterministic decay calculations. */
   now?: Date;
+  /** Optional per-call embedding provider override (avoids mutating singleton state under concurrency). */
+  embeddingProvider?: ICommunityEmbeddingProvider;
 }
 
 const INTERACTION_TYPE_WEIGHT: Record<CommunityMemberInteractionType, number> = {
@@ -439,15 +441,17 @@ export class CommunityEmbeddingPersonalizationService extends BaseSingleton<Comm
       PersonalizationCandidatePost,
       'postId' | 'title' | 'bodyMarkdown' | 'summaryMarkdown' | 'topicTags' | 'forumName'
     >,
+    providerOverride?: ICommunityEmbeddingProvider,
   ): Promise<number[]> {
+    const provider = providerOverride ?? this._provider;
     const input = buildPostEmbeddingInput(post);
-    const cacheKey = `${this._provider.Name}:${post.postId}:${input.length}:${fnv1aHash(input, 7)}`;
+    const cacheKey = `${provider.Name}:${post.postId}:${input.length}:${fnv1aHash(input, 7)}`;
     const cached = this._embeddingCache.get(cacheKey);
     if (cached) {
       return cached;
     }
 
-    const vector = NormalizeVector(await this._provider.EmbedText(input));
+    const vector = NormalizeVector(await provider.EmbedText(input));
     if (this._embeddingCache.size >= MAX_EMBEDDING_CACHE_SIZE) {
       const oldestKey = this._embeddingCache.keys().next().value;
       if (oldestKey !== undefined) {
@@ -468,7 +472,9 @@ export class CommunityEmbeddingPersonalizationService extends BaseSingleton<Comm
     explicitTopicTags: ReadonlyArray<string> = [],
     now: Date = new Date(),
     recencyHalfLifeDays: number = DEFAULT_HALF_LIFE_DAYS,
+    providerOverride?: ICommunityEmbeddingProvider,
   ): Promise<MemberInterestProfile> {
+    const provider = providerOverride ?? this._provider;
     const weightedVectors: Array<{ vector: ReadonlyArray<number>; weight: number }> = [];
     const tagWeights = new Map<string, { display: string; weight: number }>();
 
@@ -487,7 +493,7 @@ export class CommunityEmbeddingPersonalizationService extends BaseSingleton<Comm
     for (const tag of explicitTopicTags) {
       const trimmed = tag.trim();
       if (!trimmed) continue;
-      const vec = NormalizeVector(await this._provider.EmbedText(trimmed));
+      const vec = NormalizeVector(await provider.EmbedText(trimmed));
       weightedVectors.push({ vector: vec, weight: INTERACTION_TYPE_WEIGHT.tagged_interest * 1.1 });
       recordTagWeight(trimmed, 1.5);
     }
@@ -510,7 +516,7 @@ export class CommunityEmbeddingPersonalizationService extends BaseSingleton<Comm
 
       const combinedText = textParts.join('\n').trim();
       if (combinedText) {
-        const vec = NormalizeVector(await this._provider.EmbedText(combinedText));
+        const vec = NormalizeVector(await provider.EmbedText(combinedText));
         weightedVectors.push({ vector: vec, weight: totalWeight });
       }
 
@@ -572,12 +578,14 @@ export class CommunityEmbeddingPersonalizationService extends BaseSingleton<Comm
       Math.min(0.6, params.options?.diversityPenaltyPerRepeat ?? DEFAULT_DIVERSITY_PENALTY),
     );
 
+    const providerOverride = params.options?.embeddingProvider;
     const profile = await this.BuildMemberInterestProfile(
       params.userId,
       params.interactions,
       params.explicitTopicTags ?? [],
       now,
       halfLifeDays,
+      providerOverride,
     );
 
     const memberTagMap = new Map<string, string>();
@@ -635,7 +643,7 @@ export class CommunityEmbeddingPersonalizationService extends BaseSingleton<Comm
       const postVector =
         candidate.precomputedEmbedding && candidate.precomputedEmbedding.length > 0
           ? NormalizeVector(candidate.precomputedEmbedding)
-          : await this.ComputePostEmbedding(candidate);
+          : await this.ComputePostEmbedding(candidate, providerOverride);
 
       const rawCosine = CosineSimilarity(profile.interestVector, postVector);
       // Clamp negative cosine to 0 so unrelated topics do not invert epistemic/recency boosts.

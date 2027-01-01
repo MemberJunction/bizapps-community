@@ -114,12 +114,22 @@
   place-items: center;
   width: 32px;
   height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
   border: 1px solid var(--mj-border-default);
   border-radius: 999px;
   background: var(--mj-bg-surface);
   color: var(--mj-text-primary);
   font: inherit;
   cursor: pointer;
+}
+
+.mjc-art-icon-btn.mj-btn--selected,
+.mjc-art-icon-btn.mj-btn--selected:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--mj-brand-primary) 14%, var(--mj-bg-surface));
+  border-color: var(--mj-brand-primary);
+  color: var(--mj-brand-primary);
 }
 
 .mjc-art-icon-btn:hover {

@@ -1,0 +1,10 @@
+{
+  "entity": "MJ: AI Agent Categories",
+  "filePattern": "**/.*.json",
+  "ignoreFiles": [".mj-sync.json"],
+  "pull": {
+    "filter": "Name = 'Community'",
+    "ignoreNullFields": true,
+    "ignoreVirtualFields": true
+  }
+}

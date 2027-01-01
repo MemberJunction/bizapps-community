@@ -46,7 +46,7 @@ Apply this architectural rubric whenever adding or reviewing Community content s
 
 - **Category A — MJ Docs (`MJ: Artifacts`)**: Versioned, rich, shareable documents and interactive components backed by `MJ: Artifacts` / `MJ: Artifact Versions` and rendered in-place or in a slide-over drawer via `@memberjunction/ng-artifacts` (`<mj-artifact-viewer-panel>` wrapped by `CommunityArtifactViewerComponent`). Explicitly includes **`ForumArtifactPost`** (`ArtifactID` / `PinnedArtifactVersionID`) and **`ForumInteractivePost`** (`ComponentArtifactID` / `PinnedArtifactVersionID`).
 - **Category B — `MJ: Comments`**: Inline or record-anchored contextual commentary (passage annotations, lightweight review remarks, and record-scoped notes) that adds context without becoming a versioned document or full forum thread.
-- **Category C — Quick Notes / Relational Records**: High-volume, low-ceremony conversational threads and transactional community records stored directly in relational `__mj_BizAppsCommunity` entities. **High-volume `ForumPost` replies explicitly remain Category C relational records** (never migrated into `MJ: Artifacts`), preserving fast `RootPostID` threading and `fnCommunityForumAccess` RLS enforcement.
+- **Category C — Quick Notes / Relational Records**: High-volume, low-ceremony conversational threads and transactional community records stored directly in relational `__mj_BizAppsCommunity` entities. **High-volume `ForumPost` replies explicitly remain Category C relational records** (never migrated into `MJ: Artifacts`), preserving fast `RootPostID` threading and native Slice 6A `MJ: Entity Access Policies` / `RecordAccessGrant` RLS enforcement.
 
 ## References
 

@@ -1,0 +1,54 @@
+{
+  "fields": {
+    "TypeID": "@lookup:MJ: Test Types.Name=Integration Test",
+    "Name": "IT-COMMUNITY-0002 - Artifact Viewer, Adversarial RLS & Boundary Checks",
+    "Description": "Executes the functional artifact viewer and adversarial RLS/boundary verification suite against the isolated community-artifact-world.mjs fixture (which intentionally includes dangling/revoked artifact references that cannot be stored under strict database FK constraints) together with live database entity and permission/RLS filter parity checks. Check bundles 'community-artifact-viewer' (AV1-AV2) and 'community-adversarial-boundaries' (AB1-AB3) are registered in packages/IntegrationTests/index.mjs and loaded via mj.config.cjs testing.checkModules, wrapping packages/IntegrationTests/checks/forum-artifact-post-viewer.check.mjs and packages/IntegrationTests/checks/forum-artifact-adversarial-boundaries.check.mjs.",
+    "InputDefinition": {
+      "worldSource": "packages/IntegrationTests/world/community-artifact-world.mjs",
+      "harnessScript": "test-harnesses/integration.mjs",
+      "checkModules": [
+        "packages/IntegrationTests/checks/forum-artifact-post-viewer.check.mjs",
+        "packages/IntegrationTests/checks/forum-artifact-adversarial-boundaries.check.mjs"
+      ]
+    },
+    "ExpectedOutcomes": {
+      "summary": "Batched RunViews (zero N+1), pinned artifact version resolution, cross-tenant RLS denial (Apex and Meridian denied Northstar enclave artifacts), muted/removed persona enforcement, missing/revoked artifact fallback without raw markdown leakage, and SQL injection rejection all pass."
+    },
+    "Configuration": {
+      "testId": "IT-COMMUNITY-0002",
+      "tier": "deterministic",
+      "transport": "server",
+      "noTeardown": false,
+      "requiresWorldManifest": "world-manifest.community.json",
+      "dependsOnTests": [
+        "IT-COMMUNITY-0001"
+      ],
+      "harnessScript": "test-harnesses/integration.mjs",
+      "bundleRegistrationStatus": "registered",
+      "checks": [
+        {
+          "type": "community-artifact-viewer",
+          "config": {
+            "modulePath": "packages/IntegrationTests/checks/forum-artifact-post-viewer.check.mjs",
+            "verifyZeroNPlusOne": true,
+            "verifyPinnedVersionPassThrough": true
+          }
+        },
+        {
+          "type": "community-adversarial-boundaries",
+          "config": {
+            "modulePath": "packages/IntegrationTests/checks/forum-artifact-adversarial-boundaries.check.mjs",
+            "verifyCrossTenantRls": true,
+            "verifyMutedAndRemovedAccess": true,
+            "verifyRevokedFallback": true,
+            "verifySqlInjectionRejection": true
+          }
+        }
+      ]
+    },
+    "Status": "Active"
+  },
+  "primaryKey": {
+    "ID": "78241F68-BBC8-4334-AE91-55C274E5154A"
+  }
+}

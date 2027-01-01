@@ -126,15 +126,15 @@ describe('BizApps Community world data model seed', () => {
     }
   });
 
-  it('isolates each Space\'s forums from the others — no Forum is shared across Spaces (fnCommunityForumAccess isolation)', () => {
+  it('isolates each Space\'s forums from the others — no Forum is shared across Spaces (per-Space RLS isolation)', () => {
     const forumsBySpace = new Map();
     for (const forum of WORLD_FORUMS) {
       const list = forumsBySpace.get(forum.SpaceID) ?? [];
       list.push(forum.ID);
       forumsBySpace.set(forum.SpaceID, list);
     }
-    // Every forum belongs to exactly one Space — the premise fnCommunityForumAccess's per-Space
-    // membership check relies on. Also prove each of the 3 Spaces actually owns at least one forum,
+    // Every forum belongs to exactly one Space — the premise per-Space RecordAccessGrant
+    // membership isolation relies on. Also prove each of the 3 Spaces actually owns at least one forum,
     // so the isolation claim is non-vacuous.
     assert.equal(forumsBySpace.size, 3);
     const allForumIds = WORLD_FORUMS.map((f) => f.ID);

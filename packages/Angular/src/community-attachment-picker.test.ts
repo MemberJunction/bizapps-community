@@ -917,7 +917,7 @@ describe('Slice 3 — CommunityAttachmentPickerComponent Architecture, Tokens & 
     // + New Post modal
     assert.match(hubHtml, /<mjc-attachment-picker[\s\S]*askShareAttachments/);
     // Full-Page Thread View reply composer
-    assert.match(hubHtml, /<mjc-attachment-picker[\s\S]*detailReplyAttachments/);
+    assert.match(hubHtml, /<mjc-attachment-picker[\s\S]*detail\.replyAttachments/);
     // Inline quick reply composer inside expanded feed threads
     assert.match(streamHtml, /<mjc-attachment-picker[\s\S]*getInlineReplyAttachments\(item\.id\)/);
   });

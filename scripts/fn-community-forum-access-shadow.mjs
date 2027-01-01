@@ -1,11 +1,14 @@
 /**
- * Pure-JS mirror of [__mj_BizAppsCommunity].[fnCommunityForumAccess]'s `CanPost` CASE expression
- * (migrations/V202611060001__v0.1.x__Baseline_Tables_And_Access.sql). The real TVF joins across
- * `__mj_BizAppsCollaboration.fnCollaborationAccess`/`fnCollaborationSpaceStatuses` and can only be
- * exercised against a live SQL Server database (verified there via the MigrationDryRun artifact,
- * not by this repo's DB-less `node --test` runner); this shadow proves the access-matrix LOGIC
- * itself — allowed member, denied non-member, read-only/locked forum, muted member — stays
- * correct whenever the real CASE expression is edited, by mirroring its exact branch order.
+ * Legacy pure-JS `CanPost` access-matrix shadow of the retired
+ * `[__mj_BizAppsCommunity].[fnCommunityForumAccess]` TVF (dropped in
+ * `migrations/V202612081000__v0.2.x__RecordAccess_Community_Policies_And_Retire_TVF.sql`).
+ *
+ * Retained for the ARCH-WORLD integration tests (`scripts/world/arch-world-integration.mjs`)
+ * and unit regression coverage (`scripts/fn-community-forum-access-shadow.test.mjs`) to verify
+ * the forum posting-matrix rules (allowed member, denied non-member, read-only/locked forum,
+ * muted member). Live database access enforcement uses Slice 6A native MemberJunction Row-Level
+ * Security (`MJ: Entity Access Policies` / `[__mj].[RecordAccessGrant]` /
+ * `[__mj].[vwUserEffectivePrincipals]`).
  */
 
 /**
@@ -19,7 +22,7 @@
  *   postingPolicy: 'Open' | 'Moderated' | 'ReadOnly',
  *   canConfigureForum: boolean,
  * }} params
- * @returns {boolean} the TVF's `CanPost` column
+ * @returns {boolean} whether posting is allowed under the legacy `CanPost` access-matrix rules
  */
 export function EvaluateCommunityForumCanPost(params) {
   if (params.forumStatus === 'Locked') return false;

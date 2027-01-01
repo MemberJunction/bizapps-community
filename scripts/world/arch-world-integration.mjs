@@ -1094,7 +1094,7 @@ export function RegisterArchWorldIntegrationTests() {
       assert.ok(summary.totalRecords >= 150, `expected rich ARCH-WORLD dataset, got ${summary.totalRecords}`);
     });
 
-    it('enforces referential integrity, cross-space fnCommunityForumAccess isolation, and Quadratic Ideation math invariants', () => {
+    it('enforces referential integrity, cross-space RLS isolation, and Quadratic Ideation math invariants', () => {
       const spaceIds = new Set(ARCH_COMMUNITY_SPACES.map((s) => s.ID));
       const forumIds = new Set(ARCH_FORUMS.map((f) => f.ID));
       const forumsBySpace = new Map();
@@ -1128,7 +1128,7 @@ export function RegisterArchWorldIntegrationTests() {
         );
       }
 
-      // Cross-space & Team-band isolation via both fnCommunityForumAccess shadow and CommunityRules
+      // Cross-space & Team-band isolation via both legacy access-matrix shadow and CommunityRules
       assert.equal(
         EvaluateCommunityForumCanPost({
           forumStatus: 'Active',

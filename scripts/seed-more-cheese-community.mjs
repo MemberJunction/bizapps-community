@@ -4,7 +4,7 @@
  * for BizApps Community (`__mj_BizAppsCommunity` + parent `__mj_BizAppsCollaboration.Space`).
  *
  * Seeds:
- * - 3 ICF Community Spaces (with `SpaceMember` rows enforcing `fnCollaborationAccess` / `fnCommunityForumAccess` RLS):
+ * - 3 ICF Community Spaces (with `SpaceMember` rows enforcing native `RecordAccessGrant` / `MJ: Entity Access Policies` RLS):
  *   1. ICF Cheesemakers Forum (Association Wide — Shared band: Claire Owner/Team, Bianca/Marco/Haruto/Astrid/Henri Shared)
  *   2. Master Affineur & Cave Science Guild (Special Interest Group — Shared band: Claire Owner/Team, Bianca/Marco/Astrid Shared)
  *   3. World Cheese Awards Judges Council (Working Group — Team-band private forums: Claire Owner/Team ONLY; Bianca & Catarina excluded for RLS)
@@ -270,7 +270,7 @@ async function main() {
       );
     }
 
-    // 3. Seed SpaceMember rows (strictly controls fnCollaborationAccess / fnCommunityForumAccess RLS!)
+    // 3. Seed SpaceMember rows (strictly controls native RecordAccessGrant / PrincipalGroupMember RLS!)
     //    - Claire Dubois: Owner (Team band) in all 3 spaces
     //    - Bianca Fonseca: Member (Shared band) in Spaces 1 & 2 ONLY (excluded from Judges Council Team space!)
     //    - Marco, Haruto, Astrid, Henri: Members (Shared band) in Spaces 1 & 2

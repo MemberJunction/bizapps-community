@@ -12,7 +12,7 @@ The **International Cheese Federation (ICF)** unites artisan creameries, master 
 |---|---|---|---|
 | **ICF Cheesemakers Forum** | `Association Wide` | `Shared` band (`Full Read` anonymous edge) | Claire Dubois (Owner/Team), Bianca Fonseca, Marco Bellini, Haruto Yamamoto, Astrid Lindqvist, Henri Moreau, Elena Rossi |
 | **Master Affineur & Cave Science Guild** | `Special Interest Group` | `Shared` band (`Teaser Only` anonymous edge) | Claire Dubois (Owner/Team), Bianca Fonseca, Marco Bellini, Astrid Lindqvist, Henri Moreau, Elena Rossi |
-| **World Cheese Awards Judges Council** | `Working Group` | **`Team` band private** (`None` anonymous edge) | Claire Dubois (Owner/Team), Haruto Yamamoto (Team) — strictly hidden from `Shared` members & external users via `fnCommunityForumAccess` RLS |
+| **World Cheese Awards Judges Council** | `Working Group` | **`Team` band private** (`None` anonymous edge) | Claire Dubois (Owner/Team), Haruto Yamamoto (Team) — strictly hidden from `Shared` members & external users via Slice 6A native `RecordAccessGrant` RLS |
 
 ---
 
@@ -78,8 +78,8 @@ flowchart LR
   UI["CommunityHubResource Angular UI"] --> GQL["MJAPI GraphQL RunView & Actions"]
   AI["Chief of Staff AI Agent"] --> GQL
   GQL --> RLS["RLS: Community Visible Forums & Visible Forum Posts"]
-  RLS --> TVF["fnCommunityForumAccess & fnCollaborationAccess"]
-  TVF --> DB["SQL Server __mj_BizAppsCommunity & __mj_BizAppsCollaboration"]
+  RLS --> RAG["RecordAccessGrant, RecordHierarchyClosure & vwUserEffectivePrincipals"]
+  RAG --> DB["SQL Server / PostgreSQL __mj_BizAppsCommunity & __mj_BizAppsCollaboration"]
   UI --> ART["MJ Artifacts Viewer Category A"]
 ```
 
@@ -91,7 +91,7 @@ flowchart LR
 | `R2` | **Elena Rossi** (`elena.rossi@morecheese.org`) | `Space Participant` (`Shared` band in Spaces 1 & 2 ONLY) | Sees all `Shared` forums & posts; sees **0** confidential `Team`-band Judges Council posts. |
 | `R3` | **Catarina Silva** (`catarina.silva@morecheese.org`) | `Space Participant` (0 `SpaceMember` rows) | Sees **0** private Guild/Council forums and **0** `Team`-band posts. |
 
-> **Security Hardening Note**: Live wire RLS verification caught and fixed a correlated-subquery column shadowing bug in `Community: Visible Forum Posts` (`fa.ForumID = [ForumID]` previously bound `[ForumID]` to `fa.ForumID`). Wrapping `fnCommunityForumAccess` in an aliased derived table (`fa.ForumID AS _AccessForumID`) eliminates column shadowing across `ForumPost` and all 8 `IsA` subtype views.
+> **Security Architecture Note (Slice 6A Native RLS)**: All Community Row-Level Security filters (`Community: Visible Forums`, `Community: Visible Forum Posts`, `Community: Visible Forum Post Children`, `Community: Visible Forum Interactive Sessions`, and `Community: Visible Forum Idea Allocations`) evaluate native `MJ: Entity Access Policies` backed by `__mj.RecordAccessGrant`, `__mj.RecordHierarchyClosure` (`Containment`), and `__mj.vwUserEffectivePrincipals` across both SQL Server and PostgreSQL (`RecordAccessModel = 'RecordGrant'`). The legacy SQL table-valued function was retired in `V202612081000`.
 
 ---
 

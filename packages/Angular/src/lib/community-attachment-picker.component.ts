@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { UUIDsEqual } from '@memberjunction/global';
 import { FormsModule } from '@angular/forms';
+import { MJButtonDirective } from '@memberjunction/ng-ui-components';
 import {
   AssertValidUUID,
   COMMUNITY_ATTACHMENT_MAX_CAPTION_LENGTH,
@@ -50,7 +51,7 @@ let nextPickerInstanceId = 0;
 @Component({
   standalone: true,
   selector: 'mjc-attachment-picker',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MJButtonDirective],
   templateUrl: './community-attachment-picker.component.html',
   styleUrl: './community-attachment-picker.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type CompositeKey, Metadata, RunView, TransactionGroupBase, type TransactionResult, UserInfo } from '@memberjunction/core';
 import type { AppContext } from '@memberjunction/server';
+import { COMMUNITY_ENTITY_NAMES } from '@mj-biz-apps/community-entities';
 
 const prevDbDatabase = process.env.DB_DATABASE;
 const prevDbUsername = process.env.DB_USERNAME;
@@ -388,7 +389,7 @@ describe('@mj-biz-apps/community-server services and document blocks', () => {
 
   // GraduateThreadToSpace's full provider-backed orchestration (actual Space/Task/SpaceMember
   // creation) is not exercised by this DB-less node:test runner — same documented constraint as
-  // ApplyCanonPromotion's real persistence and fnCommunityForumAccess. The CONTROL-FLOW structure
+  // ApplyCanonPromotion's real persistence and live-DB RLS verification. The CONTROL-FLOW structure
   // (prerequisite resolution strictly before any Save(), the reply/authorization rejections, the
   // deterministic role-type preference) is verified directly against the real, uncommented source.
   describe('GraduateThreadToSpace orchestration (static source verification — see comment above)', () => {
@@ -950,8 +951,16 @@ describe('@mj-biz-apps/community-server services and document blocks', () => {
       // Toggle ON when no existing reaction exists
       let saveCalls = 0;
       let deleteCalls = 0;
-      mock.method(RunView.prototype, 'RunView', async () => ({ Success: true, Results: [] }));
+      const toggleOnQueries: Array<{ EntityName?: string; ExtraFilter?: string; Fields?: string[] }> = [];
+      mock.method(RunView.prototype, 'RunView', async (params: { EntityName?: string; ExtraFilter?: string; Fields?: string[] }) => {
+        toggleOnQueries.push(params);
+        if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumPosts) {
+          return { Success: true, Results: [{ ReactionScore: 5 }] };
+        }
+        return { Success: true, Results: [] };
+      });
       mock.method(Metadata.prototype, 'GetEntityObject', async () => ({
+        ID: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
         PostID: '',
         UserID: '',
         ReactionKind: 'Upvote',
@@ -963,15 +972,26 @@ describe('@mj-biz-apps/community-server services and document blocks', () => {
       );
       assert.equal(toggleOn.Success, true);
       assert.equal(toggleOn.Reacted, true);
+      assert.equal(toggleOn.ReactionScore, 5);
+      assert.equal(toggleOn.ReactionID, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
       assert.equal(saveCalls, 1);
+      assert.match(toggleOnQueries[0]?.ExtraFilter ?? '', /ReactionKind = 'Upvote'/);
+      assert.doesNotMatch(toggleOnQueries[0]?.ExtraFilter ?? '', /ReactionType/);
       mock.restoreAll();
 
       // Toggle OFF when existing reaction exists
+      const toggleOffQueries: Array<{ EntityName?: string; ExtraFilter?: string; Fields?: string[] }> = [];
       mock.method(resolver, 'GetUserFromPayload', () => user);
-      mock.method(RunView.prototype, 'RunView', async () => ({
-        Success: true,
-        Results: [{ ID: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }],
-      }));
+      mock.method(RunView.prototype, 'RunView', async (params: { EntityName?: string; ExtraFilter?: string; Fields?: string[] }) => {
+        toggleOffQueries.push(params);
+        if (params.EntityName === COMMUNITY_ENTITY_NAMES.ForumPosts) {
+          return { Success: true, Results: [{ ReactionScore: 4 }] };
+        }
+        return {
+          Success: true,
+          Results: [{ ID: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }],
+        };
+      });
       mock.method(Metadata.prototype, 'GetEntityObject', async () => ({
         Delete: async () => { deleteCalls++; return true; },
       }));
@@ -981,7 +1001,31 @@ describe('@mj-biz-apps/community-server services and document blocks', () => {
       );
       assert.equal(toggleOff.Success, true);
       assert.equal(toggleOff.Reacted, false);
+      assert.equal(toggleOff.ReactionScore, 4);
       assert.equal(deleteCalls, 1);
+      assert.match(toggleOffQueries[0]?.ExtraFilter ?? '', /ReactionKind = 'Upvote'/);
+      assert.doesNotMatch(toggleOffQueries[0]?.ExtraFilter ?? '', /ReactionType/);
+      mock.restoreAll();
+
+      // Failed lookup returns Success: false without calling Save() or Delete()
+      let writeCallsOnFailedLookup = 0;
+      mock.method(resolver, 'GetUserFromPayload', () => user);
+      mock.method(RunView.prototype, 'RunView', async () => ({
+        Success: false,
+        ErrorMessage: 'Database lookup denied for restricted caller.',
+        Results: [],
+      }));
+      mock.method(Metadata.prototype, 'GetEntityObject', async () => ({
+        Save: async () => { writeCallsOnFailedLookup++; return true; },
+        Delete: async () => { writeCallsOnFailedLookup++; return true; },
+      }));
+      const failedLookup = await resolver.ToggleCommunityPostReaction(
+        { PostID: ROOT_POST_ID, ReactionType: 'Upvote' },
+        { userPayload: { email: 'u@example.com', userRecord: user, sessionId: 's-1' } },
+      );
+      assert.equal(failedLookup.Success, false);
+      assert.match(failedLookup.ErrorMessage ?? '', /lookup denied/i);
+      assert.equal(writeCallsOnFailedLookup, 0);
       mock.restoreAll();
     });
   });
