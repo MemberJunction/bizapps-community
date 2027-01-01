@@ -1,7 +1,7 @@
 {
   "name": "@mj-biz-apps/community-server",
   "type": "module",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "BizApps Community server bootstrap, public edge resolvers, thread-to-space graduation service, and custom DocumentBlocks.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -17,11 +17,11 @@
   },
   "license": "BUSL-1.1",
   "dependencies": {
-    "@mj-biz-apps/community-actions": "7.0.0",
-    "@mj-biz-apps/community-core": "7.0.0",
-    "@mj-biz-apps/community-core-entities-server": "7.0.0",
-    "@mj-biz-apps/community-engine-base": "7.0.0",
-    "@mj-biz-apps/community-entities": "7.0.0",
+    "@mj-biz-apps/community-actions": "7.1.0",
+    "@mj-biz-apps/community-core": "7.1.0",
+    "@mj-biz-apps/community-core-entities-server": "7.1.0",
+    "@mj-biz-apps/community-engine-base": "7.1.0",
+    "@mj-biz-apps/community-entities": "7.1.0",
     "class-validator": "^0.14.3"
   },
   "peerDependencies": {
