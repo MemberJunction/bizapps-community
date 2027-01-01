@@ -1,0 +1,193 @@
+.mjc-mod-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mj-space-3, 12px);
+  padding: var(--mj-space-4, 16px);
+  border-radius: var(--mj-radius-md, 8px);
+  border: 1px solid var(--mj-border-default);
+  border-left: 4px solid var(--mj-status-error);
+  background: var(--mj-bg-surface);
+  color: var(--mj-text-primary);
+}
+
+.mjc-mod-card--resolved {
+  border-left-color: var(--mj-status-success);
+  opacity: 0.92;
+}
+
+.mjc-mod-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mj-space-3, 12px);
+}
+
+.mjc-mod-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--mj-radius-sm, 6px);
+  background: var(--mj-status-error-bg);
+  color: var(--mj-status-error);
+}
+
+.mjc-mod-card__titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mj-space-1, 4px);
+  min-width: 0;
+}
+
+.mjc-mod-card__title {
+  margin: 0;
+  font-size: var(--mj-font-size-md, 14px);
+  font-weight: 600;
+  color: var(--mj-text-primary);
+}
+
+.mjc-mod-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mj-space-1, 6px);
+}
+
+.mjc-mod-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mj-space-1, 4px);
+  padding: 2px 8px;
+  border-radius: var(--mj-radius-full, 999px);
+  font-size: var(--mj-font-size-xs, 11px);
+  font-weight: 600;
+  background: var(--mj-bg-surface-sunken);
+  color: var(--mj-text-secondary);
+}
+
+.mjc-mod-card__badge--danger {
+  background: var(--mj-status-error-bg);
+  color: var(--mj-status-error-text);
+}
+
+.mjc-mod-card__badge--warning {
+  background: var(--mj-status-warning-bg);
+  color: var(--mj-status-warning-text);
+}
+
+.mjc-mod-card__badge--info {
+  background: var(--mj-status-info-bg);
+  color: var(--mj-status-info-text);
+}
+
+.mjc-mod-card__badge--success {
+  background: var(--mj-status-success-bg);
+  color: var(--mj-status-success-text);
+}
+
+.mjc-mod-card__summary {
+  margin: 0;
+  font-size: var(--mj-font-size-sm, 13px);
+  color: var(--mj-text-secondary);
+  line-height: 1.45;
+}
+
+.mjc-mod-card__excerpt {
+  margin: 0;
+  padding: var(--mj-space-2, 8px) var(--mj-space-3, 12px);
+  border-left: 3px solid var(--mj-border-strong);
+  border-radius: var(--mj-radius-sm, 4px);
+  background: var(--mj-bg-surface-sunken);
+  color: var(--mj-text-secondary);
+  font-size: var(--mj-font-size-xs, 12px);
+  line-height: 1.4;
+}
+
+.mjc-mod-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mj-space-2, 8px) var(--mj-space-4, 16px);
+  margin: 0;
+}
+
+.mjc-mod-card__meta-item {
+  display: inline-flex;
+  gap: var(--mj-space-1, 4px);
+  font-size: var(--mj-font-size-xs, 12px);
+}
+
+.mjc-mod-card__meta-label {
+  color: var(--mj-text-muted);
+  font-weight: 500;
+}
+
+.mjc-mod-card__meta-label::after {
+  content: ':';
+}
+
+.mjc-mod-card__meta-value {
+  margin: 0;
+  color: var(--mj-text-primary);
+  font-weight: 500;
+}
+
+.mjc-mod-card__note-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mj-space-1, 4px);
+}
+
+.mjc-mod-card__note-label {
+  font-size: var(--mj-font-size-xs, 12px);
+  color: var(--mj-text-muted);
+}
+
+.mjc-mod-card__note-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--mj-space-2, 6px) var(--mj-space-3, 10px);
+  border-radius: var(--mj-radius-sm, 6px);
+  border: 1px solid var(--mj-border-default);
+  background: var(--mj-bg-surface);
+  color: var(--mj-text-primary);
+  font-size: var(--mj-font-size-sm, 13px);
+}
+
+.mjc-mod-card__resolved {
+  display: flex;
+  align-items: center;
+  gap: var(--mj-space-2, 8px);
+  padding: var(--mj-space-2, 8px) var(--mj-space-3, 12px);
+  border-radius: var(--mj-radius-sm, 6px);
+  background: var(--mj-status-success-bg);
+  color: var(--mj-status-success-text);
+  font-size: var(--mj-font-size-sm, 13px);
+}
+
+.mjc-mod-card__resolved-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mjc-mod-card__error {
+  display: flex;
+  align-items: center;
+  gap: var(--mj-space-2, 8px);
+  padding: var(--mj-space-2, 8px) var(--mj-space-3, 12px);
+  border-radius: var(--mj-radius-sm, 6px);
+  background: var(--mj-status-error-bg);
+  color: var(--mj-status-error-text);
+  font-size: var(--mj-font-size-sm, 13px);
+}
+
+.mjc-mod-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mj-space-2, 8px);
+}
+
+.mjc-mod-card__btn--open {
+  margin-left: auto;
+}

@@ -1,0 +1,140 @@
+@if (cardModel; as model) {
+  <article
+    class="mjc-mod-card"
+    [class.mjc-mod-card--resolved]="isResolved"
+    [attr.data-notification-id]="model.NotificationID"
+  >
+    <header class="mjc-mod-card__header">
+      <div class="mjc-mod-card__icon" aria-hidden="true">
+        <i class="fa-solid fa-flag"></i>
+      </div>
+      <div class="mjc-mod-card__titles">
+        <h4 class="mjc-mod-card__title">{{ model.Title }}</h4>
+        @if (model.Badges.length > 0) {
+          <div class="mjc-mod-card__badges">
+            @for (badge of model.Badges; track badge.Label) {
+              <span
+                class="mjc-mod-card__badge"
+                [class.mjc-mod-card__badge--danger]="badge.Tone === 'danger'"
+                [class.mjc-mod-card__badge--warning]="badge.Tone === 'warning'"
+                [class.mjc-mod-card__badge--info]="badge.Tone === 'info'"
+                [class.mjc-mod-card__badge--success]="badge.Tone === 'success'"
+              >
+                @if (badge.Icon) {
+                  <i [class]="badge.Icon" aria-hidden="true"></i>
+                }
+                {{ badge.Label }}
+              </span>
+            }
+          </div>
+        }
+      </div>
+    </header>
+
+    <p class="mjc-mod-card__summary">{{ model.Summary }}</p>
+
+    @if (model.Excerpt) {
+      <blockquote class="mjc-mod-card__excerpt">{{ model.Excerpt }}</blockquote>
+    }
+
+    @if (model.Metadata.length > 0) {
+      <dl class="mjc-mod-card__meta">
+        @for (item of model.Metadata; track item.Label) {
+          <div class="mjc-mod-card__meta-item">
+            <dt class="mjc-mod-card__meta-label">{{ item.Label }}</dt>
+            <dd class="mjc-mod-card__meta-value">{{ item.Value }}</dd>
+          </div>
+        }
+      </dl>
+    }
+
+    @if (model.ResolvedBanner; as banner) {
+      <div class="mjc-mod-card__resolved" role="status">
+        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+        <div class="mjc-mod-card__resolved-text">
+          <strong>{{ banner.Label }}</strong>
+          @if (banner.Detail) {
+            <span>{{ banner.Detail }}</span>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="mjc-mod-card__note-wrap">
+        <label class="mjc-mod-card__note-label" [attr.for]="'mjc-mod-note-' + model.NotificationID">
+          Moderator note (optional)
+        </label>
+        <input
+          class="mjc-mod-card__note-input"
+          type="text"
+          [id]="'mjc-mod-note-' + model.NotificationID"
+          [(ngModel)]="moderatorNote"
+          [disabled]="isBusy"
+          maxlength="500"
+          placeholder="Add context for audit trail or escalation..."
+        />
+      </div>
+    }
+
+    @if (actionError) {
+      <div class="mjc-mod-card__error" role="alert">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <span>{{ actionError }}</span>
+      </div>
+    }
+
+    <footer class="mjc-mod-card__actions">
+      <button
+        mjButton
+        Variant="secondary"
+        Size="sm"
+        type="button"
+        class="mjc-mod-card__btn"
+        [disabled]="isActionDisabled('dismiss-flag')"
+        (click)="onInlineAction('dismiss-flag')"
+      >
+        <i class="fa-solid fa-check" aria-hidden="true"></i>
+        {{ activeActionKey === 'dismiss-flag' ? 'Dismissing...' : 'Dismiss Flag' }}
+      </button>
+
+      <button
+        mjButton
+        Variant="danger"
+        Size="sm"
+        type="button"
+        class="mjc-mod-card__btn"
+        [disabled]="isActionDisabled('hide-post')"
+        (click)="onInlineAction('hide-post')"
+      >
+        <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+        {{ activeActionKey === 'hide-post' ? 'Hiding...' : 'Hide Post' }}
+      </button>
+
+      <button
+        mjButton
+        Variant="primary"
+        Size="sm"
+        type="button"
+        class="mjc-mod-card__btn"
+        [disabled]="isActionDisabled('escalate')"
+        (click)="onInlineAction('escalate')"
+      >
+        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        {{ activeActionKey === 'escalate' ? 'Escalating...' : 'Escalate' }}
+      </button>
+
+      @if (model.NavigationIntent) {
+        <button
+          mjButton
+          Variant="flat"
+          Size="sm"
+          type="button"
+          class="mjc-mod-card__btn mjc-mod-card__btn--open"
+          (click)="onOpenTarget()"
+        >
+          <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
+          Open Post
+        </button>
+      }
+    </footer>
+  </article>
+}

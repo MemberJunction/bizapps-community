@@ -32,7 +32,8 @@
   <a href="#extend-it">Extend It</a> &middot;
   <a href="#quickstart--verification">Quickstart</a> &middot;
   <a href="docs/SHOWCASE_GUIDE.md"><strong>Showcase Guide</strong></a> &middot;
-  <a href="docs/COMMUNITY_GUIDE.md">Feature Guide</a>
+  <a href="docs/COMMUNITY_GUIDE.md">Feature Guide</a> &middot;
+  <a href="docs/NOTIFICATIONS.md">Notifications</a>
 </p>
 
 ![BizApps Community — International Cheese Federation Knowledge Stream, Spaces & Ask-First Deflection](docs/images/readme/01-community-knowledge-stream.png)

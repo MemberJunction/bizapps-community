@@ -5,6 +5,7 @@ import {
   type mjBizAppsCommunityCommunityMemberProfileEntity,
   mjBizAppsCommunityForumAnswerPostEntity,
 } from '@mj-biz-apps/community-entities';
+import { NotifyForumAnswerCreated } from '../notifications/community-notification-service.ts';
 import {
   createNewEntity,
   failValidation,
@@ -148,6 +149,7 @@ export class ForumAnswerPostServerEntity extends mjBizAppsCommunityForumAnswerPo
   }
 
   public override async Save(options?: EntitySaveOptions): Promise<boolean> {
+    const wasNew = !this.IsSaved;
     // CR-04: Transaction Propagation
     const txGroup = (options as EntitySaveOptions & { TransactionGroup?: TransactionGroupBase })?.TransactionGroup ?? null;
     if (txGroup) this.TransactionGroup = txGroup;
@@ -158,6 +160,16 @@ export class ForumAnswerPostServerEntity extends mjBizAppsCommunityForumAnswerPo
     const context = await this.resolveAuthorSpaceContext(this.ID);
     if (context) {
       await this.syncMemberProfileCounts(context.spaceId, context.authorUserId);
+    }
+
+    if (wasNew && this.ContextCurrentUser && this.ID && this.QuestionPostID) {
+      await NotifyForumAnswerCreated(
+        {
+          answerPostId: this.ID,
+          questionPostId: this.QuestionPostID,
+        },
+        this.ContextCurrentUser,
+      );
     }
 
     return true;

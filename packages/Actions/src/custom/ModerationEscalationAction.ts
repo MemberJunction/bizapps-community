@@ -1,12 +1,27 @@
-import { Metadata, RunView, type UserInfo } from '@memberjunction/core';
+import { CompositeKey, Metadata, RunView, type UserInfo } from '@memberjunction/core';
 import { ActionParam, ActionResultSimple, RunActionParams } from '@memberjunction/actions-base';
 import { BaseAction } from '@memberjunction/actions';
 import { RegisterClass } from '@memberjunction/global';
+import {
+  BuildModerationPostExcerpt,
+  COMMUNITY_APPLICATION_ID,
+  COMMUNITY_NOTIFICATION_TYPE_IDS,
+  COMMUNITY_NOTIFICATION_TYPE_NAMES,
+  ClaimCommunityNotificationDispatchKey,
+  RunWithFlagNotificationSuppressed,
+  type CommunityJsonObject,
+} from '@mj-biz-apps/community-core';
 import {
   COMMUNITY_ENTITY_NAMES,
   type mjBizAppsCommunityForumPostFlagEntity,
 } from '@mj-biz-apps/community-entities';
 import { ParseOptionalUUIDParam, ParseRequiredUUIDParam } from './action-id-params.ts';
+import {
+  CheckUserIsForumModeratorForAction,
+  ResolveForumModeratorsForAction,
+  SendActionNotification,
+  StampActionCompletedOnNotifications,
+} from './community-notification-bridge.ts';
 import { SaveOrFail } from './save-or-fail.ts';
 import {
   EvaluateModerationEscalation,
@@ -16,6 +31,8 @@ import {
 
 interface VisiblePostRow {
   ID: string;
+  ForumID?: string | null;
+  AuthorUserID?: string | null;
   Title: string | null;
   BodyMarkdown: string;
   Status: string | null;
@@ -95,6 +112,9 @@ export class ModerationEscalationAction extends BaseAction {
     }
 
     const reasonDetails = paramValue(params, 'ReasonDetails');
+    const moderatorNote = paramValue(params, 'ModeratorNote');
+    const escalationSource = paramValue(params, 'EscalationSource')?.trim().toLowerCase() ?? null;
+    const isModeratorCardEscalation = escalationSource === 'moderator_card';
     const createFlag = parseBooleanParam(paramValue(params, 'CreateFlag'), false);
 
     const loadResult = await this.loadPostAndFlags(postId, user);
@@ -107,12 +127,30 @@ export class ModerationEscalationAction extends BaseAction {
       return fail('POST_NOT_FOUND', `Forum Post ${postId} was not found or is not visible to the caller.`);
     }
 
+    if (isModeratorCardEscalation) {
+      if (!post.ForumID) {
+        return fail('FORBIDDEN', 'Forum context is required to escalate from a moderation card.');
+      }
+      const isMod = await CheckUserIsForumModeratorForAction(post.ForumID, user.ID, user);
+      if (!isMod) {
+        return fail(
+          'FORBIDDEN',
+          'Only active forum moderators or forum admins may escalate a moderation card.',
+        );
+      }
+    }
+
     const matchedFlag = flagId
       ? openFlags.find((f) => f.ID.toLowerCase() === flagId.toLowerCase()) ?? null
       : null;
     const effectiveCategory: ModerationReasonCategory =
       normalizedCategory ?? matchedFlag?.ReasonCategory ?? openFlags[0]?.ReasonCategory ?? 'Other';
-    const effectiveDetails = reasonDetails ?? matchedFlag?.ReasonDetails ?? openFlags[0]?.ReasonDetails ?? null;
+    const baseDetails = reasonDetails ?? matchedFlag?.ReasonDetails ?? openFlags[0]?.ReasonDetails ?? null;
+    const effectiveDetails = moderatorNote
+      ? baseDetails
+        ? `${baseDetails}\n[Moderator escalation note]: ${moderatorNote}`
+        : `[Moderator escalation note]: ${moderatorNote}`
+      : baseDetails;
 
     let escalatedFlagId: string | null = matchedFlag?.ID ?? openFlags[0]?.ID ?? null;
     let flagCreated = false;
@@ -136,10 +174,12 @@ export class ModerationEscalationAction extends BaseAction {
         flagEntity.ReasonCategory = effectiveCategory;
         flagEntity.ReasonDetails = effectiveDetails;
         flagEntity.Status = 'Open';
-        const saveFailure = await SaveOrFail(
-          flagEntity,
-          'SAVE_FAILED',
-          'Failed to persist moderation escalation flag.',
+        const saveFailure = await RunWithFlagNotificationSuppressed(postId, () =>
+          SaveOrFail(
+            flagEntity,
+            'SAVE_FAILED',
+            'Failed to persist moderation escalation flag.',
+          ),
         );
         if (saveFailure) {
           return saveFailure;
@@ -147,6 +187,22 @@ export class ModerationEscalationAction extends BaseAction {
         escalatedFlagId = flagEntity.ID;
         flagCreated = true;
         effectiveOpenFlagCount += 1;
+      }
+    } else if (isModeratorCardEscalation && moderatorNote && escalatedFlagId) {
+      // Persist the moderator's escalation note onto the existing flag record.
+      const md = new Metadata();
+      const existingFlagEntity = await md.GetEntityObject<mjBizAppsCommunityForumPostFlagEntity>(
+        COMMUNITY_ENTITY_NAMES.ForumPostFlags,
+        CompositeKey.FromID(escalatedFlagId),
+        user,
+      );
+      if (existingFlagEntity) {
+        existingFlagEntity.ReasonDetails = effectiveDetails;
+        await SaveOrFail(
+          existingFlagEntity,
+          'SAVE_FAILED',
+          'Failed to append moderator escalation note.',
+        );
       }
     }
 
@@ -159,6 +215,86 @@ export class ModerationEscalationAction extends BaseAction {
       postStatus: post.Status,
     });
 
+    const isEscalated = escalatedFlagId !== null;
+    let notifiedModeratorCount = 0;
+    let stampedNotificationCount = 0;
+
+    if (isEscalated && post.ForumID) {
+      if (isModeratorCardEscalation) {
+        // Mark prior open moderation notifications for this flag/post completed before notifying forum admins.
+        const stampIds = [escalatedFlagId, postId].filter((id): id is string => Boolean(id));
+        stampedNotificationCount = await StampActionCompletedOnNotifications({
+          resourceRecordIds: stampIds,
+          notificationTypeId: COMMUNITY_NOTIFICATION_TYPE_IDS.ModerationEscalation,
+          contextUser: user,
+        });
+      }
+
+      const moderatorIds = await ResolveForumModeratorsForAction(post.ForumID, user, {
+        adminsOnly: isModeratorCardEscalation,
+        excludeUserId: isModeratorCardEscalation ? user.ID : null,
+      });
+
+      const postExcerpt = BuildModerationPostExcerpt(post.BodyMarkdown, 220);
+      const resourceRecordId = escalatedFlagId ?? postId;
+      const resourceConfiguration: CommunityJsonObject = {
+        cardKind: 'community-moderation',
+        flagId: escalatedFlagId,
+        postId,
+        forumId: post.ForumID,
+        postTitle: post.Title ?? null,
+        postExcerpt: postExcerpt || null,
+        reasonCategory: effectiveCategory,
+        reasonDetails: effectiveDetails,
+        severity: decision.severity,
+        recommendedAction: decision.recommendedAction,
+        reporterName: reportedByAgentId ? 'Community Moderator & Digest' : user.Name ?? null,
+        openFlagCount: effectiveOpenFlagCount,
+        status: 'Open',
+        escalated: isModeratorCardEscalation,
+        escalatedBy: isModeratorCardEscalation ? user.Name ?? null : null,
+      };
+
+      const titlePrefix = isModeratorCardEscalation
+        ? 'Escalated Moderation Review'
+        : 'Moderation Review Needed';
+      const title = post.Title?.trim()
+        ? `${titlePrefix}: ${post.Title.trim()}`
+        : `${titlePrefix} (${effectiveCategory})`;
+      const message = effectiveDetails?.trim()
+        ? `Flagged for ${effectiveCategory}: ${effectiveDetails.trim()}`
+        : `Post flagged for ${effectiveCategory} (${decision.severity} severity).`;
+
+      for (const modUserId of moderatorIds) {
+        const dedupScope = isModeratorCardEscalation
+          ? `mod-esc:${resourceRecordId}:${modUserId.toLowerCase()}`
+          : `mod-flag:${resourceRecordId}:${modUserId.toLowerCase()}`;
+        if (!ClaimCommunityNotificationDispatchKey(dedupScope)) {
+          continue;
+        }
+        const res = await SendActionNotification(
+          {
+            userId: modUserId,
+            typeNameOrId: COMMUNITY_NOTIFICATION_TYPE_NAMES.ModerationEscalation,
+            title,
+            message,
+            resourceRecordId,
+            resourceEntityName: escalatedFlagId
+              ? COMMUNITY_ENTITY_NAMES.ForumPostFlags
+              : COMMUNITY_ENTITY_NAMES.ForumPosts,
+            sourceApplicationId: COMMUNITY_APPLICATION_ID,
+            resourceConfiguration,
+            priority: 'High',
+            needsAction: true,
+          },
+          user,
+        );
+        if (res?.success) {
+          notifiedModeratorCount += 1;
+        }
+      }
+    }
+
     const outputParams: ActionParam[] = [
       { Name: 'Severity', Value: decision.severity, Type: 'Output' },
       { Name: 'RecommendedAction', Value: decision.recommendedAction, Type: 'Output' },
@@ -170,9 +306,10 @@ export class ModerationEscalationAction extends BaseAction {
       { Name: 'RationaleMarkdown', Value: decision.rationaleMarkdown, Type: 'Output' },
       { Name: 'EscalatedFlagID', Value: escalatedFlagId, Type: 'Output' },
       { Name: 'FlagCreated', Value: flagCreated, Type: 'Output' },
+      { Name: 'NotifiedModeratorCount', Value: notifiedModeratorCount, Type: 'Output' },
+      { Name: 'StampedNotificationCount', Value: stampedNotificationCount, Type: 'Output' },
     ];
 
-    const isEscalated = escalatedFlagId !== null;
     return {
       Success: true,
       ResultCode: isEscalated ? 'ESCALATED' : 'EVALUATED_NOT_FILED',
@@ -193,7 +330,7 @@ export class ModerationEscalationAction extends BaseAction {
         {
           EntityName: COMMUNITY_ENTITY_NAMES.ForumPosts,
           ExtraFilter: `ID = '${postId}'`,
-          Fields: ['ID', 'Title', 'BodyMarkdown', 'Status'],
+          Fields: ['ID', 'ForumID', 'AuthorUserID', 'Title', 'BodyMarkdown', 'Status'],
           ResultType: 'simple',
           MaxRows: 1,
         },

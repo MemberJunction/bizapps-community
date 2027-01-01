@@ -63,6 +63,7 @@ export * from './custom/SendPersonalizedCommunityDigestAction.ts';
 export * from './custom/ProcessInboundDigestReplyAction.ts';
 export * from './custom/moderation-escalation.ts';
 export * from './custom/ModerationEscalationAction.ts';
+export * from './custom/community-notification-bridge.ts';
 
 import { AskFirstDeflectionAction } from './custom/AskFirstDeflectionAction.ts';
 import { CommunityTestCommunicationProvider } from './custom/CommunityTestCommunicationProvider.ts';

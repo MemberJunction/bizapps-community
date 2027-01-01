@@ -1,6 +1,10 @@
 import { BaseEntity, type EntityDeleteOptions, type EntitySaveOptions, type ValidationResult } from '@memberjunction/core';
 import { MJEventType, MJGlobal, RegisterClass, UUIDsEqual } from '@memberjunction/global';
-import { CommunityRules } from '@mj-biz-apps/community-core';
+import {
+  COMMUNITY_NOTIFICATION_TYPE_IDS,
+  CommunityRules,
+  EscapeSqlLiteral,
+} from '@mj-biz-apps/community-core';
 import {
   COMMUNITY_ENTITY_NAMES,
   type IForumPostSummary,
@@ -11,9 +15,14 @@ import { CommunityEngine } from '../CommunityEngine.ts';
 import { ForumDriverRegistry } from '../base-forum-server-driver.ts';
 import { PostDriverRegistry } from '../base-post-server-driver.ts';
 import {
+  NotifyPostReplyAndMentions,
+  StampCommunityNotificationsActionCompleted,
+} from '../notifications/community-notification-service.ts';
+import {
   failValidation,
   getBooleanOldValue,
   getDirtyFieldNames,
+  getStringOldValue,
   isFieldDirty,
   isModeratorRole,
   loadEntityById,
@@ -196,6 +205,26 @@ export class ForumPostServerEntity extends mjBizAppsCommunityForumPostEntity {
       return failValidation(result, 'IsLocked', 'This post is locked and cannot be edited.');
     }
 
+    if (this.IsSaved && isFieldDirty(this, 'Status')) {
+      const isAuthor = Boolean(
+        callerUserId && this.AuthorUserID && UUIDsEqual(this.AuthorUserID, callerUserId),
+      );
+      if (this.Status === 'Redacted' && !isModerator) {
+        return failValidation(
+          result,
+          'Status',
+          'Only forum moderators or forum admins may redact a community post.',
+        );
+      }
+      if (this.Status === 'Archived' && !isModerator && !isAuthor) {
+        return failValidation(
+          result,
+          'Status',
+          'Only the post author or a forum moderator may hide or archive this post.',
+        );
+      }
+    }
+
     if (forum.PostingPolicy === 'Moderated' && !isModerator) {
       const submittingNew = !this.IsSaved && this.Status !== 'Draft';
       const publishingDraft = this.IsSaved && isFieldDirty(this, 'Status') && this.Status === 'Published';
@@ -326,6 +355,7 @@ export class ForumPostServerEntity extends mjBizAppsCommunityForumPostEntity {
   public override async Save(options?: EntitySaveOptions): Promise<boolean> {
     const wasNew = !this.IsSaved;
     const isRollupOnly = this.isRollupOnlyUpdate();
+    const previousStatus = getStringOldValue(this, 'Status');
     this.LastSynthesisCheck = null;
 
     const saved = await super.Save(options);
@@ -367,13 +397,50 @@ export class ForumPostServerEntity extends mjBizAppsCommunityForumPostEntity {
       }
     }
 
+    if (this.ContextCurrentUser) {
+      const isVisiblePublishedPost =
+        this.Status !== 'Draft' &&
+        this.Status !== 'PendingModeration' &&
+        this.Status !== 'Archived' &&
+        this.Status !== 'Redacted';
+
+      if (wasNew && isVisiblePublishedPost) {
+        await NotifyPostReplyAndMentions(
+          {
+            postId: this.ID,
+            forumId: this.ForumID,
+            forumName: forum?.Name ?? null,
+            forumVisibilityBand: forum?.VisibilityBand ?? null,
+            rootPostId: this.RootPostID,
+            parentPostId: this.ParentPostID,
+            authorUserId: this.AuthorUserID ?? this.ContextCurrentUser.ID,
+            authorName: this.ContextCurrentUser.Name,
+            title: this.Title,
+            bodyMarkdown: this.BodyMarkdown ?? '',
+            isAnswer: postType?.Code === 'answer',
+          },
+          this.ContextCurrentUser,
+        );
+      }
+
+      const hiddenOrRedacted =
+        !wasNew &&
+        previousStatus !== this.Status &&
+        (this.Status === 'Archived' || this.Status === 'Redacted');
+      if (hiddenOrRedacted) {
+        await this.stampModerationNotificationsForPost(this.ID);
+      }
+    }
+
     return true;
   }
 
   public override async Delete(options?: EntityDeleteOptions): Promise<boolean> {
+    const postId = this.ID;
     const rootPostId = this.RootPostID;
     const forumId = this.ForumID;
     const postTypeId = this.PostTypeID;
+    const flagIdsBeforeDelete = await this.loadFlagIdsForPost(postId);
 
     const deleted = await super.Delete(options);
     if (!deleted) return false;
@@ -386,7 +453,47 @@ export class ForumPostServerEntity extends mjBizAppsCommunityForumPostEntity {
       }
     }
 
+    if (this.ContextCurrentUser) {
+      const validPostId = validUuidOrNull(postId);
+      const idsToStamp = [...flagIdsBeforeDelete, ...(validPostId ? [validPostId] : [])];
+      if (idsToStamp.length > 0) {
+        await StampCommunityNotificationsActionCompleted({
+          resourceRecordIds: idsToStamp,
+          notificationTypeId: COMMUNITY_NOTIFICATION_TYPE_IDS.ModerationEscalation,
+          contextUser: this.ContextCurrentUser,
+        });
+      }
+    }
+
     return true;
+  }
+
+  private async loadFlagIdsForPost(postId: string): Promise<string[]> {
+    const validId = validUuidOrNull(postId);
+    if (!validId) return [];
+    const flagsRes = await loadRows<{ ID: string }>(
+      this,
+      COMMUNITY_ENTITY_NAMES.ForumPostFlags,
+      `PostID = '${EscapeSqlLiteral(validId)}'`,
+      ['ID'],
+      100,
+    );
+    if (!flagsRes.success) return [];
+    return flagsRes.rows
+      .map((row) => validUuidOrNull(row.ID))
+      .filter((id): id is string => id !== null);
+  }
+
+  private async stampModerationNotificationsForPost(postId: string): Promise<void> {
+    if (!this.ContextCurrentUser) return;
+    const validId = validUuidOrNull(postId);
+    if (!validId) return;
+    const flagIds = await this.loadFlagIdsForPost(validId);
+    await StampCommunityNotificationsActionCompleted({
+      resourceRecordIds: [validId, ...flagIds],
+      notificationTypeId: COMMUNITY_NOTIFICATION_TYPE_IDS.ModerationEscalation,
+      contextUser: this.ContextCurrentUser,
+    });
   }
 
   private async loadPostSummaryById(postId: string): Promise<IForumPostSummary | null> {
