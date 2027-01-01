@@ -78,13 +78,13 @@ importers:
         version: 6.3.0-edge.4
       '@memberjunction/ai-prompts':
         specifier: 6.3.0-edge.4
-        version: 6.3.0-edge.4(@aws-sdk/credential-provider-node@3.973.0)(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(@smithy/signature-v4@5.7.6)(@types/node@24.10.11)(axios@1.22.0)(encoding@0.1.14)(typescript@5.9.3)(ws@8.23.2)(zod@4.6.7)
+        version: 6.3.0-edge.4(@aws-sdk/credential-provider-node@3.973.0)(@modelcontextprotocol/sdk@1.32.2(zod@3.25.76))(@smithy/signature-v4@5.7.6)(@types/node@24.10.11)(axios@1.22.0)(chokidar@5.0.0)(encoding@0.1.14)(typescript@5.9.3)(ws@8.23.2)(zod@3.25.76)
       '@memberjunction/aiengine':
         specifier: 6.3.0-edge.4
         version: 6.3.0-edge.4(encoding@0.1.14)(typescript@5.9.3)
       '@memberjunction/communication-engine':
         specifier: 6.3.0-edge.4
-        version: 6.3.0-edge.4(@aws-sdk/credential-provider-node@3.973.0)(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(@smithy/signature-v4@5.7.6)(@types/node@24.10.11)(axios@1.22.0)(encoding@0.1.14)(typescript@5.9.3)(ws@8.23.2)(zod@4.6.7)
+        version: 6.3.0-edge.4(@aws-sdk/credential-provider-node@3.973.0)(@modelcontextprotocol/sdk@1.32.2(zod@3.25.76))(@smithy/signature-v4@5.7.6)(@types/node@24.10.11)(axios@1.22.0)(chokidar@5.0.0)(encoding@0.1.14)(typescript@5.9.3)(ws@8.23.2)(zod@3.25.76)
       '@memberjunction/communication-types':
         specifier: 6.3.0-edge.4
         version: 6.3.0-edge.4
@@ -94,6 +94,9 @@ importers:
       '@memberjunction/global':
         specifier: 6.3.0-edge.4
         version: 6.3.0-edge.4
+      '@memberjunction/notifications':
+        specifier: 6.3.0-edge.4
+        version: 6.3.0-edge.4(@aws-sdk/credential-provider-node@3.973.0)(@modelcontextprotocol/sdk@1.32.2(zod@3.25.76))(@smithy/signature-v4@5.7.6)(@types/node@24.10.11)(axios@1.22.0)(encoding@0.1.14)(typescript@5.9.3)(ws@8.23.2)(zod@3.25.76)
       '@types/node':
         specifier: 24.10.11
         version: 24.10.11
@@ -164,6 +167,9 @@ importers:
       '@memberjunction/ng-link-directives':
         specifier: 6.3.0-edge.4
         version: 6.3.0-edge.4(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(@angular/platform-browser@21.2.22(@angular/animations@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(@angular/router@21.2.22(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(@angular/platform-browser@21.2.22(@angular/animations@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(rxjs@7.8.2))(rxjs@7.8.2)(ws@8.23.2)
+      '@memberjunction/ng-notifications':
+        specifier: 6.3.0-edge.4
+        version: 6.3.0-edge.4(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(ws@8.23.2)
       '@memberjunction/ng-shared':
         specifier: 6.3.0-edge.4
         version: 6.3.0-edge.4(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(@angular/platform-browser@21.2.22(@angular/animations@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(@angular/router@21.2.22(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(@angular/platform-browser@21.2.22(@angular/animations@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(rxjs@7.8.2))(rxjs@7.8.2)(ws@8.23.2)
@@ -271,6 +277,9 @@ importers:
       '@memberjunction/global':
         specifier: 6.3.0-edge.4
         version: 6.3.0-edge.4
+      '@memberjunction/notifications':
+        specifier: 6.3.0-edge.4
+        version: 6.3.0-edge.4(@aws-sdk/credential-provider-node@3.973.0)(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(@smithy/signature-v4@5.7.6)(@types/node@24.10.11)(axios@1.22.0)(encoding@0.1.14)(typescript@5.9.3)(ws@8.23.2)(zod@4.6.7)
       '@mj-biz-apps/collaboration-core':
         specifier: 7.0.0
         version: 7.0.0
@@ -9049,7 +9058,7 @@ packages:
     engines: {node: '>=20'}
 
   xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz:
-    resolution: {integrity: sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==, tarball: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz}
+    resolution: {tarball: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz}
     version: 0.20.3
     engines: {node: '>=0.8'}
     hasBin: true
@@ -13031,7 +13040,7 @@ snapshots:
       '@memberjunction/core-entities': 6.3.0-edge.4
       '@memberjunction/global': 6.3.0-edge.4
       '@memberjunction/network-utils': 6.3.0-edge.4
-      dotenv: 17.2.4
+      dotenv: 17.4.2
       env-var: 7.5.0
       openai: 6.49.0(@aws-sdk/credential-provider-node@3.973.0)(@smithy/signature-v4@5.7.6)(ws@8.23.2)(zod@3.25.76)
     transitivePeerDependencies:
@@ -13050,7 +13059,7 @@ snapshots:
       '@memberjunction/core-entities': 6.3.0-edge.4
       '@memberjunction/global': 6.3.0-edge.4
       '@memberjunction/network-utils': 6.3.0-edge.4
-      dotenv: 17.2.4
+      dotenv: 17.4.2
       env-var: 7.5.0
       openai: 6.49.0(@aws-sdk/credential-provider-node@3.973.0)(@smithy/signature-v4@5.7.6)(ws@8.23.2)(zod@4.6.7)
     transitivePeerDependencies:

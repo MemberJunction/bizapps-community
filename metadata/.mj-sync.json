@@ -22,7 +22,8 @@
     "agent-categories",
     "agents",
     "user-views",
-    "resource-permissions"
+    "resource-permissions",
+    "notification-types"
   ],
   "emitSyncNotes": false,
   "sqlLogging": {

@@ -13,7 +13,7 @@
   ],
   "scripts": {
     "build": "tsc",
-    "test": "node --experimental-strip-types --test src/server-drivers.test.ts src/wave3-drivers.test.ts src/server-entities.test.ts src/forum-post-attachment-server-entity.test.ts"
+    "test": "node --experimental-strip-types --test src/server-drivers.test.ts src/wave3-drivers.test.ts src/server-entities.test.ts src/forum-post-attachment-server-entity.test.ts src/notifications.test.ts"
   },
   "license": "BUSL-1.1",
   "dependencies": {
@@ -24,6 +24,7 @@
   "peerDependencies": {
     "@memberjunction/core": ">=6.3.0-edge.4 <6.4.0",
     "@memberjunction/global": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/notifications": ">=6.3.0-edge.4 <6.4.0",
     "@mj-biz-apps/collaboration-core": ">=7.0.0 <8.0.0",
     "@mj-biz-apps/collaboration-core-entities-server": ">=7.0.0 <8.0.0",
     "@mj-biz-apps/collaboration-entities": ">=7.0.0 <8.0.0"
@@ -31,6 +32,7 @@
   "devDependencies": {
     "@memberjunction/core": "6.3.0-edge.4",
     "@memberjunction/global": "6.3.0-edge.4",
+    "@memberjunction/notifications": "6.3.0-edge.4",
     "@mj-biz-apps/collaboration-core": "7.0.0",
     "@mj-biz-apps/collaboration-core-entities-server": "7.0.0",
     "@mj-biz-apps/collaboration-entities": "7.0.0",

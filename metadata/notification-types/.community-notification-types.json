@@ -1,0 +1,83 @@
+[
+  {
+    "fields": {
+      "Name": "Community: Moderation Escalation",
+      "Description": "High-priority alert sent to forum moderators when a community post is flagged or escalated for moderation review.",
+      "DefaultInApp": true,
+      "DefaultEmail": true,
+      "DefaultSMS": false,
+      "AllowUserPreference": true,
+      "Icon": "fa-flag",
+      "Color": "#C62828",
+      "AutoExpireDays": 30,
+      "Priority": 5,
+      "DefaultPriority": "High",
+      "DefaultNeedsAction": true,
+      "CardDriverClass": "CommunityModerationCard",
+      "WrapInBrandKit": true
+    },
+    "primaryKey": {
+      "ID": "6A9F4D21-3C8B-4E15-9A72-1F4E8C2B5D01"
+    }
+  },
+  {
+    "fields": {
+      "Name": "Community: Post Reply & Answer",
+      "Description": "Notification when another member replies to your community thread, answers your question, or posts in a thread you follow.",
+      "DefaultInApp": true,
+      "DefaultEmail": false,
+      "DefaultSMS": false,
+      "AllowUserPreference": true,
+      "Icon": "fa-comment-dots",
+      "Color": "#264FAF",
+      "AutoExpireDays": 30,
+      "Priority": 10,
+      "DefaultPriority": "Normal",
+      "DefaultNeedsAction": false,
+      "WrapInBrandKit": true
+    },
+    "primaryKey": {
+      "ID": "7B2E5C32-4D9A-4F26-AB83-2E5F9D3C6E02"
+    }
+  },
+  {
+    "fields": {
+      "Name": "Community: Mention",
+      "Description": "Actionable notification when another member @mentions you in a community post or reply.",
+      "DefaultInApp": true,
+      "DefaultEmail": false,
+      "DefaultSMS": false,
+      "AllowUserPreference": true,
+      "Icon": "fa-at",
+      "Color": "#264FAF",
+      "AutoExpireDays": 30,
+      "Priority": 10,
+      "DefaultPriority": "Normal",
+      "DefaultNeedsAction": true,
+      "WrapInBrandKit": true
+    },
+    "primaryKey": {
+      "ID": "8C3F6D43-5EAB-4037-8C94-3F6A0E4D7F03"
+    }
+  },
+  {
+    "fields": {
+      "Name": "Community: Personalized Digest",
+      "Description": "Personalized community digest summarizing top discussions, verified answers, and threads ranked for your interests.",
+      "DefaultInApp": true,
+      "DefaultEmail": true,
+      "DefaultSMS": false,
+      "AllowUserPreference": true,
+      "Icon": "fa-newspaper",
+      "Color": "#00897B",
+      "AutoExpireDays": 30,
+      "Priority": 20,
+      "DefaultPriority": "Low",
+      "DefaultNeedsAction": false,
+      "WrapInBrandKit": true
+    },
+    "primaryKey": {
+      "ID": "9D4A7E54-6FBC-4148-9DA5-4A7B1F5E8A04"
+    }
+  }
+]

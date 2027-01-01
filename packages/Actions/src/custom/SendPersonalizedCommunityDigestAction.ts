@@ -5,7 +5,10 @@ import { CommunicationEngine, ProcessedMessageServer } from '@memberjunction/com
 import { BaseCommunicationProvider, Message } from '@memberjunction/communication-types';
 import { MJGlobal, RegisterClass } from '@memberjunction/global';
 import {
+  COMMUNITY_APPLICATION_ID,
+  COMMUNITY_NOTIFICATION_TYPE_NAMES,
   CommunityRules,
+  type CommunityJsonObject,
   type CommunityMemberInteraction,
   type EpistemicAnswerStatus,
   type ForumVisibilityBand,
@@ -19,6 +22,10 @@ import {
 import { CommunityEngineBase } from '@mj-biz-apps/community-engine-base';
 import { ParseAllowedForumIDsParam, ParseOptionalUUIDParam } from './action-id-params.ts';
 import type { AIEngineEmbeddingClientLike, CommunityEmbeddingSource } from './ai-engine-embedding-provider.ts';
+import {
+  ResolvePersonalizedDigestPreferencesBatch,
+  SendActionNotification,
+} from './community-notification-bridge.ts';
 import {
   COMMUNITY_TEST_EMAIL_DRIVER_NAME,
   CommunityTestCommunicationProvider,
@@ -161,6 +168,9 @@ export interface DigestDeliverySummary {
   replyToAddress: string | null;
   providerName: string;
   usedCommunicationEngine: boolean;
+  usedNotificationEngine?: boolean;
+  inAppNotificationId?: string | null;
+  emailSuppressedByPreference?: boolean;
   dryRun: boolean;
   success: boolean;
   embeddingSource?: CommunityEmbeddingSource;
@@ -319,6 +329,10 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
     }
 
     const preferAIEngine = parseBoolParam(paramValue(params, 'PreferAIEngine'), true);
+    const digestPrefsByUser = await ResolvePersonalizedDigestPreferencesBatch(
+      recipients.map((r) => r.ID),
+      user,
+    );
     const deliveries: DigestDeliverySummary[] = [];
     let lastEmbeddingSource: CommunityEmbeddingSource = 'deterministic-fallback';
     let lastEmbeddingModelName: string | null = null;
@@ -423,26 +437,96 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
       });
 
       const firstReplyItem = renderItems.find((item) => Boolean(item.replyToAddress && item.replyToken));
-      const msg = new Message();
-      msg.From = fromEmail;
-      msg.FromName = fromName;
-      msg.To = recipient.Email;
-      msg.Subject = rendered.subject;
-      msg.Body = rendered.textBody;
-      msg.HTMLBody = rendered.htmlBody;
-      msg.DryRun = dryRun;
-      if (firstReplyItem) {
-        msg.Headers = { 'Reply-To': firstReplyItem.replyToAddress };
+      const digestPrefs = digestPrefsByUser.get(recipient.ID.toLowerCase()) ?? {
+        emailEnabled: true,
+        inAppEnabled: true,
+      };
+
+      // Bridge internal MJ-user recipients into Unified Inbox via NotificationEngine
+      // (`Community: Personalized Digest`) forcing in-app ONLY (`forceDeliveryChannels` +
+      // `allowedDeliveryChannels`) so NotificationEngine NEVER sends a duplicate email lacking the
+      // signed HMAC-SHA256 `Reply-To` header. Never store the signed Reply-To bearer token in the
+      // notification table.
+      let usedNotificationEngine = false;
+      let inAppNotificationId: string | null = null;
+      if (!dryRun && digestPrefs.inAppEnabled) {
+        const topPostId = renderItems[0]?.ranked.post.postId ?? null;
+        const summaryTitles = renderItems
+          .slice(0, 3)
+          .map((item) => item.ranked.post.title)
+          .join(' · ');
+        const digestResourceConfig: CommunityJsonObject = {
+          digestKind: 'community-personalized-digest',
+          communityName,
+          itemCount: rendered.itemCount,
+          topPostId,
+          postIds: renderItems.map((item) => item.ranked.post.postId),
+        };
+        const notifRes = await SendActionNotification(
+          {
+            userId: recipient.ID,
+            typeNameOrId: COMMUNITY_NOTIFICATION_TYPE_NAMES.PersonalizedDigest,
+            title: rendered.subject,
+            message: `${rendered.itemCount} personalized thread(s): ${summaryTitles}`,
+            resourceRecordId: topPostId ?? undefined,
+            resourceEntityName: COMMUNITY_ENTITY_NAMES.ForumPosts,
+            sourceApplicationId: COMMUNITY_APPLICATION_ID,
+            resourceConfiguration: digestResourceConfig,
+            priority: 'Low',
+            needsAction: false,
+            forceDeliveryChannels: { inApp: true, email: false, sms: false },
+            allowedDeliveryChannels: { email: false, sms: false },
+          },
+          user,
+        );
+        if (notifRes?.success) {
+          usedNotificationEngine = true;
+          inAppNotificationId = notifRes.inAppNotificationId ?? null;
+        }
       }
 
-      const dispatchResult = await this.dispatchMessage(
-        providerName,
-        messageTypeName,
-        msg,
-        commsReady,
-        useTestDriver,
-        user,
-      );
+      // Strictly preserve CommunicationEngine dispatch with signed HMAC-SHA256 `Reply-To` header
+      // so `ProcessInboundDigestReplyAction` continues to work identically, while honoring the
+      // recipient's `Community: Personalized Digest` email preference.
+      let dispatchResult: {
+        success: boolean;
+        dryRun: boolean;
+        usedCommunicationEngine: boolean;
+        error?: string;
+      };
+      if (!digestPrefs.emailEnabled) {
+        dispatchResult = {
+          success: usedNotificationEngine,
+          dryRun,
+          usedCommunicationEngine: false,
+          error: !usedNotificationEngine
+            ? digestPrefs.inAppEnabled
+              ? 'Email suppressed by user preference and in-app notification failed.'
+              : 'Recipient opted out of all Personalized Digest channels.'
+            : undefined,
+        };
+      } else {
+        const msg = new Message();
+        msg.From = fromEmail;
+        msg.FromName = fromName;
+        msg.To = recipient.Email;
+        msg.Subject = rendered.subject;
+        msg.Body = rendered.textBody;
+        msg.HTMLBody = rendered.htmlBody;
+        msg.DryRun = dryRun;
+        if (firstReplyItem) {
+          msg.Headers = { 'Reply-To': firstReplyItem.replyToAddress };
+        }
+
+        dispatchResult = await this.dispatchMessage(
+          providerName,
+          messageTypeName,
+          msg,
+          commsReady,
+          useTestDriver,
+          user,
+        );
+      }
 
       deliveries.push({
         userId: recipient.ID,
@@ -452,6 +536,9 @@ export class SendPersonalizedCommunityDigestAction extends BaseAction {
         replyToAddress: firstReplyItem?.replyToAddress ?? null,
         providerName,
         usedCommunicationEngine: dispatchResult.usedCommunicationEngine,
+        usedNotificationEngine,
+        inAppNotificationId,
+        emailSuppressedByPreference: !digestPrefs.emailEnabled,
         dryRun: dispatchResult.dryRun,
         success: dispatchResult.success,
         embeddingSource,
