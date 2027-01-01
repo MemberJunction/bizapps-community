@@ -62,17 +62,22 @@ const RESTRICTED_USER = makeUser(RESTRICTED_USER_ID, 'RestrictedReader');
 
 describe('Field-Level Security (FLS) & restricted-user enforcement on real paths', () => {
   it('verifies MJ Core ProviderBase.ApplyFieldSecurityProjection honors FieldLevelSecurityApplies on IS-A children', () => {
-    // IS-A child entity: own EnableFieldLevelSecurity is FALSE, yet FieldLevelSecurityApplies is TRUE
-    // because an ancestor carries field-level denials.
+    // IS-A child entity: own EnableFieldLevelSecurity is FALSE, yet FieldLevelSecurityApplies
+    // (and MJ next's EffectiveReadFieldSecurityApplies) is TRUE because an ancestor carries
+    // field-level denials.
     const inheritedFlsEntity = {
       Name: 'MJ_BizApps_Community: Forum Question Posts',
       EnableFieldLevelSecurity: false,
       FieldLevelSecurityApplies: true,
+      EffectiveReadFieldSecurityApplies: true,
       GetDeniedReadFields(user: UserInfo): Set<string> {
         if (user.ID === RESTRICTED_USER_ID) {
           return new Set(['inboundemailalias', 'internalmoderationnotes']);
         }
         return new Set();
+      },
+      GetEffectiveDeniedReadFields(user: UserInfo): Set<string> {
+        return this.GetDeniedReadFields(user);
       },
     };
 
